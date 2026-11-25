@@ -1199,11 +1199,15 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
   const [shiurEditIdx,   setShiurEditIdx]   = useState<number | null>(null);
   const [submitEventOpen,setSubmitEventOpen]= useState(false);
   const [editingEvent,   setEditingEvent]   = useState<SynagogueAnnouncement | null>(null);
+  // Event ids flagged for city-wide approval; submitted on save.
+  const [approvalQueue,  setApprovalQueue]  = useState<string[]>([]);
 
   function setShiurim(shiurim: Shiur[]) {
     setForm((p) => ({ ...p, shiurim }));
   }
 
+  // Events are staged in the form like prayers and shiurim — nothing reaches
+  // Firestore (or the city approval queue) until "שמור שינויים" is pressed.
   async function handleSaveEvent(ann: SynagogueAnnouncement, submitForApproval: boolean) {
     // Same id as an existing entry means this is an edit (including
     // recycling a past announcement onto a new date) — replace it in place
@@ -1213,40 +1217,19 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
     const updated = isEdit
       ? existing.map((e) => (e.id === ann.id ? ann : e))
       : [...existing, ann];
-    // Save directly to the synagogue doc — no approval needed for synagogue-level visibility
-    await updateSynagogue(form.id, { synagogueEvents: updated });
     setForm((p) => ({ ...p, synagogueEvents: updated }));
-    if (submitForApproval) {
-      await submitPendingEvent({
-        cityId:          form.cityId,
-        synagogueId:     form.id,
-        synagogueName:   form.name,
-        submittedBy:     userId,
-        submittedByName: userName,
-        title:           ann.title,
-        description:     ann.description,
-        category:        ann.category,
-        startDate:       ann.startDate,
-        location:        ann.location,
-        organizer:       form.name,
-        isAlert:         ann.isAlert,
-        audience:        ann.audience ?? 'all',
-      });
-      Alert.alert('✓ נשלח', isEdit
-        ? 'האירוע עודכן ונשלח לאישור מנהל הקהילה לפרסום קהילתי.'
-        : 'האירוע נוסף לדף בית הכנסת ונשלח לאישור מנהל הקהילה לפרסום קהילתי.');
-    } else {
-      Alert.alert('✓ נשמר', isEdit ? 'האירוע עודכן.' : 'האירוע נוסף לדף בית הכנסת.');
-    }
+    setApprovalQueue((q) => submitForApproval ? [...q.filter((x) => x !== ann.id), ann.id] : q.filter((x) => x !== ann.id));
+    Alert.alert('✓ נוסף לשינויים', submitForApproval
+      ? 'האירוע יישמר וישלח לאישור מנהל הקהילה לפרסום קהילתי לאחר לחיצה על "שמור שינויים".'
+      : 'האירוע יישמר לאחר לחיצה על "שמור שינויים".');
   }
 
   function handleDeleteEvent(annId: string) {
     Alert.alert('מחיקת אירוע', 'למחוק אירוע זה?', [
       { text: 'ביטול', style: 'cancel' },
       { text: 'מחק', style: 'destructive', onPress: () => {
-        const updated = (form.synagogueEvents ?? []).filter((e) => e.id !== annId);
-        setForm((p) => ({ ...p, synagogueEvents: updated }));
-        updateSynagogue(form.id, { synagogueEvents: updated }).catch(() => {});
+        setForm((p) => ({ ...p, synagogueEvents: (p.synagogueEvents ?? []).filter((e) => e.id !== annId) }));
+        setApprovalQueue((q) => q.filter((x) => x !== annId));
       }},
     ]);
   }
@@ -1304,6 +1287,24 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
     setSaving(true);
     try {
       await updateSynagogue(form.id, form);
+      for (const ann of (form.synagogueEvents ?? []).filter((e) => approvalQueue.includes(e.id))) {
+        await submitPendingEvent({
+          cityId:          form.cityId,
+          synagogueId:     form.id,
+          synagogueName:   form.name,
+          submittedBy:     userId,
+          submittedByName: userName,
+          title:           ann.title,
+          description:     ann.description,
+          category:        ann.category,
+          startDate:       ann.startDate,
+          location:        ann.location,
+          organizer:       form.name,
+          isAlert:         ann.isAlert,
+          audience:        ann.audience ?? 'all',
+        });
+      }
+      setApprovalQueue([]);
       Alert.alert('✓ נשמר', 'הנתונים עודכנו בהצלחה', [{ text: 'אישור', onPress: onBack }]);
     } catch (e: any) {
       Alert.alert('שגיאה', e.message);

@@ -36,6 +36,7 @@ import ManageZmanimScreen     from '../screens/admin/ManageZmanimScreen';
 import ManageGemachScreen     from '../screens/admin/ManageGemachScreen';
 import ZmanimSettingsScreen   from '../screens/main/ZmanimSettingsScreen';
 import GemachSubmitScreen     from '../screens/main/GemachSubmitScreen';
+import MourningStudyScreen    from '../screens/main/MourningStudyScreen';
 import DeleteAccountScreen   from '../screens/main/DeleteAccountScreen';
 import AboutScreen           from '../screens/main/AboutScreen';
 import { Colors } from '../utils/theme';
@@ -347,6 +348,13 @@ export default function RootNavigator() {
       <Root.Screen
         name="GemachSubmit"
         component={GemachSubmitScreen}
+        options={{ headerShown: false }}
+      />
+
+      {/* Study for the elevation of a soul — psalms and Mishnayot by the name */}
+      <Root.Screen
+        name="MourningStudy"
+        component={MourningStudyScreen}
         options={{ headerShown: false }}
       />
 

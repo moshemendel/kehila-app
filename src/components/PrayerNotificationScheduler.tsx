@@ -15,6 +15,7 @@ import {
   cancelAllPrayerNotifications,
 } from '../utils/prayerNotifications';
 import { registerPushToken } from '../services/pushNotifications';
+import { syncDailyReminders } from '../utils/dailyReminder';
 
 // Expo Go (storeClient) doesn't support local notifications in SDK 53+.
 const IS_EXPO_GO = Constants.executionEnvironment === 'storeClient';
@@ -108,6 +109,7 @@ export default function PrayerNotificationScheduler() {
 
       registeredForKey.current = key;
       hasPermission.current = true;
+      syncDailyReminders();
       registerPushToken(now.uid, now.cityId, now.role, now.roles ?? [now.role], now.homeAreaId ?? undefined);
     }, 3000);
     return () => clearTimeout(timer);
@@ -149,7 +151,10 @@ export default function PrayerNotificationScheduler() {
   // Reschedule when app comes to foreground (handles day rollover)
   useEffect(() => {
     const handler = (state: AppStateStatus) => {
-      if (state === 'active') reschedule();
+      if (state === 'active') {
+        reschedule();
+        if (!IS_EXPO_GO) syncDailyReminders();
+      }
     };
     const sub = AppState.addEventListener('change', handler);
     return () => sub.remove();

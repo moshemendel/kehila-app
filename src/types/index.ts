@@ -98,6 +98,7 @@ import type { CityModules } from '../utils/moduleTypes';
 export type { CityModules };
 import type { ZmanimSettings } from '../utils/zmanim';
 import type { PlotShape } from '../utils/graveLocator';
+import type { Liturgy } from '../utils/soulLetters';
 
 export interface City {
   id: string;
@@ -138,6 +139,17 @@ export interface City {
   /** The city's burial society register is copied into `deceased` (see
    *  functions/src/deceasedSync.ts): the cemeteries tab offers a search. */
   deceasedSearch?: boolean;
+  /**
+   * The services the religious council offers the bereaved, shown in the
+   * mourning tab in this order — registering a death, the avelim gemach, and
+   * so on. Each is a way to reach the council (phone, email or a form); the
+   * app holds no contact details of its own. Absent or empty = none shown.
+   */
+  mourningServices?: MourningService[];
+  /** Prayer texts the religious council approved for the mourning study, by
+   *  part and nusach — {kaddish: {sefard: ['…']}}. Each is a list of
+   *  paragraphs. Overrides the app's built-in text; see utils/soulLetters. */
+  mourningLiturgy?: Liturgy;
   /** The religious council's emblem (https image): the home screen, so the app
    *  reads as the council's own, and the headers of the section lists. Nothing
    *  is drawn when absent. */
@@ -561,6 +573,23 @@ export interface Mikveh {
   latitude?: number;
   longitude?: number;
   updatedAt?: Date;
+}
+
+// ── Mourning ──────────────────────────────────────────────────────────────────
+
+/** What a service is, which only picks its icon. */
+export type MourningServiceKind = 'register' | 'gemach' | 'info' | 'other';
+
+export interface MourningService {
+  id: string;
+  kind: MourningServiceKind;
+  title: string;
+  /** One or two lines on what this is and who to turn to. */
+  description?: string;
+  phone?: string;
+  email?: string;
+  /** A registration form or page, https. */
+  url?: string;
 }
 
 // ── Cemeteries ────────────────────────────────────────────────────────────────
