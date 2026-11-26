@@ -98,3 +98,14 @@ proposals/
 # business documents (repo is public)
 reports/
 research_notes/
+
+# training-video working files: demo credentials, captures, renders (published
+# videos live in public/guides/). Only the top-level notes and scripts are kept.
+assets/guides/*
+!assets/guides/*.md
+tools/guides/node_modules/
+
+# promo renders
+assets/promo/resident/
+assets/promo/*.mp4
+assets/promo/*.wav
