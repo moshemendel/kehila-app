@@ -41,19 +41,17 @@ export function HomeCardRow({
   color: string;
   title: string;
   detail?: string;
-  /** A short detail beside the title, in larger type, instead of under it. */
+  /** Puts a short detail beside the title instead of under it. */
   inline?: boolean;
   onPress: () => void;
   onLongPress: () => void;
 }) {
   return (
     <TouchableOpacity style={s.row} onPress={onPress} onLongPress={onLongPress} activeOpacity={0.7}>
-      <Text style={[s.rowTime, inline && s.rowTimeLarge, { color }]}>{time}</Text>
+      <Text style={[s.rowTime, { color }]}>{time}</Text>
       <View style={[{ flex: 1 }, inline && s.rowInline]}>
         <Text style={[s.rowTitle, inline && s.rowTitleInline]} numberOfLines={1}>{title}</Text>
-        {!!detail && (
-          <Text style={[s.rowDetail, inline && s.rowDetailInline]} numberOfLines={1}>{detail}</Text>
-        )}
+        {!!detail && <Text style={s.rowDetail} numberOfLines={1}>{detail}</Text>}
       </View>
     </TouchableOpacity>
   );
@@ -82,13 +80,11 @@ const s = StyleSheet.create({
   caption: { fontSize: 11, color: Colors.textMuted, fontWeight: '600', marginBottom: 4, letterSpacing: 0.3 },
 
   row:       { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 5 },
-  rowTime:   { fontSize: 18, fontWeight: '800', minWidth: 54 },
-  rowTitle:  { fontSize: 14, fontWeight: '700', color: Colors.text },
-  rowDetail: { fontSize: 12, color: Colors.textSecondary },
+  rowTime:   { fontSize: 20, fontWeight: '800', minWidth: 60 },
+  rowTitle:  { fontSize: 17, fontWeight: '700', color: Colors.text },
+  rowDetail: { fontSize: 15, color: Colors.textSecondary },
 
-  rowInline:       { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  rowTimeLarge:    { fontSize: 20, minWidth: 60 },
-  // A long name gives way, so the prayer and day are never cut off.
-  rowTitleInline:  { fontSize: 17, flexShrink: 1 },
-  rowDetailInline: { fontSize: 15 },
+  rowInline:      { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  // A long name gives way, so the detail beside it is never cut off.
+  rowTitleInline: { flexShrink: 1 },
 });
