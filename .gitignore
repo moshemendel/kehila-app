@@ -109,3 +109,6 @@ tools/guides/node_modules/
 assets/promo/resident/
 assets/promo/*.mp4
 assets/promo/*.wav
+
+# parked-city backups (names and phone numbers; repo is public)
+data/parked-*.json
