@@ -52,6 +52,7 @@ export default function FavoriteSynagoguesCard({ tick, onLongPress }: HomeCardPr
         rows.slice(0, MAX_ROWS).map(({ syn, prayer }) => (
           <HomeCardRow
             key={syn.id}
+            inline
             color={color}
             time={prayer?.nextTime ?? '—'}
             title={syn.name}

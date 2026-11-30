@@ -35,21 +35,25 @@ export default function HomeCardShell({
 
 /** One "time · title / detail" line, for the cards that list a few things. */
 export function HomeCardRow({
-  time, color, title, detail, onPress, onLongPress,
+  time, color, title, detail, inline, onPress, onLongPress,
 }: {
   time: string;
   color: string;
   title: string;
   detail?: string;
+  /** A short detail beside the title, in larger type, instead of under it. */
+  inline?: boolean;
   onPress: () => void;
   onLongPress: () => void;
 }) {
   return (
     <TouchableOpacity style={s.row} onPress={onPress} onLongPress={onLongPress} activeOpacity={0.7}>
-      <Text style={[s.rowTime, { color }]}>{time}</Text>
-      <View style={{ flex: 1 }}>
-        <Text style={s.rowTitle} numberOfLines={1}>{title}</Text>
-        {!!detail && <Text style={s.rowDetail} numberOfLines={1}>{detail}</Text>}
+      <Text style={[s.rowTime, inline && s.rowTimeLarge, { color }]}>{time}</Text>
+      <View style={[{ flex: 1 }, inline && s.rowInline]}>
+        <Text style={[s.rowTitle, inline && s.rowTitleInline]} numberOfLines={1}>{title}</Text>
+        {!!detail && (
+          <Text style={[s.rowDetail, inline && s.rowDetailInline]} numberOfLines={1}>{detail}</Text>
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -81,4 +85,10 @@ const s = StyleSheet.create({
   rowTime:   { fontSize: 18, fontWeight: '800', minWidth: 54 },
   rowTitle:  { fontSize: 14, fontWeight: '700', color: Colors.text },
   rowDetail: { fontSize: 12, color: Colors.textSecondary },
+
+  rowInline:       { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  rowTimeLarge:    { fontSize: 20, minWidth: 60 },
+  // A long name gives way, so the prayer and day are never cut off.
+  rowTitleInline:  { fontSize: 17, flexShrink: 1 },
+  rowDetailInline: { fontSize: 15 },
 });
