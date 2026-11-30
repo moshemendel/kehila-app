@@ -2,8 +2,9 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { useAnalyticsTrack } from '../../services/analytics';
 import {
   View, Text, Image, ScrollView, StyleSheet,
-  TouchableOpacity, ActivityIndicator, RefreshControl,
+  TouchableOpacity, RefreshControl,
 } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -38,10 +39,14 @@ import { useZmanimSettings } from '../../context/ZmanimSettingsContext';
 import { useKashrutUpdates } from '../../context/KashrutUpdatesContext';
 import { useEruvStatus }     from '../../hooks/useEruv';
 
-import {
-  getNextPrayerTodayOrTomorrow,
-  formatPrayerLabel, hebrewDayOfWeek, parseTimeToMinutes,
-} from '../../utils/prayerUtils';
+import { hebrewDayOfWeek } from '../../utils/prayerUtils';
+import { useHomeCards } from '../../hooks/useHomeCards';
+import { HomeCardId, isHomeCardId } from '../../utils/homeCards';
+import NextPrayerCard from '../../components/home/NextPrayerCard';
+import FavoriteSynagoguesCard from '../../components/home/FavoriteSynagoguesCard';
+import ShiurimCard from '../../components/home/ShiurimCard';
+import ZmanimCard from '../../components/home/ZmanimCard';
+import HomeCardsSheet, { HomeCardsSheetTarget } from '../../components/home/HomeCardsSheet';
 import { formatHebrewDate }  from '../../utils/hebrewDate';
 import { getJewishDayInfo, getUpcomingFast, getUpcomingYomTov } from '../../utils/jewishCalendar';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
@@ -73,12 +78,6 @@ const QUICK_LINKS = [
   { icon: 'flower-outline',        customIcon: undefined,               label: 'אבלות',       tab: 'Cemeteries'  as const, color: Colors.cemetery  },
   { icon: 'person-circle-outline', customIcon: undefined,               label: 'פרופיל',      tab: 'Profile'     as const, color: Colors.primary   },
 ];
-
-function prayerAccent(type: string): string {
-  if (type === 'shacharit') return Colors.shacharit;
-  if (type === 'maariv')    return Colors.events;
-  return Colors.primary;
-}
 
 // ── Live countdown helpers ────────────────────────────────────────────────────
 
@@ -115,7 +114,7 @@ export default function HomeScreen() {
   const { top, bottom } = useSafeAreaInsets();
 
   const { city, refetch: refetchCity }    = useCity(cityId);
-  const { synagogues, loading: synLoad }  = useSynagoguesFeed();
+  const { synagogues }                    = useSynagoguesFeed();
   const { events, unreadCount, isRead, favoriteEvents } = useEventsFeed();
   const { remindedEvents } = useSynagogueEventReminders();
   const myEventsCount = favoriteEvents.length + remindedEvents.length;
@@ -164,41 +163,6 @@ export default function HomeScreen() {
     await Promise.all([refetchCity(), refreshUser(), minDuration]);
     setRefreshing(false);
   }
-
-  // ── Next prayer across all synagogues ──────────────────────────
-  // Today's earliest remaining prayer in the city; once every shul is done
-  // for the day, tomorrow's earliest, flagged — so the card shows "מחר
-  // שחרית 06:30" after the last ma'ariv instead of disappearing. That matters
-  // most after Shabbat: the app reopens on the Shabbat date, and a shul with
-  // no Shabbat board has nothing left that night. Each shul's Shabbat board
-  // is passed now, so one that does list a ma'ariv after Shabbat counts.
-  const { earliestSyn, nextPrayer } = useMemo(() => {
-    let best: {
-      syn: typeof synagogues[0];
-      prayer: NonNullable<ReturnType<typeof getNextPrayerTodayOrTomorrow>>;
-    } | null = null;
-    // Any of today's beats all of tomorrow's.
-    const rank = (p: { nextTime: string; tomorrow: boolean }) =>
-      parseTimeToMinutes(p.nextTime) + (p.tomorrow ? 1440 : 0);
-
-    for (const syn of synagogues) {
-      const prayer = getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, zmanimFor(syn));
-      if (!prayer || parseTimeToMinutes(prayer.nextTime) < 0) continue;
-      if (!best || rank(prayer) < rank(best.prayer)) {
-        best = { syn, prayer };
-      }
-    }
-    return {
-      earliestSyn: best?.syn   ?? null,
-      nextPrayer:  best?.prayer ?? null,
-    };
-  // `tick` (30-second interval, see above) isn't read in the body — it's a
-  // dependency purely to force recomputation as time passes. Without it,
-  // the next-prayer lookup's internal `now` only re-evaluates when synagogues or
-  // zmanimFor happen to change, so a prayer time that's already passed
-  // would keep showing as "next" indefinitely while the app sits open.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [synagogues, zmanimFor, tick]);
 
   // ── Shabbat times ───────────────────────────────────────────────
   const shabbatInfo = useMemo(() => {
@@ -332,7 +296,32 @@ export default function HomeScreen() {
   // The council can colour the header; see utils/cityHeader.ts for the rules
   // (a colour too light for the white text falls back to the default blue).
   const headerColors = resolveHeaderColors(city?.headerColor);
-  const accentColor = nextPrayer ? prayerAccent(nextPrayer.type) : Colors.primary;
+
+  // ── Quick-access cards ───────────────────────────────────────────
+  const { cards: homeCards, save: saveHomeCards } = useHomeCards();
+  const [cardsSheet, setCardsSheet] = useState<HomeCardsSheetTarget | null>(null);
+  // A module the city holds back offers no card; the saved choice is kept.
+  const cardAvailable = (id: HomeCardId) => isOffered(modules, id) && !isComingSoon(modules, id);
+  const availableCards = (['PrayerTimes', 'Synagogues', 'Shiurim', 'Zmanim'] as HomeCardId[])
+    .filter(cardAvailable);
+  const shownCards = (homeCards ?? []).filter(cardAvailable);
+
+  function openCardMenu(id: HomeCardId) {
+    // Nothing to arrange until the saved choice has been read.
+    if (!homeCards) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setCardsSheet(id);
+  }
+
+  function renderCard(id: HomeCardId) {
+    const onLongPress = () => openCardMenu(id);
+    switch (id) {
+      case 'PrayerTimes': return <NextPrayerCard key={id} tick={tick} onLongPress={onLongPress} />;
+      case 'Synagogues':  return <FavoriteSynagoguesCard key={id} tick={tick} onLongPress={onLongPress} />;
+      case 'Shiurim':     return <ShiurimCard key={id} tick={tick} onLongPress={onLongPress} />;
+      case 'Zmanim':      return <ZmanimCard key={id} onLongPress={onLongPress} />;
+    }
+  }
 
   // ── Shabbat widget helpers ──────────────────────────────────────
   // heading + two big times (right + left) + an optional bottom row
@@ -503,11 +492,13 @@ export default function HomeScreen() {
             (tab === 'Events'     && unreadAlerts.length > 0) ||
             (tab === 'Businesses' && hasDowngrade) ||
             profileAlert;
+          const cardId = isHomeCardId(tab) && cardAvailable(tab) ? tab : null;
           return (
             <TouchableOpacity
               key={tab}
               style={styles.quickItem}
               onPress={() => navigation.navigate(tab)}
+              onLongPress={cardId ? () => openCardMenu(cardId) : undefined}
               activeOpacity={0.75}
             >
               <View style={[styles.quickItemIcon, { backgroundColor: color + '1C' }]}>
@@ -519,6 +510,12 @@ export default function HomeScreen() {
                 {(badgeCount > 0 || profileAlert) && (
                   <View style={[styles.quickBadge, badgeRed && { backgroundColor: Colors.danger }]}>
                     <Text style={styles.quickBadgeTxt}>{profileAlert ? '!' : badgeCount}</Text>
+                  </View>
+                )}
+                {/* Marks a button whose card is on this screen. */}
+                {cardId && shownCards.includes(cardId) && (
+                  <View style={[styles.quickPinned, { backgroundColor: color }]}>
+                    <Ionicons name="checkmark" size={10} color={Colors.white} />
                   </View>
                 )}
                 {/* Straddles the bottom edge of the icon so it costs the row no
@@ -547,36 +544,8 @@ export default function HomeScreen() {
             deadline tonight. Renders nothing outside the season. */}
         <OmerCard now={now} />
 
-        {/* ── Prayer countdown card ────────────────────────── */}
-        {!synLoad && nextPrayer && earliestSyn ? (
-          <TouchableOpacity
-            style={styles.prayerCard}
-            onPress={() => navigation.navigate('PrayerTimes')}
-            activeOpacity={0.85}
-          >
-            {/* Colored left accent bar */}
-            <View style={[styles.prayerBar, { backgroundColor: accentColor }]} />
-
-            <View style={styles.prayerBody}>
-              <Text style={styles.prayerMeta}>
-                {nextPrayer.tomorrow ? 'התפילה הבאה · מחר' : 'התפילה הבאה'}
-              </Text>
-              <View style={styles.prayerRow}>
-                <Text style={[styles.prayerType, { color: accentColor }]}>
-                  {formatPrayerLabel(nextPrayer.type)}
-                </Text>
-                <Text style={styles.prayerTime}>{nextPrayer.nextTime}</Text>
-              </View>
-              <Text style={styles.prayerSyn} numberOfLines={1}>
-                {earliestSyn.name}
-              </Text>
-            </View>
-
-            <Ionicons name="chevron-back" size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
-          </TouchableOpacity>
-        ) : synLoad ? (
-          <ActivityIndicator color={Colors.primary} style={{ marginVertical: Spacing.lg }} />
-        ) : null}
+        {/* ── The resident's quick-access cards ────────────── */}
+        {shownCards.map(renderCard)}
 
         {/* ── Kashrut updates banner — stays until all dismissed ── */}
         {/* Hidden while kashrut is בקרוב: the banner links into the feed, and a
@@ -848,8 +817,28 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
 
+        {homeCards && availableCards.length > 0 && (
+          <TouchableOpacity
+            style={styles.customizeBtn}
+            onPress={() => setCardsSheet('all')}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+          >
+            <Ionicons name="options-outline" size={16} color={Colors.textSecondary} />
+            <Text style={styles.customizeTxt}>התאמת מסך הבית</Text>
+          </TouchableOpacity>
+        )}
+
       </View>
       </ScrollView>
+
+      <HomeCardsSheet
+        target={cardsSheet}
+        cards={homeCards ?? []}
+        available={availableCards}
+        onChange={saveHomeCards}
+        onClose={() => setCardsSheet(null)}
+      />
 
       <CityPicker
         visible={cityPickerOpen}
@@ -982,26 +971,6 @@ const styles = StyleSheet.create({
   eventsBadgeTxt: { fontSize: 14, fontWeight: '800', color: '#fff' },
   eventsTitle:    { fontSize: 15, fontWeight: '800', color: Colors.text },
   eventsSub:      { fontSize: 12, color: Colors.textSecondary, marginTop: 1 },
-
-  // ── Prayer countdown card ─────────────────────────────────────
-  prayerCard: {
-    backgroundColor: Colors.cardBackground,
-    borderRadius: Radius.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    overflow: 'hidden',
-    marginBottom: Spacing.md,
-    ...Shadow.card,
-    shadowOpacity: 0.1,
-    elevation: 5,
-  },
-  prayerBar:  { width: 6, alignSelf: 'stretch' },
-  prayerBody: { flex: 1, paddingVertical: 16, paddingHorizontal: 14 },
-  prayerMeta: { fontSize: 11, color: Colors.textMuted, fontWeight: '600', marginBottom: 4, letterSpacing: 0.3 },
-  prayerRow:  { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginBottom: 4 },
-  prayerType: { fontSize: 20, fontWeight: '800' },
-  prayerTime: { fontSize: 30, fontWeight: '800', color: Colors.text },
-  prayerSyn:  { fontSize: 13, color: Colors.textSecondary },
 
   // ── Shabbat widget ────────────────────────────────────────────
   shabbatCard: {
@@ -1174,4 +1143,13 @@ const styles = StyleSheet.create({
     borderColor: Colors.cardBackground,
   },
   quickBadgeTxt: { fontSize: 9, color: Colors.white, fontWeight: '800' },
+  quickPinned: {
+    position: 'absolute', top: 1, left: 1,
+    width: 16, height: 16, borderRadius: 8,
+    alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1.5, borderColor: Colors.cardBackground,
+  },
+
+  customizeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12 },
+  customizeTxt: { fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
 });

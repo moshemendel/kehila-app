@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useAnalyticsTrack } from '../../services/analytics';
 import {
@@ -8,22 +8,14 @@ import {
 import ScreenHeader, { HeaderButton } from '../../components/ScreenHeader';
 import { Colors, Spacing, Radius } from '../../utils/theme';
 import { formatHebrewDate } from '../../utils/hebrewDate';
-import { withCityCandles } from '../../utils/zmanimProfile';
 import {
-  calcZmanim, minToStr, ZmanimResult, ZmanimSettings, ZMANIM_PRESETS,
-  visibleZmanim, type CatalogZman,
+  minToStr, ZmanimResult, visibleZmanim, type CatalogZman,
 } from '../../utils/zmanim';
-import { getDailyMountainAngle } from '../../utils/mountainAngle';
-import { useZmanimSettings } from '../../context/ZmanimSettingsContext';
-import { useCity } from '../../hooks/useCity';
-import { useCityId } from '../../hooks/useCityId';
+import { getNextZmanKey, nextZmanCandidates, zmanRowLabel } from '../../utils/zmanimRows';
+import { useResidentZmanim } from '../../hooks/useResidentZmanim';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useModule } from '../../utils/modules';
 import { comingSoonAlert } from '../../components/ComingSoon';
-
-const DEFAULT_LAT = 31.7767;
-const DEFAULT_LON = 35.2988;
-const DEFAULT_LOC = 'מעלה אדומים';
 
 const GROUP_HEADER: Partial<Record<CatalogZman['group'], string>> = {
   shma: 'סוף זמן קריאת שמע ותפילה', night: 'צאת הכוכבים', shabbat: 'שבת',
@@ -32,33 +24,6 @@ const GROUP_HEADER: Partial<Record<CatalogZman['group'], string>> = {
 function nowInMinutes(): number {
   const d = new Date();
   return d.getHours() * 60 + d.getMinutes();
-}
-
-/** The earliest shown time still ahead of now (the rows are not all in clock order across methods). */
-function getNextKey(result: ZmanimResult, keys: (keyof ZmanimResult)[]): keyof ZmanimResult | null {
-  const now = nowInMinutes();
-  let best: keyof ZmanimResult | null = null;
-  let bestT = Infinity;
-  for (const key of keys) {
-    const t = result[key] as number;
-    if (t > 0 && t > now && t < bestT) { best = key; bestT = t; }
-  }
-  return best;
-}
-
-/** "13.5 דק' זמניות", "4.9° מתחת לאופק" — a rule spelled the way its row should read. */
-function ruleLabel(method: string, value: number): string {
-  switch (method) {
-    case 'degrees':      return `${value}° מתחת לאופק`;
-    case 'proportional': return `${value} דק' זמניות`;
-    case 'longer':       return `${value} דק' (זמניות בקיץ, קבועות בחורף)`;
-    default:             return `${value} דק' קבועות`;
-  }
-}
-
-function activePreset(s: ZmanimSettings) {
-  if (s.presetKey) return ZMANIM_PRESETS.find(p => p.key === s.presetKey) ?? null;
-  return ZMANIM_PRESETS.find(p => JSON.stringify(p.settings) === JSON.stringify(s)) ?? null;
 }
 
 // ── Single full-width time row ────────────────────────────────────────────────
@@ -99,63 +64,13 @@ function SectionRow({ label }: { label: string }) {
 export default function ZmanimScreen() {
   useAnalyticsTrack('zmanim');
   const navigation = useNavigation();
-  const { settings: personalSettings, citySettings, setSettings, gpsLocation } = useZmanimSettings();
-  // The method is the resident's; the candle-lighting minutes are the city's custom.
-  const settings = React.useMemo(() => withCityCandles(personalSettings, citySettings), [personalSettings, citySettings]);
-  const cityId = useCityId();
+  const { zmanim, now, settings, city, locationName } = useResidentZmanim();
   const { top }  = useSafeAreaInsets();
-  const { city } = useCity(cityId);
   const methodLocked = useModule('zmanimSettings') === 'soon';
-
-  const [zmanim,        setZmanim]        = useState<ZmanimResult | null>(null);
-  const [locationName,  setLocName]       = useState(DEFAULT_LOC);
-  const [lat,           setLat]           = useState(DEFAULT_LAT);
-  const [lon,           setLon]           = useState(DEFAULT_LON);
-  const [mountainAngle, setMountainAngle] = useState(0);
-  const [tzId,          setTzId]          = useState('Asia/Jerusalem');
-  const [now, setNow] = useState(new Date());
 
   const scrollRef   = useRef<ScrollView>(null);
   const rowLayouts  = useRef<Partial<Record<string, number>>>({});
   const svHeight    = useRef(600);
-
-  useEffect(() => {
-    if (gpsLocation) {
-      setLat(gpsLocation.lat);
-      setLon(gpsLocation.lon);
-      setLocName(gpsLocation.name);
-      setTzId(gpsLocation.timezone);
-      getDailyMountainAngle('gps', gpsLocation.lat, gpsLocation.lon, 0, new Date())
-        .then(setMountainAngle).catch(() => setMountainAngle(0));
-      return;
-    }
-    if (!city) return;
-    setLat(city.latitude);
-    setLon(city.longitude);
-    setLocName(city.name);
-    if (city.timezone) setTzId(city.timezone);
-    getDailyMountainAngle(
-      city.id, city.latitude, city.longitude, city.elevation ?? 0, new Date()
-    ).then(setMountainAngle).catch(() => setMountainAngle(0));
-  }, [city, gpsLocation]);
-
-  const recalc = useCallback((
-    date: Date, lt: number, ln: number,
-    s: ZmanimSettings, tz: string, ma: number,
-  ) => {
-    setZmanim(calcZmanim(date, lt, ln, s, tz, 0, ma));
-  }, []);
-
-  useEffect(() => {
-    const tick = () => {
-      const d = new Date();
-      setNow(d);
-      recalc(d, lat, lon, settings, tzId, mountainAngle);
-    };
-    tick();
-    const id = setInterval(tick, 60_000);
-    return () => clearInterval(id);
-  }, [lat, lon, tzId, mountainAngle, settings, recalc]);
 
   // Scroll the next row to the vertical center of the list every time the
   // screen is focused (tab switch or back navigation) — previously this was
@@ -169,10 +84,7 @@ export default function ZmanimScreen() {
   // Shabbat ones, as before.
   const visible   = visibleZmanim(settings, city);
   const hasVatikin = !!(zmanim && zmanim.netzVatikin > 0);
-  const nextKeys   = visible
-    .filter((z) => z.group !== 'shabbat')
-    .map((z) => (z.key === 'netz' && hasVatikin ? 'netzVatikin' : z.key) as keyof ZmanimResult);
-  const nextKey = zmanim ? getNextKey(zmanim, nextKeys) : null;
+  const nextKey = zmanim ? getNextZmanKey(zmanim, nextZmanCandidates(visible, zmanim)) : null;
   useFocusEffect(useCallback(() => {
     if (!nextKey) return;
     // Wait for onLayout callbacks to fire before reading rowLayouts
@@ -188,22 +100,6 @@ export default function ZmanimScreen() {
   }, [nextKey]));
 
   const today      = now;
-
-  /** A row's label, spelled from the method in use where the method decides it. */
-  function rowFor(key: keyof ZmanimResult, fallback: string): { label: string; subLabel?: string } {
-    switch (key) {
-      case 'tzetHakochavim':   return { label: ruleLabel(settings.tzetMethod, settings.tzetMinutes) };
-      case 'tzetHakochavim18': return { label: "18 דק' זמניות" };
-      case 'tzetRabbenuTam':   return { label: `רבנו תם - ${ruleLabel(settings.rabbenuTam?.method ?? 'proportional', settings.rabbenuTam?.value ?? 72)}` };
-      case 'sofZmanShmaMga':   return { label: 'ק"ש מג"א (לחומרא)' };
-      case 'candleLighting':   return { label: 'הדלקת נרות', subLabel: `${settings.candleLightingMin ?? 20} דק' לפני שקיעה` };
-      case 'tzetShabbat':      return {
-        label: 'צאת השבת',
-        subLabel: settings.shabbatExit ? ruleLabel(settings.shabbatExit.method, settings.shabbatExit.value) : undefined,
-      };
-      default:                 return { label: fallback };
-    }
-  }
 
   function isNext(key: keyof ZmanimResult) { return nextKey === key; }
   function isPast(key: keyof ZmanimResult) {
@@ -255,7 +151,7 @@ export default function ZmanimScreen() {
               // A header opens each group that has one, the first time it appears.
               const header = i === 0 || list[i - 1].group !== z.group ? GROUP_HEADER[z.group] : undefined;
               const isNetz = key === 'netz';
-              const row = rowFor(key, z.label);
+              const row = zmanRowLabel(key, z.label, settings);
               const rowKey = isNetz && hasVatikin ? 'netzVatikin' : key;
               return (
                 <React.Fragment key={key}>
