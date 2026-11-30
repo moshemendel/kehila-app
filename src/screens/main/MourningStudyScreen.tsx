@@ -1,19 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, TextInput, TouchableOpacity,
-  NativeSyntheticEvent, NativeScrollEvent, LayoutChangeEvent,
+  NativeSyntheticEvent, NativeScrollEvent, LayoutChangeEvent, BackHandler,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from '../../components/ScreenHeader';
+import { useReadingScale } from '../../components/ReadingView';
+import ReadingModal from '../../components/ReadingModal';
+import { useStoredState } from '../../hooks/useStoredState';
 import { useAnalyticsTrack } from '../../services/analytics';
 import { useCityId } from '../../hooks/useCityId';
 import { useCity } from '../../hooks/useCity';
 import { hebrewDayLabel } from '../../utils/aveilut';
+import { usePrayerFont } from '../../utils/prayerFont';
 import {
-  soulLetters, versesOf, mishnahOf, ALEF_BET, MIKVAOT_7, KELIM_24, CEMETERY_PSALMS,
-  liturgyFor, STUDY_NUSACH_LABELS, StudyNusach, SoulLetter, MishnahPart,
+  soulLetters, versesOf, mishnahOf, ALEF_BET, NESHAMA_MISHNAYOT, kelimFor, CEMETERY_PSALMS,
+  liturgyFor, AGGADAH, STUDY_NUSACH_LABELS, StudyNusach, SoulLetter, MishnahPart,
 } from '../../utils/soulLetters';
 import { Colors, Spacing, Radius, CardShell } from '../../utils/theme';
 
@@ -34,24 +38,34 @@ const RTL_TEXT = { writingDirection: 'rtl' as const };
  * scrolled past, a copy of it floats at the top of the screen (StickyOverlay),
  * so the part can be closed from wherever you are without scrolling back up.
  */
-function PartHead({ icon, title, hint, open, onPress, onLayout }: {
+function PartHead({ icon, title, hint, open, onPress, onLayout, checked }: {
   icon: keyof typeof Ionicons.glyphMap; title: string; hint?: string; open: boolean; onPress: () => void;
   onLayout?: (e: LayoutChangeEvent) => void;
+  /** Set while parts are being chosen for reading: a checkbox, not an opener. */
+  checked?: boolean;
 }) {
+  const choosing = checked !== undefined;
   return (
     <View style={s.headWrap} onLayout={onLayout}>
       <TouchableOpacity
-        style={[s.card, s.partHead, open && s.partHeadOpen]} onPress={onPress} activeOpacity={0.7}
-        accessibilityRole="button" accessibilityState={{ expanded: open }}
-        accessibilityLabel={open ? `סגירת ${title}` : `פתיחת ${title}`}
+        style={[s.card, s.partHead, (open || checked) && s.partHeadOpen]} onPress={onPress} activeOpacity={0.7}
+        accessibilityRole={choosing ? 'checkbox' : 'button'}
+        accessibilityState={choosing ? { checked } : { expanded: open }}
+        accessibilityLabel={choosing ? title : open ? `סגירת ${title}` : `פתיחת ${title}`}
       >
         <Ionicons name={icon} size={20} color={ACCENT} />
         <View style={{ flex: 1 }}>
           <Text style={s.partTitle}>{title}</Text>
           {!!hint && <Text style={s.partHint}>{hint}</Text>}
         </View>
-        {open && <Text style={s.closeTxt}>סגירה</Text>}
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={open ? ACCENT : Colors.textMuted} />
+        {choosing ? (
+          <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={24} color={checked ? ACCENT : Colors.textMuted} />
+        ) : (
+          <>
+            {open && <Text style={s.closeTxt}>סגירה</Text>}
+            <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={open ? ACCENT : Colors.textMuted} />
+          </>
+        )}
       </TouchableOpacity>
     </View>
   );
@@ -67,13 +81,36 @@ function BlockHead({ letter, text }: { letter?: string; text: string }) {
   );
 }
 
-function Numbered({ items }: { items: { n: number; text: string }[] }) {
+/** The size of the prayer text, as chosen on the reading page. */
+function useTextSize() {
+  const scale = useReadingScale();
+  return { fontSize: 21 * scale, lineHeight: 34 * scale };
+}
+
+function Prose({ children }: { children: string }) {
+  const font = usePrayerFont();
+  const size = useTextSize();
+  return <Text style={[s.prose, font, size]}>{children}</Text>;
+}
+
+/** What to do, as opposed to what to say. */
+function Instruction({ children }: { children: string }) {
+  const scale = useReadingScale();
+  return <Text style={[s.instruction, { fontSize: 13 * scale }]}>{children}</Text>;
+}
+
+/** Verses or mishnayot with their numbers. `starred` marks each with * instead:
+ *  in Psalm 119 the numbers run to three letters and take room from the text,
+ *  and the letter's heading already gives the range. */
+function Numbered({ items, starred }: { items: { n: number; text: string }[]; starred?: boolean }) {
+  const font = usePrayerFont();
+  const size = useTextSize();
   return (
     <>
       {items.map((v) => (
         <View key={v.n} style={s.verseRow}>
-          <Text style={s.verseNum}>{hebrewDayLabel(v.n)}</Text>
-          <Text style={s.verseBody}>{v.text}</Text>
+          <Text style={starred ? s.verseStar : s.verseNum}>{starred ? '*' : hebrewDayLabel(v.n)}</Text>
+          <Text style={[s.verseBody, font, size]}>{v.text}</Text>
         </View>
       ))}
     </>
@@ -93,6 +130,25 @@ const nusachLabel = (n: StudyNusach) => STUDY_NUSACH_LABELS.find(([k]) => k === 
 const missingText = (n: StudyNusach) =>
   `נוסח ${nusachLabel(n)} עדיין לא נוסף, ואנחנו לא מציגים נוסח של עדה אחרת במקומו. הוא ייכנס בתיאום עם המועצה הדתית — עד אז אפשר להשתמש בסידור.`;
 
+// The order of the study. The Eastern communities open with לשם ייחוד and say
+// a Kaddish after the psalms and another after the Mishnayot; Ashkenaz and
+// Sefard study straight through and say one at the end, with the mourner's
+// Kaddish for someone who says psalms only.
+const ASHKENAZ_ORDER = [
+  'psalms', 'psalm119', 'mishnayot', 'mikvaot', 'kelim', 'aggadah', 'kaddish', 'kaddishYatom', 'hashkava',
+];
+const STUDY_ORDER: Record<StudyNusach, string[]> = {
+  ashkenaz: ASHKENAZ_ORDER,
+  sefard: ASHKENAZ_ORDER,
+  edot: [
+    'leShemYichud', 'psalms', 'psalm119', 'kaddishYatom', 'mishnayot', 'mikvaot', 'kelim',
+    'aggadah', 'kaddish', 'hashkava',
+  ],
+};
+
+// Said with a minyan, so not part of the continuous reading unless chosen.
+const SKIPPED_AT_FIRST = ['kaddish', 'kaddishYatom', 'hashkava'];
+
 // ─── The floating close button ───────────────────────────────────────────────
 
 interface Box { y: number; h: number }
@@ -110,7 +166,7 @@ type Subscribe = (fn: (y: number) => void) => () => void;
  */
 function StickyOverlay({ parts, open, heads, bodies, subscribe, onToggle }: {
   parts: { key: string; icon: keyof typeof Ionicons.glyphMap; title: string; hint?: string }[];
-  open: Set<string>;
+  open: string | null;
   heads: React.MutableRefObject<Record<string, Box>>;
   bodies: React.MutableRefObject<Record<string, Box>>;
   subscribe: Subscribe;
@@ -124,7 +180,7 @@ function StickyOverlay({ parts, open, heads, bodies, subscribe, onToggle }: {
       lastY.current = y;
       let next: { key: string; push: number } | null = null;
       for (const p of parts) {
-        if (!open.has(p.key)) continue;
+        if (p.key !== open) continue;
         const h = heads.current[p.key];
         const b = bodies.current[p.key];
         if (!h || !b) continue;
@@ -164,7 +220,12 @@ export default function MourningStudyScreen() {
   const { city } = useCity(cityId);
   const [name, setName] = useState('');
   const [nusach, setNusach] = useState<StudyNusach>('ashkenaz');
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  // One part open at a time: opening another closes it.
+  const [open, setOpen] = useState<string | null>(null);
+  const scroller = useRef<ScrollView>(null);
+  // A part opened below the one that closes moves up by its length; this is the
+  // part to bring back to the top once it has been laid out in its new place.
+  const showNext = useRef<string | null>(null);
   const heads = useRef<Record<string, Box>>({});
   const bodies = useRef<Record<string, Box>>({});
   const listeners = useRef(new Set<(y: number) => void>());
@@ -176,11 +237,27 @@ export default function MourningStudyScreen() {
     const y = e.nativeEvent.contentOffset.y;
     listeners.current.forEach((fn) => fn(y));
   };
-  const toggle = (key: string) => setOpen((prev) => {
-    const next = new Set(prev);
-    if (!next.delete(key)) next.add(key);
-    return next;
-  });
+  const toggle = (key: string) => {
+    const order = STUDY_ORDER[nusach];
+    const closesAbove = !!open && open !== key && order.includes(open) && order.indexOf(open) < order.indexOf(key);
+    showNext.current = closesAbove ? key : null;
+    setOpen(open === key ? null : key);
+  };
+
+  // Choosing parts and reading them as one page. What is remembered is what was
+  // left out, so a part that appears with another nusach starts chosen.
+  const [choosing, setChoosing] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [skipped, setSkipped] = useStoredState<string[]>('mourningStudy.skipped', SKIPPED_AT_FIRST);
+  const choose = (key: string) =>
+    setSkipped(skipped.includes(key) ? skipped.filter((k) => k !== key) : [...skipped, key]);
+
+  // Back leaves the choosing before it leaves the screen.
+  useEffect(() => {
+    if (!choosing) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setChoosing(false); return true; });
+    return () => sub.remove();
+  }, [choosing]);
 
   const { name: own, neshama } = soulLetters(name);
   const hasName = own.length > 0;
@@ -190,49 +267,45 @@ export default function MourningStudyScreen() {
   const mishnahLetters: SoulLetter[] = hasName ? own : ALEF_BET;
   const letterList = (l: SoulLetter[]) => l.map((x) => x.letter).join(' · ');
 
-  const parts: PartDef[] = [
-    {
-      key: 'psalm119', icon: 'book-outline', title: 'תהילים קי״ט',
+  /** A prayer's text for the chosen nusach, or the note that it is missing. */
+  const prayer = (key: string) => () => {
+    const found = liturgyFor(key, nusach, city?.mourningLiturgy);
+    if (!found) return <Text style={s.missing}>{missingText(nusach)}</Text>;
+    return (
+      <>
+        {found.draft && (
+          <Text style={s.draft}>
+            {found.credit ? `מקור: ${found.credit}. ` : ''}הנוסח טרם אושר על ידי המועצה הדתית.
+          </Text>
+        )}
+        {found.lines.map((line, i) => (
+          // A line wholly in parentheses tells the reader what to do.
+          line.startsWith('(') && line.endsWith(')')
+            ? <Instruction key={i}>{line}</Instruction>
+            : <Prose key={i}>{line}</Prose>
+        ))}
+      </>
+    );
+  };
+  const withNusach = (note: string) => `${note} · נוסח ${nusachLabel(nusach)}`;
+
+  const all: Record<string, Omit<PartDef, 'key'>> = {
+    leShemYichud: {
+      icon: 'chatbubble-ellipses-outline', title: 'לשם ייחוד', hint: 'פתיחה', body: prayer('leShemYichud'),
+    },
+    psalm119: {
+      icon: 'book-outline', title: 'תהילים קי״ט',
       hint: hasName ? `אותיות: ${letterList(psalmLetters)}` : 'כל האלף־בית',
       body: () => psalmLetters.map((l, i) => (
         <View key={i} style={s.block}>
           {hasName && i === own.length && <Text style={s.groupLabel}>נשמה</Text>}
           <BlockHead letter={l.letter} text={`פסוקים ${hebrewDayLabel(l.from)}–${hebrewDayLabel(l.to)}`} />
-          <Numbered items={versesOf(l)} />
+          <Numbered items={versesOf(l)} starred />
         </View>
       )),
     },
-    {
-      key: 'mishnayot', icon: 'library-outline', title: 'משניות לפי האלף־בית',
-      hint: hasName ? `אותיות: ${letterList(mishnahLetters)}` : 'פרק לכל אות',
-      body: () => mishnahLetters.map((l, i) => <MishnahBlock key={i} letter={l.letter} part={mishnahOf(l)} />),
-    },
-    {
-      key: 'mikvaot', icon: 'library-outline', title: 'מסכת מקואות פרק ז׳', hint: 'אותיות נשמה',
-      body: () => <MishnahBlock part={MIKVAOT_7} />,
-    },
-    {
-      key: 'kelim', icon: 'library-outline', title: 'מסכת כלים פרק כ״ד',
-      body: () => <MishnahBlock part={KELIM_24} />,
-    },
-    {
-      key: 'kaddish', icon: 'chatbubble-ellipses-outline', title: 'קדיש דרבנן', hint: `אחרי הלימוד · נוסח ${nusachLabel(nusach)}`,
-      body: () => {
-        const lines = liturgyFor('kaddish', nusach, city?.mourningLiturgy);
-        if (!lines) return <Text style={s.missing}>{missingText(nusach)}</Text>;
-        return lines.map((line, i) => <Text key={i} style={s.prose}>{line}</Text>);
-      },
-    },
-    {
-      key: 'cemeteryBlessing', icon: 'flower-outline', title: 'ברכת בית העלמין',
-      body: () => {
-        const lines = liturgyFor('cemeteryBlessing', nusach, city?.mourningLiturgy);
-        if (!lines) return <Text style={s.missing}>{missingText(nusach)}</Text>;
-        return lines.map((line, i) => <Text key={i} style={s.prose}>{line}</Text>);
-      },
-    },
-    {
-      key: 'cemetery', icon: 'flower-outline', title: 'מזמורי תהילים בבית העלמין', hint: 'לג, טז, יז, עב, צא, קד, קל',
+    psalms: {
+      icon: 'flower-outline', title: 'מזמורי תהילים', hint: 'לג, טז, יז, עב, צא, קד, קל · גם בבית העלמין',
       body: () => CEMETERY_PSALMS.map((p) => (
         <View key={p.n} style={s.block}>
           <BlockHead text={p.title} />
@@ -240,7 +313,46 @@ export default function MourningStudyScreen() {
         </View>
       )),
     },
-  ];
+    mishnayot: {
+      icon: 'library-outline', title: 'פרקי משנה לפי האלף־בית',
+      hint: hasName ? `אותיות: ${letterList(mishnahLetters)}` : 'פרק לכל אות',
+      body: () => mishnahLetters.map((l, i) => <MishnahBlock key={i} letter={l.letter} part={mishnahOf(l)} />),
+    },
+    mikvaot: {
+      icon: 'library-outline', title: 'מקואות פרק ז׳, משניות ד׳–ז׳', hint: 'פותחות באותיות נשמה',
+      body: () => <MishnahBlock part={NESHAMA_MISHNAYOT} />,
+    },
+    kelim: {
+      icon: 'library-outline', title: nusach === 'edot' ? 'כלים פרק כ״ד' : 'כלים פרק כ״ד, משניות א׳–ג׳',
+      body: () => <MishnahBlock part={kelimFor(nusach)} />,
+    },
+    aggadah: {
+      icon: 'chatbubble-ellipses-outline', title: 'רבי חנניה בן עקשיא', hint: 'לפני הקדיש',
+      body: () => AGGADAH.map((line, i) => <Prose key={i}>{line}</Prose>),
+    },
+    kaddishYatom: {
+      icon: 'people-outline', title: nusach === 'edot' ? 'קדיש יהא שלמא (במניין בלבד)' : 'קדיש יתום (במניין בלבד)',
+      hint: withNusach(nusach === 'edot' ? 'בסיום התהילים' : 'כשאומרים תהילים בלבד'),
+      body: prayer('kaddishYatom'),
+    },
+    kaddish: {
+      icon: 'people-outline', title: nusach === 'edot' ? 'קדיש על ישראל (במניין בלבד)' : 'קדיש דרבנן (במניין בלבד)',
+      hint: withNusach('בסיום הלימוד'), body: prayer('kaddish'),
+    },
+    hashkava: {
+      icon: 'people-outline', title: nusach === 'edot' ? 'השכבה' : 'אל מלא רחמים',
+      hint: withNusach('במניין'), body: prayer('hashkava'),
+    },
+  };
+  const parts: PartDef[] = STUDY_ORDER[nusach].map((key) => ({ key, ...all[key] }));
+  const chosen = parts.filter((p) => !skipped.includes(p.key));
+  const allChosen = chosen.length === parts.length;
+  // Only the parts of this nusach change; what was left out of another stays so.
+  const chooseAll = () => {
+    const keys = parts.map((p) => p.key);
+    const others = skipped.filter((k) => !keys.includes(k));
+    setSkipped(allChosen ? [...others, ...keys] : others);
+  };
 
   // The ScrollView's direct children: the name card, then each part's button
   // followed by its body when open. The buttons are the sticky ones.
@@ -268,14 +380,33 @@ export default function MourningStudyScreen() {
         ))}
       </View>
     </View>,
+    choosing ? (
+      <Text key="choose" style={s.chooseHint}>סמנו את החלקים לקריאה רצופה.</Text>
+    ) : (
+      <TouchableOpacity
+        key="choose" style={s.chooseBtn} onPress={() => setChoosing(true)}
+        activeOpacity={0.75} accessibilityRole="button"
+      >
+        <Ionicons name="checkbox-outline" size={20} color={ACCENT} />
+        <Text style={s.chooseBtnTxt}>בחירה לקריאה</Text>
+      </TouchableOpacity>
+    ),
   ];
   parts.forEach((p) => {
-    const isOpen = open.has(p.key);
+    const isOpen = !choosing && open === p.key;
     children.push(
       <PartHead
         key={`${p.key}-head`} icon={p.icon} title={p.title} hint={p.hint}
-        open={isOpen} onPress={() => toggle(p.key)}
-        onLayout={(e) => { heads.current[p.key] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height }; }}
+        open={isOpen} onPress={() => (choosing ? choose(p.key) : toggle(p.key))}
+        checked={choosing ? !skipped.includes(p.key) : undefined}
+        onLayout={(e) => {
+          const { y, height } = e.nativeEvent.layout;
+          heads.current[p.key] = { y, h: height };
+          if (showNext.current === p.key) {
+            showNext.current = null;
+            scroller.current?.scrollTo({ y, animated: false });
+          }
+        }}
       />,
     );
     if (isOpen) {
@@ -301,19 +432,55 @@ export default function MourningStudyScreen() {
 
       <View style={{ flex: 1 }}>
         <ScrollView
+          ref={scroller}
           onScroll={onScroll}
           scrollEventThrottle={16}
-          contentContainerStyle={[s.list, { paddingBottom: bottom + 24 }]}
+          contentContainerStyle={[s.list, { paddingBottom: choosing ? 16 : bottom + 24 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           {children}
         </ScrollView>
-        <StickyOverlay
-          parts={parts} open={open} heads={heads} bodies={bodies}
-          subscribe={subscribe} onToggle={toggle}
-        />
+        {!choosing && (
+          <StickyOverlay
+            parts={parts} open={open} heads={heads} bodies={bodies}
+            subscribe={subscribe} onToggle={toggle}
+          />
+        )}
       </View>
+
+      {choosing && (
+        <View style={[s.chooseBar, { paddingBottom: bottom + 10 }]}>
+          <TouchableOpacity
+            style={[s.readBtn, !chosen.length && s.readBtnOff]} disabled={!chosen.length}
+            onPress={() => setReading(true)} activeOpacity={0.8} accessibilityRole="button"
+          >
+            <Text style={s.readBtnTxt}>קריאה רצופה ({chosen.length})</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={s.cancelBtn} onPress={chooseAll} accessibilityRole="button">
+            <Text style={s.chooseAllTxt}>{allChosen ? 'נקה הכל' : 'בחר הכל'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={s.cancelBtn} onPress={() => setChoosing(false)} accessibilityRole="button">
+            <Text style={s.cancelTxt}>ביטול</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {reading && (
+        <ReadingModal
+          accent={ACCENT}
+          title="קריאה רצופה"
+          subtitle={hasName ? `לעילוי נשמת ${name.trim()}` : `נוסח ${nusachLabel(nusach)}`}
+          onClose={() => setReading(false)}
+        >
+          {chosen.map((p) => (
+            <View key={p.key} style={s.partBody}>
+              <Text style={s.readTitle}>{p.title}</Text>
+              {p.body()}
+            </View>
+          ))}
+        </ReadingModal>
+      )}
     </View>
   );
 }
@@ -351,6 +518,27 @@ const s = StyleSheet.create({
   blockLetter: { fontSize: 28, fontWeight: '800', color: ACCENT },
   blockText: { fontSize: 14, fontWeight: '600', color: Colors.textSecondary, flex: 1, ...RTL_TEXT },
 
+  chooseBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    borderWidth: 1.5, borderColor: ACCENT, borderRadius: Radius.full, paddingVertical: 10, marginBottom: 10,
+  },
+  chooseBtnTxt: { fontSize: 15, fontWeight: '700', color: ACCENT },
+  chooseHint: {
+    fontSize: 14, color: Colors.textSecondary, textAlign: 'center', paddingVertical: 11, marginBottom: 10,
+    writingDirection: 'rtl',
+  },
+  chooseBar: {
+    flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: 10, paddingHorizontal: Spacing.md,
+    backgroundColor: Colors.cardBackground, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border,
+  },
+  readBtn: { flex: 1, alignItems: 'center', backgroundColor: ACCENT, borderRadius: Radius.full, paddingVertical: 12 },
+  readBtnOff: { opacity: 0.4 },
+  readBtnTxt: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  cancelBtn: { paddingVertical: 12, paddingHorizontal: 10 },
+  chooseAllTxt: { fontSize: 15, fontWeight: '700', color: ACCENT },
+  cancelTxt: { fontSize: 15, fontWeight: '600', color: Colors.textSecondary },
+  readTitle: { fontSize: 18, fontWeight: '800', color: ACCENT, marginBottom: 14, ...RTL_TEXT },
+
   missing: { fontSize: 14, lineHeight: 22, color: Colors.textMuted, ...RTL_TEXT },
   chipRow: { flexDirection: 'row', gap: 8 },
   chip: {
@@ -361,12 +549,19 @@ const s = StyleSheet.create({
   chipTxt: { fontSize: 13.5, fontWeight: '600', color: Colors.textSecondary },
   chipTxtOn: { color: ACCENT, fontWeight: '700' },
 
-  prose: { fontSize: 19, lineHeight: 32, color: Colors.text, marginBottom: 14, ...RTL_TEXT },
+  instruction: { fontSize: 13, color: Colors.textMuted, marginBottom: 10, ...RTL_TEXT },
+  draft: {
+    fontSize: 13, lineHeight: 19, color: Colors.textSecondary, backgroundColor: ACCENT + '14',
+    borderRadius: Radius.md, padding: 10, marginBottom: 14, ...RTL_TEXT,
+  },
+
+  prose: { fontSize: 21, lineHeight: 34, color: Colors.text, marginBottom: 14, ...RTL_TEXT },
 
   verseRow: {
     flexDirection: 'row', gap: 10, paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border,
   },
   verseNum: { width: 30, fontSize: 13, fontWeight: '700', color: ACCENT, paddingTop: 4, ...RTL_TEXT },
-  verseBody: { flex: 1, fontSize: 19, lineHeight: 32, color: Colors.text, ...RTL_TEXT },
+  verseStar: { width: 10, fontSize: 17, fontWeight: '700', color: ACCENT, paddingTop: 5, ...RTL_TEXT },
+  verseBody: { flex: 1, fontSize: 21, lineHeight: 34, color: Colors.text, ...RTL_TEXT },
 });

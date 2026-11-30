@@ -1,7 +1,7 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, Modal,
-  TouchableOpacity, ActivityIndicator, Linking,
+  TouchableOpacity, ActivityIndicator, Linking, LayoutChangeEvent,
 } from 'react-native';
 import ScreenHeader from '../../components/ScreenHeader';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,15 +12,23 @@ import { useCemeteries } from '../../hooks/useCemeteries';
 import { useCityId } from '../../hooks/useCityId';
 import { useCity } from '../../hooks/useCity';
 import DeceasedSearch from '../../components/DeceasedSearch';
+import ReadingModal from '../../components/ReadingModal';
+import { useReadingScale } from '../../components/ReadingView';
 import { locateGrave, plotCentre } from '../../utils/graveLocator';
 import { useAreas } from '../../hooks/useAreas';
 import { useNavigateTo } from '../../hooks/useNavigateTo';
 import { resolveNavTarget, hasNavTarget, NavTarget } from '../../utils/navigationApps';
 import {
-  computeAveilut, nextYahrzeit, HDate, monthsOf, daysInMonth, hebrewYearLabel,
-  hebrewDayLabel, formatHDate, dateToHDate, hdateToDate,
+  computeAveilut, nextYahrzeits, HDate, monthsOf, daysInMonth, hebrewYearLabel,
+  hebrewDayLabel, formatHDate, dateToHDate, hdateToDate, civilToHDate,
 } from '../../utils/aveilut';
 import { formatHebrewDate } from '../../utils/hebrewDate';
+import { usePrayerFont } from '../../utils/prayerFont';
+import { useTodayZmanim } from '../../hooks/useTodayZmanim';
+import {
+  halachicDay, birkatOccasions, withAdditions, Occasion, OCCASION_NAMES,
+} from '../../utils/birkatAdditions';
+import { liturgyFor, Liturgy, StudyNusach } from '../../utils/soulLetters';
 import { Colors, Spacing, Radius, CardShell } from '../../utils/theme';
 import { Cemetery, MourningService } from '../../types';
 
@@ -33,15 +41,19 @@ const dayName = (d: Date) => `יום ${WEEKDAYS[d.getDay()]}`;
 
 // ─── Collapsible section ──────────────────────────────────────────────────────
 
-function Section({ icon, title, hint, children, defaultOpen = false }: {
+function Section({ icon, title, hint, children, open, onToggle, onLayout, closeAtEnd = false }: {
   icon: keyof typeof Ionicons.glyphMap; title: string; hint?: string;
-  children: React.ReactNode; defaultOpen?: boolean;
+  children: React.ReactNode;
+  /** Held by the screen, which keeps one section open at a time. */
+  open: boolean; onToggle: () => void; onLayout: (e: LayoutChangeEvent) => void;
+  /** For long texts: a second close button under the content, so finishing
+   *  reading does not mean scrolling back up to the title. */
+  closeAtEnd?: boolean;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
   return (
-    <View style={s.card}>
+    <View style={s.card} onLayout={onLayout}>
       <TouchableOpacity
-        style={s.sectionHead} onPress={() => setOpen((o) => !o)} activeOpacity={0.7}
+        style={s.sectionHead} onPress={onToggle} activeOpacity={0.7}
         accessibilityRole="button" accessibilityState={{ expanded: open }}
       >
         <Ionicons name={icon} size={20} color={ACCENT} />
@@ -51,7 +63,17 @@ function Section({ icon, title, hint, children, defaultOpen = false }: {
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textMuted} />
       </TouchableOpacity>
-      {open && <View style={s.sectionBody}>{children}</View>}
+      {open && (
+        <View style={s.sectionBody}>
+          {children}
+          {closeAtEnd && (
+            <TouchableOpacity style={s.closeEnd} onPress={onToggle} activeOpacity={0.75}>
+              <Ionicons name="chevron-up" size={15} color={ACCENT} />
+              <Text style={s.closeEndTxt}>סגירה</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
     </View>
   );
 }
@@ -98,7 +120,7 @@ function ServiceCard({ item }: { item: MourningService }) {
   );
 }
 
-// ─── Hebrew date field ───────────────────────────────────────────────────────
+// ─── Date fields ─────────────────────────────────────────────────────────────
 
 const ITEM_H = 44;
 
@@ -125,6 +147,44 @@ function PickerColumn<T extends number>({ items, value, onPick, flex = 1 }: {
   );
 }
 
+/** A labelled date button that opens a sheet of picker columns. */
+function DateSheet({ label, value, draft, onOpen, onConfirm, children }: {
+  label: string; value: string; draft: string;
+  onOpen: () => void; onConfirm: () => void; children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={s.fieldRow}>
+      <Text style={s.fieldLabel}>{label}</Text>
+      <TouchableOpacity style={s.dateBtn} activeOpacity={0.75} onPress={() => { onOpen(); setOpen(true); }}>
+        <Ionicons name="calendar-outline" size={15} color={ACCENT} />
+        <Text style={s.dateBtnTxt}>{value}</Text>
+      </TouchableOpacity>
+
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View style={s.backdrop}>
+          <View style={s.sheet}>
+            <Text style={s.sheetTitle}>{label}</Text>
+            <Text style={s.sheetValue}>{draft}</Text>
+            <View style={s.pickRow}>{children}</View>
+            <View style={s.sheetBtns}>
+              <TouchableOpacity style={s.sheetCancel} onPress={() => setOpen(false)} activeOpacity={0.75}>
+                <Text style={s.sheetCancelTxt}>ביטול</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={s.sheetOk} activeOpacity={0.75}
+                onPress={() => { onConfirm(); setOpen(false); }}
+              >
+                <Text style={s.sheetOkTxt}>אישור</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
 /**
  * A Hebrew date chosen by day, month and year — the way a death is dated.
  * Months follow the year picked (Adar I and II in a leap year) and the day is
@@ -133,7 +193,6 @@ function PickerColumn<T extends number>({ items, value, onPick, flex = 1 }: {
 function HebrewDateField({ label, value, onChange, minYear, maxYear }: {
   label: string; value: HDate; onChange: (d: HDate) => void; minYear: number; maxYear: number;
 }) {
-  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
 
   const years = [];
@@ -152,40 +211,206 @@ function HebrewDateField({ label, value, onChange, minYear, maxYear }: {
   });
 
   return (
-    <View style={s.fieldRow}>
-      <Text style={s.fieldLabel}>{label}</Text>
-      <TouchableOpacity
-        style={s.dateBtn} activeOpacity={0.75}
-        onPress={() => { setDraft(value); setOpen(true); }}
-      >
-        <Ionicons name="calendar-outline" size={15} color={ACCENT} />
-        <Text style={s.dateBtnTxt}>{formatHDate(value)}</Text>
-      </TouchableOpacity>
+    <DateSheet
+      label={label} value={formatHDate(value)} draft={formatHDate(draft)}
+      onOpen={() => setDraft(value)} onConfirm={() => onChange(draft)}
+    >
+      <PickerColumn items={days} value={draft.day} onPick={(day) => set({ day })} />
+      <PickerColumn items={months} value={draft.month} onPick={(month) => set({ month })} flex={1.4} />
+      <PickerColumn items={years} value={draft.year} onPick={(year) => set({ year })} />
+    </DateSheet>
+  );
+}
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <View style={s.backdrop}>
-          <View style={s.sheet}>
-            <Text style={s.sheetTitle}>{label}</Text>
-            <Text style={s.sheetValue}>{formatHDate(draft)}</Text>
-            <View style={s.pickRow}>
-              <PickerColumn items={days} value={draft.day} onPick={(day) => set({ day })} />
-              <PickerColumn items={months} value={draft.month} onPick={(month) => set({ month })} flex={1.4} />
-              <PickerColumn items={years} value={draft.year} onPick={(year) => set({ year })} />
+const CIVIL_MONTHS = [
+  'ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני',
+  'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר',
+];
+
+/** The same, by the civil calendar; a day still to come becomes today. */
+function CivilDateField({ label, value, onChange, minYear }: {
+  label: string; value: Date; onChange: (d: Date) => void; minYear: number;
+}) {
+  const parts = (d: Date) => ({ year: d.getFullYear(), month: d.getMonth(), day: d.getDate() });
+  const [draft, setDraft] = useState(parts(value));
+  const length = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
+  const date = new Date(draft.year, draft.month, draft.day, 12);
+
+  const years = [];
+  for (let y = new Date().getFullYear(); y >= minYear; y--) years.push({ value: y, label: String(y) });
+  const months = CIVIL_MONTHS.map((name, i) => ({ value: i, label: name }));
+  const days = Array.from({ length: length(draft.year, draft.month) }, (_, i) =>
+    ({ value: i + 1, label: String(i + 1) }));
+
+  const set = (p: Partial<typeof draft>) => setDraft((d) => {
+    const n = { ...d, ...p };
+    n.day = Math.min(n.day, length(n.year, n.month));
+    return n;
+  });
+
+  return (
+    <DateSheet
+      label={label} value={dmy(value)} draft={dmy(date)}
+      onOpen={() => setDraft(parts(value))}
+      onConfirm={() => onChange(date > new Date() ? new Date() : date)}
+    >
+      <PickerColumn items={days} value={draft.day} onPick={(day) => set({ day })} />
+      <PickerColumn items={months} value={draft.month} onPick={(month) => set({ month })} flex={1.4} />
+      <PickerColumn items={years} value={draft.year} onPick={(year) => set({ year })} />
+    </DateSheet>
+  );
+}
+
+// ─── A date in either calendar ───────────────────────────────────────────────
+
+/** A pair or more of choices, one of them taken. */
+function Chips<T extends string>({ choices, value, onPick }: {
+  choices: [T, string][]; value: T; onPick: (v: T) => void;
+}) {
+  return (
+    <View style={s.chipRow}>
+      {choices.map(([k, label]) => (
+        <TouchableOpacity
+          key={k} style={[s.chip, value === k && s.chipOn]} onPress={() => onPick(k)}
+          activeOpacity={0.75} accessibilityRole="button" accessibilityState={{ selected: value === k }}
+        >
+          <Text style={[s.chipTxt, value === k && s.chipTxtOn]}>{label}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
+type EventName = 'פטירה' | 'קבורה';
+type TimeOfDay = 'day' | 'night' | 'unknown';
+
+/** One Hebrew date the entry may come to. `when` is set only while the time is
+ *  unknown, and says which of the two this is. */
+interface Outcome { date: HDate; when?: string }
+
+interface DateEntry {
+  event: EventName;
+  calendar: 'hebrew' | 'civil';
+  /** None until the time is answered, two when it is not known. */
+  outcomes: Outcome[];
+  fields: React.ReactNode;
+}
+
+/** Where the time of day can be looked up. */
+const FIND_THE_TIME: Record<EventName, string> = {
+  'פטירה': 'אפשר לברר את השעה בתעודת הפטירה או אצל החברה קדישא. על המצבה כתוב בדרך כלל התאריך העברי.',
+  'קבורה': 'אפשר לברר את השעה אצל החברה קדישא.',
+};
+
+/**
+ * The date of a death or a burial, in whichever calendar it is remembered.
+ * A civil date holds two Hebrew ones, parted at sunset, so the time of day is
+ * asked and never assumed.
+ */
+function useDateEntry({ event, yearsBack }: { event: EventName; yearsBack: number }): DateEntry {
+  const today = dateToHDate(new Date());
+  const [calendar, setCalendar] = useState<'hebrew' | 'civil'>('hebrew');
+  const [hebrew, setHebrew] = useState<HDate>(today);
+  const [hebrewPicked, setHebrewPicked] = useState(false);
+  const [civil, setCivil] = useState(() => new Date());
+  const [time, setTime] = useState<TimeOfDay | null>(null);
+
+  const before = { date: civilToHDate(civil, false), when: 'לפני השקיעה' };
+  const after = { date: civilToHDate(civil, true), when: 'אחרי השקיעה' };
+  const outcomes: Outcome[] = calendar === 'hebrew' ? [{ date: hebrew }]
+    : time === 'day' ? [{ date: before.date }]
+    : time === 'night' ? [{ date: after.date }]
+    : time === 'unknown' ? [before, after]
+    : [];
+  const label = `תאריך ה${event}`;
+
+  // The date already entered carries over to the other calendar, as far as it
+  // is known: a civil date without its time does not settle a Hebrew one.
+  const pickCalendar = (next: 'hebrew' | 'civil') => {
+    if (next === calendar) return;
+    if (next === 'hebrew') {
+      if (outcomes.length === 1) setHebrew(outcomes[0].date);
+      setHebrewPicked(false);
+    } else if (hebrewPicked) {
+      setCivil(hdateToDate(hebrew));
+      setTime(null);
+    }
+    setCalendar(next);
+  };
+
+  const fields = (
+    <>
+      <Chips
+        choices={[['hebrew', 'תאריך עברי'], ['civil', 'תאריך לועזי']]}
+        value={calendar} onPick={pickCalendar}
+      />
+      {calendar === 'hebrew' ? (
+        <HebrewDateField
+          label={label} value={hebrew}
+          onChange={(d) => { setHebrew(d); setHebrewPicked(true); }}
+          minYear={today.year - yearsBack} maxYear={today.year}
+        />
+      ) : (
+        <>
+          <CivilDateField
+            label={label} value={civil} onChange={setCivil}
+            minYear={new Date().getFullYear() - yearsBack}
+          />
+          <Text style={s.fieldLabel}>{`שעת ה${event}`}</Text>
+          <Chips<TimeOfDay | 'none'>
+            choices={[['day', 'לפני השקיעה'], ['night', 'אחרי השקיעה'], ['unknown', 'לא ידוע']]}
+            value={time ?? 'none'} onPick={(v) => v !== 'none' && setTime(v)}
+          />
+          <Text style={s.resultNote}>
+            {`״אחרי השקיעה״ הוא עד חצות הלילה; אחרי חצות בוחרים ״לפני השקיעה״. ב${event} בין השקיעה לצאת הכוכבים יש לשאול רב.`}
+          </Text>
+          {time === null && <Text style={s.askTime}>{`בחרו את שעת ה${event} כדי לראות את התוצאה.`}</Text>}
+          {time === 'unknown' && (
+            <Text style={s.askTime}>
+              {`מוצגות שתי האפשרויות. ${FIND_THE_TIME[event]} לקביעה יש לשאול רב.`}
+            </Text>
+          )}
+        </>
+      )}
+    </>
+  );
+  return { event, calendar, outcomes, fields };
+}
+
+/** What follows from each Hebrew date the entry may come to. */
+function Outcomes({ entry, children }: { entry: DateEntry; children: (date: HDate) => React.ReactNode }) {
+  return (
+    <>
+      {entry.outcomes.map(({ date, when }) => (
+        <View key={when ?? 'one'} style={!!when && s.outcome}>
+          {entry.calendar === 'civil' && (
+            <View style={s.resultRow}>
+              <Text style={s.resultLabel}>
+                {`תאריך ה${entry.event} העברי${when ? `, אם ${when}` : ''}`}
+              </Text>
+              <Text style={s.resultValue}>{formatHDate(date)}</Text>
             </View>
-            <View style={s.sheetBtns}>
-              <TouchableOpacity style={s.sheetCancel} onPress={() => setOpen(false)} activeOpacity={0.75}>
-                <Text style={s.sheetCancelTxt}>ביטול</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={s.sheetOk} activeOpacity={0.75}
-                onPress={() => { onChange(draft); setOpen(false); }}
-              >
-                <Text style={s.sheetOkTxt}>אישור</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
+          )}
+          {children(date)}
         </View>
-      </Modal>
+      ))}
+    </>
+  );
+}
+
+// ─── Yahrzeit ────────────────────────────────────────────────────────────────
+
+/** The date of death, and the next yahrzeit that follows from it. */
+function YahrzeitCalculator() {
+  const death = useDateEntry({ event: 'פטירה', yearsBack: 120 });
+  return (
+    <View>
+      {death.fields}
+      <Outcomes entry={death}>
+        {(date) => nextYahrzeits(hdateToDate(date)).map((yz) => (
+          <DayRow key={yz.custom ?? 'all'} label={`יום השנה ה-${yz.years}`} date={yz.date} note={yz.custom} />
+        ))}
+      </Outcomes>
     </View>
   );
 }
@@ -204,44 +429,151 @@ function DayRow({ label, date, note }: { label: string; date: Date; note?: strin
   );
 }
 
-function AveilutCalculator() {
-  const today = dateToHDate(new Date());
-  const [burial, setBurial] = useState<HDate>(today);
-  const [death, setDeath] = useState<HDate | null>(null);
+/** The ends of the mourning periods for a burial on one Hebrew date. */
+function AveilutDays({ burial }: { burial: HDate }) {
   const a = computeAveilut(hdateToDate(burial));
-  const yz = death ? nextYahrzeit(hdateToDate(death)) : null;
+  return (
+    <>
+      <DayRow label="סיום השבעה" date={a.shivaEnd} note="בבוקר היום השביעי, אחרי תפילת שחרית" />
+      <DayRow label="סיום השלושים" date={a.shloshimEnd} note="בבוקר היום השלושים" />
+      <DayRow
+        label="י״ב חודש (לבנים על הורים)" date={a.twelveMonthEnd}
+        note={a.twelveMonthInLeapYear ? 'שנה מעוברת: האבלות היא י״ב חודשים, ומסתיימת לפני יום השנה' : undefined}
+      />
+    </>
+  );
+}
+
+function AveilutCalculator() {
+  const burial = useDateEntry({ event: 'קבורה', yearsBack: 1 });
 
   return (
     <View>
-      <HebrewDateField
-        label="תאריך הקבורה" value={burial} onChange={setBurial}
-        minYear={today.year - 1} maxYear={today.year}
-      />
-      <DayRow label="סיום השבעה" date={a.shivaEnd} note="בבוקר היום השביעי, אחרי תפילת שחרית" />
-      <DayRow label="סיום השלושים" date={a.shloshimEnd} note="בבוקר היום השלושים" />
-      <DayRow label="י״ב חודש (לבנים על הורים)" date={a.twelveMonthEnd} />
-
-      <View style={s.divider} />
-      <Text style={s.subTitle}>יום השנה (יארצייט)</Text>
-      {death ? (
-        <>
-          <HebrewDateField
-            label="תאריך הפטירה" value={death} onChange={setDeath}
-            minYear={today.year - 120} maxYear={today.year}
-          />
-          {yz && <DayRow label={`יום השנה ה-${yz.years}`} date={yz.date} />}
-        </>
-      ) : (
-        <TouchableOpacity style={s.outlineBtn} onPress={() => setDeath(today)} activeOpacity={0.75}>
-          <Ionicons name="calendar-outline" size={14} color={ACCENT} />
-          <Text style={s.outlineTxt}>חישוב יום השנה</Text>
-        </TouchableOpacity>
-      )}
+      {burial.fields}
+      <Outcomes entry={burial}>{(date) => <AveilutDays burial={date} />}</Outcomes>
 
       <Text style={s.disclaimer}>
-        החישוב כללי: יום הקבורה נחשב יום ראשון. חגים, ראש חודש, שנה מעוברת וקבורה בלילה
+        החישוב כללי: יום הקבורה נחשב יום ראשון, וקבורה בלילה שייכת ליום שאחריו. חגים
         משנים את הספירה — לשאלות הלכתיות יש לפנות לרב.
       </Text>
+    </View>
+  );
+}
+
+// ─── Cemetery blessing ───────────────────────────────────────────────────────
+
+/** Ashkenaz and Sefard share a wording; the Eastern communities have theirs. */
+const BLESSING_CHOICES: [StudyNusach, string][] = [['ashkenaz', 'אשכנז וספרד'], ['edot', 'עדות המזרח']];
+
+function CemeteryBlessing({ council }: { council?: Liturgy }) {
+  const font = usePrayerFont();
+  const [nusach, setNusach] = useState<StudyNusach>('ashkenaz');
+  const found = liturgyFor('cemeteryBlessing', nusach, council);
+  return (
+    <View>
+      <View style={s.chipRow}>
+        {BLESSING_CHOICES.map(([k, label]) => (
+          <TouchableOpacity
+            key={k} style={[s.chip, nusach === k && s.chipOn]} onPress={() => setNusach(k)}
+            activeOpacity={0.75} accessibilityRole="button" accessibilityState={{ selected: nusach === k }}
+          >
+            <Text style={[s.chipTxt, nusach === k && s.chipTxtOn]}>{label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      {found?.lines.map((line, i) => (
+        // A line wholly in parentheses is the rule for saying it.
+        <Text key={i} style={line.startsWith('(') && line.endsWith(')') ? s.blessingRule : [s.blessing, font]}>{line}</Text>
+      ))}
+    </View>
+  );
+}
+
+// ─── A prayer of the Eastern communities ─────────────────────────────────────
+
+/** A prayer's paragraphs, in the size chosen on the reading page. */
+function PrayerLines({ lines, draft }: { lines: string[]; draft: boolean }) {
+  const font = usePrayerFont();
+  const scale = useReadingScale();
+  return (
+    <>
+      {draft && <Text style={s.blessingRule}>הנוסח טרם אושר על ידי המועצה הדתית.</Text>}
+      {lines.map((line, i) => (
+        <Text
+          key={i}
+          style={line.startsWith('(') && line.endsWith(')')
+            ? [s.rubric, { fontSize: 13 * scale, lineHeight: 20 * scale }]
+            : [s.blessing, font, { fontSize: 21 * scale, lineHeight: 34 * scale }]}
+        >
+          {line}
+        </Text>
+      ))}
+    </>
+  );
+}
+
+/** A text that so far exists only in the Eastern communities' wording. */
+function EasternPrayer({ title, prayer, council, compose }: {
+  title: string; prayer: string; council?: Liturgy;
+  /** Changes the paragraphs before they are drawn (the day's additions). */
+  compose?: (lines: string[]) => string[];
+}) {
+  const [reading, setReading] = useState(false);
+  const found = liturgyFor(prayer, 'edot', council);
+  if (!found) return null;
+  const lines = compose ? compose(found.lines) : found.lines;
+  return (
+    <View>
+      <TouchableOpacity
+        style={s.readBtn} onPress={() => setReading(true)} activeOpacity={0.75} accessibilityRole="button"
+      >
+        <Ionicons name="play-circle-outline" size={18} color={ACCENT} />
+        <Text style={s.readBtnTxt}>קריאה עם גלילה</Text>
+      </TouchableOpacity>
+      <PrayerLines lines={lines} draft={found.draft} />
+      {reading && (
+        <ReadingModal accent={ACCENT} title={title} subtitle="נוסח עדות המזרח" onClose={() => setReading(false)}>
+          <View style={s.card}>
+            <PrayerLines lines={lines} draft={found.draft} />
+          </View>
+        </ReadingModal>
+      )}
+    </View>
+  );
+}
+
+// ─── Birkat HaMazon for mourners ─────────────────────────────────────────────
+
+const ALL_OCCASIONS: Occasion[] = ['roshChodesh', 'chanukah', 'purim'];
+
+/**
+ * The blessing with today's additions already in place. The Hebrew day turns at
+ * the city's sunset; a meal that began before it is a question for a rabbi, so
+ * every addition can also be shown by hand.
+ */
+function BirkatAvelim({ cityId, council }: { cityId: string; council?: Liturgy }) {
+  const zmanim = useTodayZmanim(cityId);
+  const [showAll, setShowAll] = useState(false);
+  const day = halachicDay(new Date(), zmanim?.shkia);
+  const today = birkatOccasions(day);
+  const names = today.map((o) => OCCASION_NAMES[o]).join(' ו');
+
+  return (
+    <View>
+      <View style={s.todayBox}>
+        <Text style={s.todayTxt}>
+          {formatHebrewDate(day)}
+          {today.length ? ` · היום ${names}, והתוספות מופיעות במקומן.` : ' · היום אין תוספות.'}
+          {' '}התאריך מתחלף בשקיעה.
+        </Text>
+        <TouchableOpacity onPress={() => setShowAll((v) => !v)} activeOpacity={0.75} accessibilityRole="button">
+          <Text style={s.todayBtn}>{showAll ? 'הצגה לפי היום בלבד' : 'הצגת כל התוספות'}</Text>
+        </TouchableOpacity>
+      </View>
+      <EasternPrayer
+        title="ברכת המזון לאבלים" prayer="birkatAvelim" council={council}
+        compose={(lines) => withAdditions(lines, showAll ? ALL_OCCASIONS : today)}
+      />
     </View>
   );
 }
@@ -285,6 +617,10 @@ function CemeteryCard({ item, areaNames, navTarget, onNavigate }: {
 }
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
+
+/** The collapsible sections, top to bottom. */
+const SECTIONS = ['cemeteries', 'calculator', 'yahrzeit', 'blessing', 'tziduk', 'birkat'] as const;
+type SectionKey = typeof SECTIONS[number];
 
 export default function MourningScreen() {
   useAnalyticsTrack('cemeteries');
@@ -351,6 +687,27 @@ export default function MourningScreen() {
 
   const services = city?.mourningServices ?? [];
 
+  // One section open at a time: opening another closes it.
+  const [openSection, setOpenSection] = useState<SectionKey | null>('cemeteries');
+  const scroller = useRef<ScrollView>(null);
+  // A section opened below the one that closes moves up by its length; this is
+  // the one to bring back into view once it has been laid out in its new place.
+  const showNext = useRef<SectionKey | null>(null);
+  const section = (key: SectionKey) => ({
+    open: openSection === key,
+    onToggle: () => {
+      const closesAbove = !!openSection && openSection !== key
+        && SECTIONS.indexOf(openSection) < SECTIONS.indexOf(key);
+      showNext.current = closesAbove ? key : null;
+      setOpenSection(openSection === key ? null : key);
+    },
+    onLayout: (e: LayoutChangeEvent) => {
+      if (showNext.current !== key) return;
+      showNext.current = null;
+      scroller.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - Spacing.md), animated: false });
+    },
+  });
+
   return (
     <View style={s.container}>
       <ScreenHeader
@@ -360,16 +717,36 @@ export default function MourningScreen() {
       />
 
       <ScrollView
+        ref={scroller}
         contentContainerStyle={[s.list, { paddingBottom: bottom + 24 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        <Section icon="flower-outline" title="בתי עלמין" hint="אנשי קשר, כתובות וניווט" {...section('cemeteries')}>
+          {loading ? (
+            <ActivityIndicator color={ACCENT} style={{ marginVertical: 20 }} />
+          ) : cemeteries.length === 0 ? (
+            <Text style={s.emptyText}>אין עדיין מידע על בתי עלמין</Text>
+          ) : (
+            cemeteries.map((c) => (
+              <CemeteryCard
+                key={c.id} item={c} areaNames={areaNamesFor(c)}
+                navTarget={navTargetFor(c)} onNavigate={navigateTo}
+              />
+            ))
+          )}
+        </Section>
+
         {services.map((sv) => <ServiceCard key={sv.id} item={sv} />)}
 
         {city?.deceasedSearch && <DeceasedSearch cityId={cityId} onNavigate={navigateToGrave} />}
 
-        <Section icon="calculator-outline" title="מחשבון אבלות" hint="שבעה, שלושים, שנה ויום השנה">
+        <Section {...section('calculator')} icon="calculator-outline" title="מחשבון אבלות" hint="שבעה, שלושים וי״ב חודש">
           <AveilutCalculator />
+        </Section>
+
+        <Section {...section('yahrzeit')} icon="calendar-outline" title="יום השנה (יארצייט)" hint="לפי תאריך פטירה עברי או לועזי">
+          <YahrzeitCalculator />
         </Section>
 
         <TouchableOpacity
@@ -385,19 +762,16 @@ export default function MourningScreen() {
           <Ionicons name="chevron-back" size={18} color={Colors.textMuted} />
         </TouchableOpacity>
 
-        <Section icon="flower-outline" title="בתי עלמין" hint="אנשי קשר, כתובות וניווט" defaultOpen>
-          {loading ? (
-            <ActivityIndicator color={ACCENT} style={{ marginVertical: 20 }} />
-          ) : cemeteries.length === 0 ? (
-            <Text style={s.emptyText}>אין עדיין מידע על בתי עלמין</Text>
-          ) : (
-            cemeteries.map((c) => (
-              <CemeteryCard
-                key={c.id} item={c} areaNames={areaNamesFor(c)}
-                navTarget={navTargetFor(c)} onNavigate={navigateTo}
-              />
-            ))
-          )}
+        <Section {...section('blessing')} icon="chatbubble-ellipses-outline" title="ברכת בית העלמין" hint="נאמרת בראיית קברי ישראל">
+          <CemeteryBlessing council={city?.mourningLiturgy} />
+        </Section>
+
+        <Section {...section('tziduk')} icon="reader-outline" title="צידוק הדין" hint="נוסח עדות המזרח" closeAtEnd>
+          <EasternPrayer title="צידוק הדין" prayer="tzidukHaDin" council={city?.mourningLiturgy} />
+        </Section>
+
+        <Section {...section('birkat')} icon="restaurant-outline" title="ברכת המזון לאבלים" hint="נוסח עדות המזרח" closeAtEnd>
+          <BirkatAvelim cityId={cityId} council={city?.mourningLiturgy} />
         </Section>
       </ScrollView>
       {navSheet}
@@ -468,9 +842,9 @@ const s = StyleSheet.create({
   resultLabel: { fontSize: 12.5, color: Colors.textMuted },
   resultValue: { fontSize: 15, fontWeight: '700', color: Colors.text, marginTop: 1 },
   resultHe:    { fontSize: 13, color: Colors.textSecondary, marginTop: 1 },
+  askTime:     { fontSize: 13, fontWeight: '700', color: ACCENT, marginTop: 10, lineHeight: 19 },
+  outcome:     { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border, marginTop: 14 },
   resultNote:  { fontSize: 12, color: Colors.textMuted, marginTop: 1 },
-  divider:     { height: StyleSheet.hairlineWidth, backgroundColor: Colors.border, marginVertical: 14 },
-  subTitle:    { fontSize: 14, fontWeight: '700', color: Colors.text, marginTop: 10, marginBottom: 6 },
   disclaimer:  { fontSize: 12, color: Colors.textMuted, marginTop: 14, lineHeight: 17 },
 
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: Spacing.lg },
@@ -492,6 +866,34 @@ const s = StyleSheet.create({
   sheetOkTxt: { fontSize: 15, fontWeight: '700', color: Colors.white },
 
   studyCard: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+
+  blessing: { fontSize: 21, lineHeight: 34, color: Colors.text, marginBottom: 10, writingDirection: 'rtl' },
+  blessingRule: {
+    fontSize: 13.5, lineHeight: 21, color: Colors.textSecondary, backgroundColor: ACCENT + '14',
+    borderRadius: Radius.md, padding: 10, marginBottom: 12, writingDirection: 'rtl',
+  },
+  rubric: { fontSize: 13, lineHeight: 20, color: Colors.textMuted, marginVertical: 6, writingDirection: 'rtl' },
+  readBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 12,
+    paddingVertical: 10, borderRadius: Radius.full, borderWidth: 1.5, borderColor: ACCENT,
+  },
+  readBtnTxt: { fontSize: 14, fontWeight: '700', color: ACCENT },
+  closeEnd: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 14,
+    paddingVertical: 10, borderRadius: Radius.full, borderWidth: 1, borderColor: ACCENT + '55',
+  },
+  closeEndTxt: { fontSize: 14, fontWeight: '700', color: ACCENT },
+  todayBox: { borderWidth: 1, borderColor: ACCENT + '55', borderRadius: Radius.md, padding: 10, marginBottom: 12 },
+  todayTxt: { fontSize: 13.5, lineHeight: 21, color: Colors.textSecondary, writingDirection: 'rtl' },
+  todayBtn: { fontSize: 13.5, fontWeight: '700', color: ACCENT, marginTop: 6 },
+  chipRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  chip: {
+    flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: Radius.full,
+    borderWidth: 1.5, borderColor: Colors.border,
+  },
+  chipOn: { borderColor: ACCENT, backgroundColor: ACCENT + '18' },
+  chipTxt: { fontSize: 13.5, fontWeight: '600', color: Colors.textSecondary },
+  chipTxtOn: { color: ACCENT, fontWeight: '700' },
 
   emptyText: { fontSize: 14, color: Colors.textMuted, textAlign: 'center', paddingVertical: 12 },
 });

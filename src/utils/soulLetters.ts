@@ -10,7 +10,13 @@
 import PSALM_119 from '../data/psalm119.json';
 import MISHNAYOT from '../data/mishnayot.json';
 import CEMETERY from '../data/psalmsCemetery.json';
-import KADDISH from '../data/kaddishDeRabbanan.json';
+import RABBI_CHANANYA from '../data/rabbiChananya.json';
+import LITURGY_TEXTS from '../data/liturgy.json';
+import {
+  KADDISH_ASHKENAZ, KADDISH_SEFARD, KADDISH_EDOT, withoutAlYisrael, LESHEM_YICHUD_EDOT,
+  CEMETERY_BLESSING_ASHKENAZ_SEFARD, CEMETERY_BLESSING_EDOT,
+} from '../data/mourningPrayers';
+import { HASHKAVA_EDOT, TZIDUK_HADIN_EDOT, BIRKAT_HAMAZON_AVELIM_EDOT } from '../data/siddurEdot';
 
 const LETTERS = 'אבגדהוזחטיכלמנסעפצקרשת';
 
@@ -61,10 +67,19 @@ function part(key: string): MishnahPart {
 
 /** The Mishnah chapter that goes with a letter. */
 export const mishnahOf = (l: SoulLetter): MishnahPart => part(l.letter);
-/** Mikvaot 7 — learned for the letters of נשמה. */
-export const MIKVAOT_7: MishnahPart = part('mikvaot7');
-/** Kelim 24, learned after it. */
-export const KELIM_24: MishnahPart = part('kelim24');
+/** The mishnayot first..last of a chapter, keeping their own numbers. */
+function excerpt(key: string, first: number, last: number, label: string): MishnahPart {
+  const whole = part(key);
+  return { ref: `${whole.ref}, ${label}`, mishnayot: whole.mishnayot.filter((m) => m.n >= first && m.n <= last) };
+}
+
+/** Mikvaot 7:4–7 — the four mishnayot that open with נ, ש, מ, ה. */
+export const NESHAMA_MISHNAYOT: MishnahPart = excerpt('mikvaot7', 4, 7, 'משניות ד׳–ז׳');
+
+/** Kelim 24, learned after them: the Eastern communities say the whole chapter,
+ *  Ashkenaz and Sefard its first three mishnayot. */
+export const kelimFor = (nusach: StudyNusach): MishnahPart =>
+  nusach === 'edot' ? part('kelim24') : excerpt('kelim24', 1, 3, 'משניות א׳–ג׳');
 
 // ─── Psalms said at the cemetery ─────────────────────────────────────────────
 
@@ -88,7 +103,8 @@ export function versesOf(l: SoulLetter): { n: number; text: string }[] {
  * communities, so a text belongs to ONE nusach and is never shown to another.
  * A part with no text for the chosen nusach says so, and the religious council
  * can supply its own approved text per nusach (City.mourningLiturgy), which
- * takes over from what is built in. Only texts with a source are built in.
+ * takes over from what is built in. A built-in text the council has not
+ * approved is shown marked as such.
  */
 export type StudyNusach = 'ashkenaz' | 'sefard' | 'edot';
 
@@ -98,22 +114,51 @@ export const STUDY_NUSACH_LABELS: [StudyNusach, string][] = [
 
 export type Liturgy = Record<string, Partial<Record<StudyNusach, string[]>>>;
 
-/** Built in: Kaddish d'Rabbanan, Ashkenaz (Daat Siddur Ashkenaz, via Sefaria,
- *  one paragraph per line, responses in brackets), and the cemetery blessing. */
-/** The blessing on seeing a cemetery, as the religious council gave it — one
- *  text, offered under every nusach until a community's own differs. */
-const CEMETERY_BLESSING = [
-  "ברוך אתה ה', אלוקינו מלך העולם, אשר יצר אתכם בדין, וזן אתכם בדין, וכלכל אתכם בדין, והחיה אתכם בדין, ואסף אתכם בדין, ויודע מספר כולכם, ועתיד להחיותכם ולהקימכם בדין לחיי העולם הבא, ברוך אתה ה', מחיה המתים",
-];
+/** The same for everyone — Mishnah Makkot 3:16 (Torat Emet 357, via Sefaria),
+ *  said after the Mishnayot and before the Kaddish. */
+export const AGGADAH: string[] = RABBI_CHANANYA as string[];
 
-const BUILT_IN: Liturgy = {
-  kaddish: { ashkenaz: KADDISH as string[] },
-  cemeteryBlessing: { ashkenaz: CEMETERY_BLESSING, sefard: CEMETERY_BLESSING, edot: CEMETERY_BLESSING },
+/** Settled: the cemetery blessing, one wording for Ashkenaz and Sefard and one
+ *  for the Eastern communities. */
+const APPROVED: Liturgy = {
+  cemeteryBlessing: {
+    ashkenaz: CEMETERY_BLESSING_ASHKENAZ_SEFARD,
+    sefard: CEMETERY_BLESSING_ASHKENAZ_SEFARD,
+    edot: CEMETERY_BLESSING_EDOT,
+  },
 };
 
+/** Awaiting the council's approval — the reviewed texts in data/mourningPrayers. */
+const REVIEWED: Liturgy = {
+  leShemYichud: { edot: LESHEM_YICHUD_EDOT },
+  hashkava: { edot: HASHKAVA_EDOT },
+  tzidukHaDin: { edot: TZIDUK_HADIN_EDOT },
+  birkatAvelim: { edot: BIRKAT_HAMAZON_AVELIM_EDOT },
+  kaddish: { ashkenaz: KADDISH_ASHKENAZ, sefard: KADDISH_SEFARD, edot: KADDISH_EDOT },
+  kaddishYatom: {
+    ashkenaz: withoutAlYisrael(KADDISH_ASHKENAZ),
+    sefard: withoutAlYisrael(KADDISH_SEFARD),
+    edot: withoutAlYisrael(KADDISH_EDOT),
+  },
+};
+
+/**
+ * El Maleh Rachamim (Ashkenaz and Sefard) comes from Hebrew Wikisource
+ * (CC BY-SA, so the screen credits it); ./data/liturgy.json records the page
+ * revision. Also unapproved.
+ */
+const WIKISOURCE = LITURGY_TEXTS.texts as Liturgy;
+
 /** The paragraphs of a prayer for a nusach — the council's text if it gave one,
- *  else the built-in — or null when there is none for that nusach. */
-export function liturgyFor(key: string, nusach: StudyNusach, council?: Liturgy | null): string[] | null {
-  const lines = council?.[key]?.[nusach] ?? BUILT_IN[key]?.[nusach];
-  return lines && lines.length ? lines : null;
+ *  else the built-in; `draft` when not yet approved, `credit` when the source
+ *  must be named — or null when there is none for that nusach. */
+export function liturgyFor(
+  key: string, nusach: StudyNusach, council?: Liturgy | null,
+): { lines: string[]; draft: boolean; credit?: string } | null {
+  const given = council?.[key]?.[nusach] ?? APPROVED[key]?.[nusach];
+  if (given?.length) return { lines: given, draft: false };
+  const reviewed = REVIEWED[key]?.[nusach];
+  if (reviewed?.length) return { lines: reviewed, draft: true };
+  const sourced = WIKISOURCE[key]?.[nusach];
+  return sourced?.length ? { lines: sourced, draft: true, credit: 'ויקיטקסט (CC BY-SA)' } : null;
 }
