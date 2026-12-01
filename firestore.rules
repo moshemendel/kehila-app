@@ -241,6 +241,41 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // The one exception: config/appVersion is edited in the console. It can
+    // block every installed app, so only super_admin / dev write it, and only in
+    // the shape the app reads. min <= latest keeps anyone from being sent to
+    // update to a version that does not exist. Publicly readable like the rest,
+    // so the editor is recorded by uid and nothing else.
+    match /config/appVersion {
+      allow create, update: if isSuperAdminRole()
+        && request.resource.data.keys().hasOnly(['android', 'updatedAt', 'updatedBy'])
+        && request.resource.data.keys().hasAll(['android', 'updatedAt', 'updatedBy'])
+        && request.resource.data.android.keys().hasOnly(['minBuild', 'latestBuild', 'message'])
+        && request.resource.data.android.minBuild is int
+        && request.resource.data.android.latestBuild is int
+        && request.resource.data.android.minBuild > 0
+        && request.resource.data.android.minBuild <= request.resource.data.android.latestBuild
+        && request.resource.data.android.get('message', '') is string
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // ── Installed builds — one record per installation, for the console ──────
+    // Written by the app (guests included) under a random id made on the phone;
+    // holds no uid or other personal detail. Ids can only be learnt by reading,
+    // which is super_admin / dev only.
+    match /appInstalls/{installId} {
+      allow read: if isSuperAdminRole();
+      allow create, update: if isSignedIn()
+        && installId.size() <= 64
+        && request.resource.data.keys().hasOnly(['platform', 'build', 'lastSeenAt'])
+        && request.resource.data.keys().hasAll(['platform', 'build', 'lastSeenAt'])
+        && request.resource.data.platform in ['android', 'ios']
+        && request.resource.data.build is int
+        && request.resource.data.build > 0
+        && request.resource.data.lastSeenAt == request.time;
+    }
+
     // ── Cities — public read; super_admin writes any city, city_admin only their own ──
     match /cities/{cityId} {
       allow read: if true;

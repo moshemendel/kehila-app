@@ -3,6 +3,7 @@ import { View, Text, Image, StyleSheet, TouchableOpacity, BackHandler } from 're
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppAlert as Alert } from './AppAlert';
 import { watchUpdateStatus, openStorePage } from '../services/appUpdate';
+import { watchInstallReport } from '../services/installReport';
 import { UpdateStatus } from '../utils/appVersion';
 import { Colors, Spacing, Radius } from '../utils/theme';
 
@@ -32,6 +33,7 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<UpdateStatus>({ kind: 'none' });
 
   useEffect(() => watchUpdateStatus(setStatus), []);
+  useEffect(() => watchInstallReport(), []);
 
   const latestBuild = status.kind === 'recommended' ? status.latestBuild : null;
   const message = status.kind === 'none' ? undefined : status.message;
