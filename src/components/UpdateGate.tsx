@@ -1,0 +1,75 @@
+import React, { ReactNode, useEffect, useState } from 'react';
+import { View, Text, Image, StyleSheet, TouchableOpacity, BackHandler } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppAlert as Alert } from './AppAlert';
+import { watchUpdateStatus, openStorePage } from '../services/appUpdate';
+import { UpdateStatus } from '../utils/appVersion';
+import { Colors, Spacing, Radius } from '../utils/theme';
+
+/** The newest build this phone has already been offered. */
+const OFFERED_KEY = 'appUpdate.offeredBuild';
+
+async function offerOnce(latestBuild: number, message?: string) {
+  try {
+    const offered = Number(await AsyncStorage.getItem(OFFERED_KEY));
+    if (offered >= latestBuild) return;
+    await AsyncStorage.setItem(OFFERED_KEY, String(latestBuild));
+  } catch {
+    return; // without a record the offer would repeat on every launch
+  }
+  Alert.alert('יש גרסה חדשה', message ?? 'מומלץ לעדכן את האפליקציה.', [
+    { text: 'עדכון', onPress: openStorePage },
+    { text: 'אחר כך', style: 'cancel' },
+  ]);
+}
+
+/**
+ * Replaces the whole app with an update screen when the installed build is below
+ * the minimum, and offers a newer build once otherwise. The app renders
+ * normally while the answer is still unknown, so startup never waits for it.
+ */
+export default function UpdateGate({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<UpdateStatus>({ kind: 'none' });
+
+  useEffect(() => watchUpdateStatus(setStatus), []);
+
+  const latestBuild = status.kind === 'recommended' ? status.latestBuild : null;
+  const message = status.kind === 'none' ? undefined : status.message;
+
+  useEffect(() => {
+    if (latestBuild !== null) offerOnce(latestBuild, message);
+  }, [latestBuild, message]);
+
+  if (status.kind !== 'required') return <>{children}</>;
+
+  return (
+    <View style={s.root}>
+      <Image source={require('../../assets/icon.png')} style={s.icon} resizeMode="contain" />
+      <Text style={s.title}>נדרש עדכון</Text>
+      <Text style={s.message}>
+        {status.message ?? 'הגרסה המותקנת כבר לא נתמכת. כדי להמשיך להשתמש באפליקציה יש לעדכן אותה.'}
+      </Text>
+      <TouchableOpacity style={s.updateButton} onPress={openStorePage} activeOpacity={0.75}>
+        <Text style={s.updateText}>עדכון</Text>
+      </TouchableOpacity>
+      <TouchableOpacity style={s.exitButton} onPress={() => BackHandler.exitApp()} activeOpacity={0.75}>
+        <Text style={s.exitText}>יציאה</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  // Navy to match the splash (see AppLoadingScreen).
+  root: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.xl, backgroundColor: '#1B3A6B' },
+  icon: { width: 96, height: 96, borderRadius: 20, marginBottom: Spacing.lg },
+  title: { fontSize: 24, fontWeight: '800', color: Colors.white, marginBottom: Spacing.sm, textAlign: 'center' },
+  message: { fontSize: 15, lineHeight: 22, color: '#8FB3E0', textAlign: 'center', marginBottom: Spacing.xl },
+  updateButton: {
+    alignSelf: 'stretch', alignItems: 'center', paddingVertical: 14,
+    borderRadius: Radius.sm, backgroundColor: Colors.primary,
+  },
+  updateText: { color: Colors.white, fontSize: 16, fontWeight: '700' },
+  exitButton: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 14, marginTop: Spacing.sm },
+  exitText: { color: Colors.white, fontSize: 15, fontWeight: '600' },
+});

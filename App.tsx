@@ -22,6 +22,7 @@ import { ManagerAlertsProvider } from './src/context/ManagerAlertsContext';
 import RootNavigator from './src/navigation/RootNavigator';
 import { navigationRef, navigateFromNotification } from './src/navigation/navigationRef';
 import { AppAlertHost } from './src/components/AppAlert';
+import UpdateGate from './src/components/UpdateGate';
 
 I18nManager.forceRTL(true);
 
@@ -75,6 +76,9 @@ export default function App() {
     <ErrorBoundary>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
+          {/* Outermost of the app proper: a build that is too old gets the
+              update screen and none of what follows is mounted. */}
+          <UpdateGate>
           {/* Mounted once, here, so AppAlert.alert()/.prompt() — RN Alert's
               drop-in replacement — can be called imperatively from anywhere
               (event handlers, promise chains) without needing a hook. Needs
@@ -115,6 +119,7 @@ export default function App() {
               </ZmanimProvider>
             </ZmanimSettingsProvider>
           </AuthProvider>
+          </UpdateGate>
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </ErrorBoundary>
