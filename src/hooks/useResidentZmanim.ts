@@ -21,7 +21,7 @@ export function useResidentZmanim() {
   // The method is the resident's; the candle-lighting minutes are the city's custom.
   const settings = useMemo(() => withCityCandles(personalSettings, citySettings), [personalSettings, citySettings]);
   const cityId = useCityId();
-  const { city } = useCity(cityId);
+  const { city, loading: cityLoading } = useCity(cityId);
   const foregroundTick = useAppForegroundTick();
 
   const [locationName,  setLocName]       = useState(DEFAULT_LOC);
@@ -69,5 +69,5 @@ export function useResidentZmanim() {
     [lat, lon, tzId, mountainAngle, settings],
   );
 
-  return { zmanim, zmanimOn, now, settings, city, locationName };
+  return { zmanim, zmanimOn, now, settings, city, cityLoading, locationName };
 }

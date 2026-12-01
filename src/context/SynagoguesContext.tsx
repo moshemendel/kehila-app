@@ -29,10 +29,12 @@ import { Synagogue } from '../types';
 interface Ctx {
   synagogues: Synagogue[];
   loading: boolean;
+  /** The server has answered; until then the list may be the stored copy. */
+  synced: boolean;
   error: string | null;
 }
 
-const SynagoguesContext = createContext<Ctx>({ synagogues: [], loading: true, error: null });
+const SynagoguesContext = createContext<Ctx>({ synagogues: [], loading: true, synced: false, error: null });
 
 export function SynagoguesProvider({ children }: { children: ReactNode }) {
   const cityId = useCityId();
@@ -42,8 +44,8 @@ export function SynagoguesProvider({ children }: { children: ReactNode }) {
   // context whether or not anything in it changed — and these providers wrap
   // the whole app, so that means every mounted screen.
   const value = useMemo(
-    () => ({ synagogues: feed.data, loading: feed.loading, error: feed.error }),
-    [feed.data, feed.loading, feed.error],
+    () => ({ synagogues: feed.data, loading: feed.loading, synced: feed.synced, error: feed.error }),
+    [feed.data, feed.loading, feed.synced, feed.error],
   );
 
   return (

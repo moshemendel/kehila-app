@@ -9,6 +9,7 @@ import {
   parseTimeToMinutes, minutesToDisplay, nowInMinutes, todayDayNumber,
 } from '../../utils/prayerUtils';
 import { collectCityShiurim, audienceFits, defaultAudienceFor } from '../../utils/shiurim';
+import { useCity } from '../../hooks/useCity';
 import { HOME_CARDS } from '../../utils/homeCards';
 import HomeCardShell, { HomeCardProps, HomeCardRow, homeCardText } from './HomeCardShell';
 
@@ -20,9 +21,11 @@ const MAX_ROWS = 3;
  */
 export default function ShiurimCard({ tick, onLongPress }: HomeCardProps & { tick: number }) {
   const navigation = useNavigation<any>();
-  const { synagogues, loading } = useSynagoguesFeed();
+  const { synagogues, loading, synced, error } = useSynagoguesFeed();
   const { appUser } = useAuth();
-  const zmanimFor = useSynagogueZmanim(useCityId());
+  const cityId = useCityId();
+  const { city } = useCity(cityId);
+  const zmanimFor = useSynagogueZmanim(cityId);
   const audience = defaultAudienceFor(appUser?.gender);
   const { title, color } = HOME_CARDS.Shiurim;
 
@@ -43,7 +46,9 @@ export default function ShiurimCard({ tick, onLongPress }: HomeCardProps & { tic
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all, audience, tick]);
 
-  if (loading) return null;
+  // An empty list is only an answer once it is complete: the stored copy may
+  // lack a new shiur, and a shiur set by a zman needs the city to be loaded.
+  const pending = loading || !city || (!synced && !error);
 
   return (
     <HomeCardShell
@@ -53,7 +58,7 @@ export default function ShiurimCard({ tick, onLongPress }: HomeCardProps & { tic
       onLongPress={onLongPress}
     >
       {upcoming.length === 0 ? (
-        <Text style={homeCardText.detail}>אין עוד שיעורים היום</Text>
+        <Text style={homeCardText.detail}>{pending ? 'טוען נתונים…' : 'אין עוד שיעורים היום'}</Text>
       ) : (
         upcoming.map((i) => (
           <HomeCardRow

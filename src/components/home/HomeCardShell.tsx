@@ -33,7 +33,10 @@ export default function HomeCardShell({
   );
 }
 
-/** One "time · title / detail" line, for the cards that list a few things. */
+/**
+ * One "time · title / detail" line, for the cards that list a few things. It is
+ * boxed because it opens its own page, not the section the card around it does.
+ */
 export function HomeCardRow({
   time, color, title, detail, inline, onPress, onLongPress,
 }: {
@@ -79,7 +82,18 @@ const s = StyleSheet.create({
   body:    { flex: 1, paddingVertical: 16, paddingHorizontal: 14 },
   caption: { fontSize: 11, color: Colors.textMuted, fontWeight: '600', marginBottom: 4, letterSpacing: 0.3 },
 
-  row:       { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 5 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    marginTop: 6,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+  },
   rowTime:   { fontSize: 20, fontWeight: '800', minWidth: 60 },
   rowTitle:  { fontSize: 17, fontWeight: '700', color: Colors.text },
   rowDetail: { fontSize: 15, color: Colors.textSecondary },
