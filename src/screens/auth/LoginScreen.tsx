@@ -48,6 +48,25 @@ export default function LoginScreen({ navigation }: Props) {
   const [guestInfoVisible, setGuestInfoVisible] = useState(false);
   const [cityPickerVisible, setCityPickerVisible] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const emailValid = EMAIL_PATTERN.test(email.trim());
+  // A greyed-out button does not say why, so a bad address is pointed out once
+  // the field is left — not while it is still being typed.
+  const [emailLeft, setEmailLeft] = useState(false);
+  const badEmail = emailLeft && !!email.trim() && !emailValid;
+  // Set by pressing "התחבר" with no password.
+  const [askedForPassword, setAskedForPassword] = useState(false);
+  const missingPassword = askedForPassword && !password;
+  // The code of the last refused attempt, shown until the details are edited or
+  // sent again.
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const hint =
+    errorCode !== null ? loginErrorMessage(errorCode)
+      : badEmail ? EMAIL_HINT
+        : missingPassword ? 'נשאר רק להוסיף סיסמה'
+          : null;
+  const wrongDetails = errorCode !== null && WRONG_DETAILS.includes(errorCode);
+  const markEmail = badEmail || wrongDetails || errorCode === RESET_BAD_EMAIL;
+  const markPassword = missingPassword || wrongDetails;
   const { top, bottom } = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const isFocused = useIsFocused();
@@ -69,7 +88,7 @@ export default function LoginScreen({ navigation }: Props) {
       // purpose — "no such user" would let anyone test which addresses are
       // registered in the community.
       if (e?.code === 'auth/invalid-email') {
-        Alert.alert('שגיאה', 'כתובת אימייל לא תקינה');
+        setErrorCode(RESET_BAD_EMAIL);
         setResetting(false);
         return;
       }
@@ -171,15 +190,16 @@ export default function LoginScreen({ navigation }: Props) {
   }
 
   async function handleLogin() {
-    if (!email || !password) {
-      Alert.alert('שגיאה', 'יש למלא אימייל וסיסמה');
+    setErrorCode(null);
+    if (!password) {
+      setAskedForPassword(true);
       return;
     }
     setLoading(true);
     try {
       await loginWithEmail(email.trim(), password);
     } catch (e: any) {
-      Alert.alert('שגיאה בהתחברות', translateFirebaseError(e.code));
+      setErrorCode(e?.code ?? '');
     } finally {
       setLoading(false);
     }
@@ -231,7 +251,7 @@ export default function LoginScreen({ navigation }: Props) {
             <View style={styles.dividerLine} />
           </View>
 
-          <View style={styles.inputWrapper}>
+          <View style={[styles.inputWrapper, markEmail && styles.inputMarked]}>
             <Ionicons name="mail-outline" size={18} color={Colors.textSecondary} />
             <TextInput scrollEnabled={false}
               style={styles.input}
@@ -239,14 +259,15 @@ export default function LoginScreen({ navigation }: Props) {
               accessibilityLabel="אימייל"
               placeholderTextColor={Colors.textMuted}
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(text) => { setEmail(text); setErrorCode(null); }}
+              onBlur={() => setEmailLeft(true)}
               autoCapitalize="none"
               keyboardType="email-address"
               textAlign="right"
             />
           </View>
 
-          <View style={styles.inputWrapper}>
+          <View style={[styles.inputWrapper, markPassword && styles.inputMarked]}>
             <TouchableOpacity onPress={() => setShowPass((p) => !p)}>
               <Ionicons name={showPass ? 'eye-outline' : 'eye-off-outline'} size={18} color={Colors.textSecondary} />
             </TouchableOpacity>
@@ -256,7 +277,7 @@ export default function LoginScreen({ navigation }: Props) {
               accessibilityLabel="סיסמה"
               placeholderTextColor={Colors.textMuted}
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(text) => { setPassword(text); setErrorCode(null); }}
               secureTextEntry={!showPass}
               keyboardType="ascii-capable"
               autoCapitalize="none"
@@ -276,7 +297,17 @@ export default function LoginScreen({ navigation }: Props) {
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.loginBtn} onPress={handleLogin} disabled={loading}>
+          {hint && (
+            <View style={styles.hint} accessibilityLiveRegion="polite">
+              <Text style={styles.hintText}>{hint}</Text>
+            </View>
+          )}
+
+          <TouchableOpacity
+            style={[styles.loginBtn, !emailValid && styles.loginBtnOff]}
+            onPress={handleLogin}
+            disabled={loading || !emailValid}
+          >
             {loading ? (
               <ActivityIndicator color={Colors.primary} />
             ) : (
@@ -332,21 +363,31 @@ export default function LoginScreen({ navigation }: Props) {
   );
 }
 
-function translateFirebaseError(code: string): string {
+// Deliberately loose: it only has to catch an address that is plainly
+// unfinished. Firebase has the final word.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_HINT = 'כדאי לבדוק את כתובת האימייל, משהו בה לא מסתדר.';
+// "שכחתי סיסמה" sends no password, so its complaint is about the address alone.
+const RESET_BAD_EMAIL = 'reset/invalid-email';
+
+// Every way a sign-in can be refused over what was typed gets the same words,
+// naming both fields. Modern Firebase Auth (v9.6+) no longer distinguishes "no
+// such user" from "wrong password" — both come back as auth/invalid-credential,
+// as a deliberate privacy measure against account enumeration.
+const WRONG_DETAILS = [
+  'auth/invalid-credential', 'auth/user-not-found', 'auth/wrong-password', 'auth/invalid-email',
+];
+
+function loginErrorMessage(code: string): string {
+  if (WRONG_DETAILS.includes(code)) {
+    return 'האימייל, הסיסמה או שניהם לא נכונים. כדאי לבדוק ולנסות שוב.';
+  }
   const map: Record<string, string> = {
-    // Modern Firebase Auth (v9.6+) no longer distinguishes "no such user" from
-    // "wrong password" — both now come back as auth/invalid-credential, as a
-    // deliberate privacy measure against account enumeration. The old specific
-    // codes below are kept in case an older SDK path ever produces them, but
-    // invalid-credential is the one real logins will actually hit.
-    'auth/invalid-credential': 'אימייל או סיסמה שגויים',
-    'auth/user-not-found': 'משתמש לא נמצא',
-    'auth/wrong-password': 'סיסמה שגויה',
-    'auth/invalid-email': 'כתובת אימייל לא תקינה',
-    'auth/too-many-requests': 'יותר מדי ניסיונות. נסה שוב מאוחר יותר.',
-    'auth/network-request-failed': 'בעיית רשת. בדוק את החיבור.',
+    [RESET_BAD_EMAIL]: EMAIL_HINT,
+    'auth/too-many-requests': 'היו כמה ניסיונות ברצף. אפשר לנסות שוב בעוד כמה דקות.',
+    'auth/network-request-failed': 'אין כרגע חיבור. כדאי לבדוק את הרשת ולנסות שוב.',
   };
-  return map[code] ?? 'אירעה שגיאה. נסה שוב.';
+  return map[code] ?? 'משהו השתבש. אפשר לנסות שוב.';
 }
 
 const styles = StyleSheet.create({
@@ -393,6 +434,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
   },
   input: { flex: 1, fontSize: 15, color: Colors.text },
+  inputMarked: { borderColor: Colors.primaryLight },
+  hint: {
+    backgroundColor: '#E8F1FC',
+    borderRadius: Radius.sm,
+    paddingVertical: 8,
+    paddingHorizontal: Spacing.sm,
+    marginTop: Spacing.sm,
+  },
+  hintText: { fontSize: 13.5, fontWeight: '600', color: Colors.primaryDark, textAlign: 'center' },
   forgotLink: { alignSelf: 'flex-start' },
   forgotTxt:  { fontSize: 12.5, fontWeight: '600', color: Colors.primaryLight },
   loginBtn: {
@@ -403,6 +453,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: Spacing.sm,
   },
+  loginBtnOff: { opacity: 0.4 },
   loginBtnText: { color: Colors.primary, fontSize: 15, fontWeight: '700' },
   registerLink: { marginTop: Spacing.sm, alignItems: 'center' },
   registerText: { fontSize: 14, color: Colors.textSecondary },
