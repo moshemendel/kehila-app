@@ -13,7 +13,7 @@ import HomeCardShell, { HomeCardProps, homeCardText } from './HomeCardShell';
  */
 export default function ZmanimCard({ onLongPress }: HomeCardProps) {
   const navigation = useNavigation<any>();
-  const { zmanim, zmanimOn, settings, city } = useResidentZmanim();
+  const { zmanim, zmanimOn, settings, city, cityLoading } = useResidentZmanim();
   const { title, color } = HOME_CARDS.Zmanim;
 
   // Without the city the hook is still on its fallback point; saying so beats
@@ -26,7 +26,9 @@ export default function ZmanimCard({ onLongPress }: HomeCardProps) {
         onPress={() => navigation.navigate('Zmanim')}
         onLongPress={onLongPress}
       >
-        <Text style={homeCardText.detail}>הזמנים עוד לא נטענו. משכו למטה לרענון</Text>
+        <Text style={homeCardText.detail}>
+          {cityLoading ? 'טוען נתונים…' : 'הזמנים לא נטענו. משכו למטה לרענון'}
+        </Text>
       </HomeCardShell>
     );
   }

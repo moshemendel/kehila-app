@@ -8,10 +8,19 @@ import { useCityId } from '../../hooks/useCityId';
 import {
   getNextPrayerTodayOrTomorrow, formatPrayerLabel, parseTimeToMinutes,
 } from '../../utils/prayerUtils';
+import type { Synagogue } from '../../types';
 import { HOME_CARDS } from '../../utils/homeCards';
 import HomeCardShell, { HomeCardProps, HomeCardRow, homeCardText } from './HomeCardShell';
 
 const MAX_ROWS = 3;
+
+/** Whether any prayer time is set by a zman, and so unreadable without the day's zmanim. */
+function hasAnchoredPrayers({ weeklySchedule: week, shabbatSchedule: shabbat }: Synagogue): boolean {
+  return [
+    week?.shacharit, week?.mincha, week?.maariv,
+    shabbat?.minchaFriday, shabbat?.shacharit, shabbat?.mincha, shabbat?.maariv,
+  ].some((slots) => slots?.some((slot) => slot.anchor));
+}
 
 /** The starred shuls, soonest minyan first. */
 export default function FavoriteSynagoguesCard({ tick, onLongPress }: HomeCardProps & { tick: number }) {
@@ -27,10 +36,19 @@ export default function FavoriteSynagoguesCard({ tick, onLongPress }: HomeCardPr
       p ? parseTimeToMinutes(p.nextTime) + (p.tomorrow ? 1440 : 0) : Infinity;
     return synagogues
       .filter((syn) => isFavorite(syn.id))
-      .map((syn) => ({
-        syn,
-        prayer: getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, zmanimFor(syn)),
-      }))
+      .map((syn) => {
+        const zmanim = zmanimFor(syn);
+        // No zmanim until the city loads. A shul that needs them would show a
+        // later fixed minyan, or none, as though that were the answer.
+        const pending = !zmanim && hasAnchoredPrayers(syn);
+        return {
+          syn,
+          pending,
+          prayer: pending
+            ? null
+            : getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, zmanim),
+        };
+      })
       .sort((a, b) => rank(a.prayer) - rank(b.prayer));
   // `tick` moves the clock on — see NextPrayerCard.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -49,7 +67,7 @@ export default function FavoriteSynagoguesCard({ tick, onLongPress }: HomeCardPr
       {rows.length === 0 ? (
         <Text style={homeCardText.detail}>סמנו בית כנסת כמועדף כדי לראות כאן את המניין הבא שלו</Text>
       ) : (
-        rows.slice(0, MAX_ROWS).map(({ syn, prayer }) => (
+        rows.slice(0, MAX_ROWS).map(({ syn, prayer, pending }) => (
           <HomeCardRow
             key={syn.id}
             inline
@@ -58,7 +76,7 @@ export default function FavoriteSynagoguesCard({ tick, onLongPress }: HomeCardPr
             title={syn.name}
             detail={prayer
               ? `${formatPrayerLabel(prayer.type)}${prayer.tomorrow ? ' · מחר' : ''}`
-              : 'אין זמני תפילה קרובים'}
+              : pending ? 'טוען נתונים…' : 'אין זמני תפילה קרובים'}
             onPress={() => navigation.navigate('SynagogueDetail', { synagogue: syn })}
             onLongPress={onLongPress}
           />
