@@ -1,0 +1,51 @@
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import { hanukkahStatus, hanukkahHeadline, hanukkahShabbatNote } from '../utils/hanukkah';
+import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
+
+/**
+ * The way into the Hanukkah page: from a week before the first candle until the
+ * festival ends. Renders nothing the rest of the year.
+ */
+export default function HanukkahCard({ now }: { now: Date }) {
+  const navigation = useNavigation<any>();
+  const status = hanukkahStatus(now);
+  if (!status) return null;
+  const shabbatNote = hanukkahShabbatNote(now, status);
+
+  return (
+    <TouchableOpacity style={st.card} onPress={() => navigation.navigate('Hanukkah')} activeOpacity={0.85}>
+      <View style={st.left}><Text style={st.emoji}>🕎</Text></View>
+      <View style={st.body}>
+        <Text style={st.heading}>חנוכה</Text>
+        <Text style={st.headline}>{hanukkahHeadline(status)}</Text>
+        {!!shabbatNote && <Text style={st.note}>{shabbatNote}</Text>}
+        <Text style={st.hint}>סדר ההדלקה, תפילות ומנהגים</Text>
+      </View>
+      <Ionicons name="chevron-back" size={18} color={Colors.gold} style={{ marginLeft: 12 }} />
+    </TouchableOpacity>
+  );
+}
+
+const st = StyleSheet.create({
+  card: {
+    backgroundColor: Colors.cardBackground,
+    borderRadius: Radius.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    overflow: 'hidden',
+    marginBottom: Spacing.md,
+    borderWidth: 1,
+    borderColor: Colors.gold + '50',
+    ...Shadow.card,
+  },
+  left:     { width: 68, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.gold + '18' },
+  emoji:    { fontSize: 28 },
+  body:     { flex: 1, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center' },
+  heading:  { fontSize: 13, color: Colors.textSecondary, fontWeight: '700', marginBottom: 6 },
+  headline: { fontSize: 19, color: Colors.gold, fontWeight: '800', textAlign: 'center' },
+  note:     { fontSize: 12.5, color: Colors.textSecondary, marginTop: 6, textAlign: 'center' },
+  hint:     { fontSize: 12, color: Colors.textMuted, fontWeight: '600', marginTop: 8 },
+});

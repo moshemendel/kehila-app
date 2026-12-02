@@ -37,6 +37,7 @@ import ManageGemachScreen     from '../screens/admin/ManageGemachScreen';
 import ZmanimSettingsScreen   from '../screens/main/ZmanimSettingsScreen';
 import GemachSubmitScreen     from '../screens/main/GemachSubmitScreen';
 import MourningStudyScreen    from '../screens/main/MourningStudyScreen';
+import HanukkahScreen         from '../screens/main/HanukkahScreen';
 import DeleteAccountScreen   from '../screens/main/DeleteAccountScreen';
 import AboutScreen           from '../screens/main/AboutScreen';
 import { Colors } from '../utils/theme';
@@ -355,6 +356,13 @@ export default function RootNavigator() {
       <Root.Screen
         name="MourningStudy"
         component={MourningStudyScreen}
+        options={{ headerShown: false }}
+      />
+
+      {/* Hanukkah — candle lighting, prayers and customs, by nusach */}
+      <Root.Screen
+        name="Hanukkah"
+        component={HanukkahScreen}
         options={{ headerShown: false }}
       />
 
