@@ -60,6 +60,7 @@ import CityPicker from '../../components/CityPicker';
 import CouncilLogo from '../../components/CouncilLogo';
 import { resolveHeaderColors } from '../../utils/cityHeader';
 import OmerCard from '../../components/OmerCard';
+import HanukkahCard from '../../components/HanukkahCard';
 
 // ─────────────────────────────────────────────────────────────────
 type Nav = BottomTabNavigationProp<MainTabParamList>;
@@ -543,6 +544,9 @@ export default function HomeScreen() {
         {/* Sefirat HaOmer leads while it is on: it is the one card with a
             deadline tonight. Renders nothing outside the season. */}
         <OmerCard now={now} />
+
+        {/* Renders nothing outside Hanukkah and the week before it. */}
+        <HanukkahCard now={now} />
 
         {/* ── The resident's quick-access cards ────────────── */}
         {shownCards.map(renderCard)}

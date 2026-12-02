@@ -1,0 +1,53 @@
+import { JewishCalendar } from 'kosher-zmanim';
+
+/** How many days ahead of the first candle the home card appears. */
+const LEAD_DAYS = 7;
+
+export interface HanukkahStatus {
+  /** The candle lit on this civil date's evening (1–8), or null if none is. */
+  tonight: number | null;
+  /** Days until the first candle; 0 once the festival has begun. */
+  daysToFirst: number;
+}
+
+function dayOfHanukkah(date: Date, add: number): number {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + add, 12);
+  const cal = new JewishCalendar(d);
+  cal.setInIsrael(true);
+  const n = cal.getDayOfChanukah();
+  return n > 0 ? n : 0;
+}
+
+/**
+ * Where `date` stands in relation to Hanukkah, or null when it is neither
+ * during the festival nor within a week of it. A candle belongs to the evening
+ * BEFORE its day, so tonight's candle is tomorrow's day of Hanukkah — on Friday
+ * too, when it is lit before sunset. The eighth day itself still counts, with
+ * no candle left to light.
+ */
+export function hanukkahStatus(date: Date = new Date()): HanukkahStatus | null {
+  const tonight = dayOfHanukkah(date, 1) || null;
+  if ((tonight && tonight > 1) || dayOfHanukkah(date, 0)) return { tonight, daysToFirst: 0 };
+  for (let d = 0; d <= LEAD_DAYS; d++) {
+    if (dayOfHanukkah(date, d + 1) === 1) return { tonight: d === 0 ? 1 : null, daysToFirst: d };
+  }
+  return null;
+}
+
+const ORDINALS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שביעי', 'שמיני'];
+
+export function hanukkahHeadline({ tonight, daysToFirst }: HanukkahStatus): string {
+  if (tonight) return `הערב מדליקים נר ${ORDINALS[tonight - 1]}`;
+  if (daysToFirst === 1) return 'מחר בערב: נר ראשון';
+  if (daysToFirst === 2) return 'נר ראשון בעוד יומיים';
+  if (daysToFirst > 1) return `נר ראשון בעוד ${daysToFirst} ימים`;
+  return 'זאת חנוכה';
+}
+
+/** What changes when tonight's lighting meets Shabbat; null on other evenings. */
+export function hanukkahShabbatNote(date: Date, { tonight }: HanukkahStatus): string | null {
+  if (!tonight) return null;
+  if (date.getDay() === 5) return 'ערב שבת: מדליקים נרות חנוכה לפני נרות שבת, בנרות שידלקו לפחות חצי שעה אחר צאת הכוכבים.';
+  if (date.getDay() === 6) return 'מוצאי שבת: מדליקים לאחר צאת השבת. סדר ההבדלה וההדלקה — לפי המנהג.';
+  return null;
+}
