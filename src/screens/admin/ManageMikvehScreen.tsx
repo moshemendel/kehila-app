@@ -19,6 +19,7 @@ import LocationEditModal from '../../components/LocationEditModal';
 import ImageGalleryEditor from '../../components/ImageGalleryEditor';
 import MoodCropField from '../../components/MoodCropField';
 import AddItemModal from '../../components/AddItemModal';
+import AddressField from '../../components/AddressField';
 import HoursScheduleEditor from '../../components/HoursScheduleEditor';
 import { useNeighborhoodOptions } from '../../hooks/useNeighborhoodOptions';
 import NeighborhoodPickerModal from '../../components/NeighborhoodPickerModal';
@@ -61,18 +62,26 @@ function EditForm({ mikveh, onBack }: { mikveh: Mikveh; onBack: () => void }) {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <View style={s.content}>
           {/* ── Basic info ── */}
           <View style={s.section}>
             <Text style={s.sectionTitle}>פרטים כלליים</Text>
             <View style={s.card}>
               {([['name','שם המקווה'],['address','כתובת'],['phone','טלפון']] as [keyof Mikveh, string][]).map(([key, label]) => (
-                <View key={key} style={s.fieldRow}>
-                  <Text style={s.fieldLabel}>{label}</Text>
-                  <TextInput scrollEnabled={false} style={s.fieldInput} value={(form[key] as string) ?? ''}
-                    onChangeText={(v) => set(key, v)} textAlign="right" autoCapitalize="none" />
-                </View>
+                key === 'address' ? (
+                  <View key={key} style={[s.fieldRow, { alignItems: 'flex-start' }]}>
+                    <Text style={[s.fieldLabel, { paddingTop: 2 }]}>{label}</Text>
+                    <AddressField value={form.address ?? ''} onChange={(v) => set('address', v)}
+                      cityId={mikveh.cityId} areaId={form.areaId} inputStyle={s.fieldInput} />
+                  </View>
+                ) : (
+                  <View key={key} style={s.fieldRow}>
+                    <Text style={s.fieldLabel}>{label}</Text>
+                    <TextInput scrollEnabled={false} style={s.fieldInput} value={(form[key] as string) ?? ''}
+                      onChangeText={(v) => set(key, v)} textAlign="right" autoCapitalize="none" />
+                  </View>
+                )
               ))}
               <View style={s.fieldRow}>
                 <Text style={s.fieldLabel}>תיאור</Text>
@@ -405,6 +414,7 @@ export default function ManageMikvehScreen() {
           <AddItemModal
             visible
             inline
+            cityId={cityId}
             title="הוספת מקווה"
             accentColor={Colors.mikveh}
             submitting={creating}
@@ -412,7 +422,7 @@ export default function ManageMikvehScreen() {
             onSubmit={handleCreate}
             fields={[
               { key: 'name', label: 'שם המקווה', placeholder: 'לדוגמה: מקווה מרכזי', required: true },
-              { key: 'address', label: 'כתובת', placeholder: 'רחוב ומספר', required: true },
+              { key: 'address', label: 'כתובת', type: 'address', required: true },
               { key: 'type', label: 'סוג', type: 'select', required: true, options: [
                 { value: 'women', label: '👩 נשים' },
                 { value: 'men',   label: '👨 גברים' },

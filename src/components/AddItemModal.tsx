@@ -6,6 +6,7 @@ import {
 import { AppAlert as Alert } from './AppAlert';
 
 import BottomSheetModal from './BottomSheetModal';
+import AddressField from './AddressField';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
 
@@ -13,7 +14,8 @@ export interface AddFieldDef {
   key: string;
   label: string;
   placeholder?: string;
-  type?: 'text' | 'select' | 'multiselect';
+  /** address: street (official list of the city's locality) + number; needs cityId. */
+  type?: 'text' | 'select' | 'multiselect' | 'address';
   options?: { value: string; label: string }[];
   required?: boolean;
 }
@@ -28,6 +30,8 @@ interface Props {
   fields: AddFieldDef[];
   submitting?: boolean;
   inline?: boolean;
+  /** For 'address' fields: the city whose official street list to offer. */
+  cityId?: string;
   onSubmit: (values: Record<string, string>) => void;
   onClose: () => void;
 }
@@ -36,7 +40,7 @@ interface Props {
  *  inline=true → renders as a card in the parent ScrollView (no modal overlay).
  *  inline=false (default) → bottom sheet modal. */
 export default function AddItemModal({
-  visible, title, accentColor = Colors.primary, fields, submitting, inline = false, onSubmit, onClose,
+  visible, title, accentColor = Colors.primary, fields, submitting, inline = false, cityId, onSubmit, onClose,
 }: Props) {
   const [values, setValues] = useState<Record<string, string>>({});
 
@@ -94,6 +98,9 @@ export default function AddItemModal({
                   );
                 })}
               </View>
+            ) : f.type === 'address' ? (
+              <AddressField value={values[f.key] ?? ''} onChange={(v) => set(f.key, v)}
+                cityId={cityId} inputStyle={s.input} />
             ) : (
               <TextInput scrollEnabled={false}
                 style={s.input}

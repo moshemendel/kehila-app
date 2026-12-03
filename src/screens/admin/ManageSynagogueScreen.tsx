@@ -3,6 +3,7 @@ import {
   View, Text, ScrollView, StyleSheet,
   TextInput, TouchableOpacity, ActivityIndicator, Switch,
   KeyboardAvoidingView, Platform, Modal,
+  LayoutChangeEvent, NativeSyntheticEvent, NativeScrollEvent,
 } from 'react-native';
 import { AppAlert as Alert } from '../../components/AppAlert';
 
@@ -19,6 +20,7 @@ import { useNusachOptions } from '../../hooks/useNusachOptions';
 import { useNeighborhoodOptions } from '../../hooks/useNeighborhoodOptions';
 import NeighborhoodPickerModal from '../../components/NeighborhoodPickerModal';
 import Dropdown from '../../components/Dropdown';
+import AddressField from '../../components/AddressField';
 import { updateSynagogue, addSynagogue, deleteSynagogue } from '../../services/synagogues';
 import { submitPendingEvent } from '../../services/pendingEvents';
 import { Synagogue, PrayerTimeSlot, ZmanimAnchor, Shiur, ShiurAudience, EventCategory, SynagogueAnnouncement } from '../../types';
@@ -1149,6 +1151,55 @@ function AnnouncementAdminRow({ ann, past, onPress, onDelete }: {
   );
 }
 
+// ─── Section bar (edit form) ──────────────────────────────────────────────────
+// The edit form is long; a gabbai looking for the Shabbat times scrolled past
+// everything else. This bar sticks to the top of the form: a chip jumps to its
+// section, and the chip of the section in view is highlighted as you scroll,
+// so inside a long schedule it is still clear which one you are in.
+const EDIT_SECTIONS = [
+  { key: 'details',  label: 'פרטים' },
+  { key: 'contacts', label: 'אנשי קשר' },
+  { key: 'images',   label: 'תמונות' },
+  { key: 'zmanim',   label: 'זמנים' },
+  { key: 'weekday',  label: 'תפילות חול' },
+  { key: 'shabbat',  label: 'שבת' },
+  { key: 'shiurim',  label: 'שיעורים' },
+  { key: 'notices',  label: 'הודעות' },
+] as const;
+type EditSectionKey = typeof EDIT_SECTIONS[number]['key'];
+
+function SectionBar({ sections, active, onPress, onLayout }: {
+  sections: readonly { key: EditSectionKey; label: string }[];
+  active: EditSectionKey;
+  onPress: (key: EditSectionKey) => void;
+  onLayout?: (e: LayoutChangeEvent) => void;
+}) {
+  const listRef = useRef<ScrollView>(null);
+  const chipX = useRef<Partial<Record<EditSectionKey, number>>>({});
+  // Keep the active chip in view when the page scroll moves it.
+  useEffect(() => {
+    const x = chipX.current[active];
+    if (x !== undefined) listRef.current?.scrollTo({ x: Math.max(0, x - 24), animated: true });
+  }, [active]);
+  return (
+    <View style={s.sectionBar} onLayout={onLayout}>
+      <ScrollView ref={listRef} horizontal showsHorizontalScrollIndicator={false}
+        contentContainerStyle={s.sectionBarRow}>
+        {sections.map(({ key, label }) => {
+          const on = key === active;
+          return (
+            <TouchableOpacity key={key} onPress={() => onPress(key)} activeOpacity={0.7}
+              onLayout={(e) => { chipX.current[key] = e.nativeEvent.layout.x; }}
+              style={[s.sectionChip, on && s.sectionChipOn]}>
+              <Text style={[s.sectionChipTxt, on && s.sectionChipTxtOn]}>{label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
 // ─── Field row ────────────────────────────────────────────────────────────────
 function Field({ label, value, onChangeText, placeholder, multiline }: {
   label: string; value: string; onChangeText: (v: string) => void;
@@ -1278,6 +1329,46 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
     }));
   }
 
+  // ── Section bar: jump to a section; highlight the one in view ──
+  const scrollRef  = useRef<ScrollView>(null);
+  const sectionY   = useRef<Partial<Record<EditSectionKey, number>>>({});
+  const contentY   = useRef(0);
+  const barHeight  = useRef(0);
+  const jumping    = useRef(false);
+  const [activeSection, setActiveSection] = useState<EditSectionKey>('details');
+
+  const onSectionLayout = (key: EditSectionKey) => (e: LayoutChangeEvent) => {
+    sectionY.current[key] = e.nativeEvent.layout.y;
+  };
+
+  function jumpTo(key: EditSectionKey) {
+    const y = sectionY.current[key];
+    if (y === undefined) return;
+    setActiveSection(key);
+    // The bar sticks over the top of the list, so stop just below it.
+    jumping.current = true;
+    scrollRef.current?.scrollTo({ y: Math.max(0, contentY.current + y - barHeight.current - 4), animated: true });
+    setTimeout(() => { jumping.current = false; }, 600);
+  }
+
+  function onEditScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
+    if (jumping.current) return;
+    const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+    // The section whose top has passed the bottom of the bar (plus a little).
+    const line = contentOffset.y + barHeight.current + 24 - contentY.current;
+    let current: EditSectionKey = 'details';
+    for (const { key } of EDIT_SECTIONS) {
+      const y = sectionY.current[key];
+      if (y !== undefined && y <= line) current = key;
+    }
+    // The last sections are short and never reach the top: at the end of the
+    // page, the last one is the one being looked at.
+    if (contentOffset.y + layoutMeasurement.height >= contentSize.height - 8) {
+      current = EDIT_SECTIONS[EDIT_SECTIONS.length - 1].key;
+    }
+    if (current !== activeSection) setActiveSection(current);
+  }
+
   async function handleSave() {
     if (isDemo) {
       Alert.alert(
@@ -1318,7 +1409,16 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-    <ScrollView contentContainerStyle={s.editContent}>
+    <ScrollView
+      ref={scrollRef}
+      contentContainerStyle={s.editContent}
+      keyboardShouldPersistTaps="handled"
+      stickyHeaderIndices={[0]}
+      onScroll={onEditScroll}
+      scrollEventThrottle={32}
+    >
+      <SectionBar sections={EDIT_SECTIONS} active={activeSection} onPress={jumpTo}
+        onLayout={(e) => { barHeight.current = e.nativeEvent.layout.height; }} />
       {isDemo && (
         <View style={s.demoBanner}>
           <Ionicons name="warning-outline" size={14} color={Colors.gold} />
@@ -1326,472 +1426,482 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
         </View>
       )}
 
-      <View style={s.content}>
+      <View style={s.content} onLayout={(e) => { contentY.current = e.nativeEvent.layout.y; }}>
 
-        {/* ── Basic info ── */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>פרטים כלליים</Text>
-          <View style={s.card}>
-            <Field label="שם" value={form.name} onChangeText={(v) => set('name', v)} />
-            <Field label="כתובת" value={form.address?.he ?? ''} onChangeText={(v) => set('address', { ...form.address, he: v })} />
-          </View>
-        </View>
+        <View style={s.sectionGroup} onLayout={onSectionLayout('details')}>
+          {/* ── Synagogue info: one card, every field a row ── */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>מידע בית הכנסת</Text>
+            <View style={s.card}>
+              <Field label="שם" value={form.name} onChangeText={(v) => set('name', v)} />
 
-        {/* ── Neighborhood — picked from the city's list, not free text, so it
-             stays consistent across synagogues/mikvaot instead of drifting
-             ("רמת אשכול" vs "רמת אשכול ב'" vs typos) ── */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>שכונה</Text>
-          <View style={s.card}>
-            <TouchableOpacity style={s.dropdownField} onPress={() => setNeighborhoodPickerOpen(true)} activeOpacity={0.7}>
-              <Text style={form.neighborhood ? s.dropdownValue : s.dropdownPlaceholder}>
-                {form.neighborhood ?? 'בחר שכונה'}
-              </Text>
-              <Ionicons name="chevron-down" size={18} color={Colors.textMuted} />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <NeighborhoodPickerModal
-          visible={neighborhoodPickerOpen}
-          options={neighborhoodOptions}
-          selected={form.neighborhood}
-          canAdd={isAdmin}
-          onSelect={(name) => set('neighborhood', name)}
-          onAddNew={addNeighborhood}
-          onClose={() => setNeighborhoodPickerOpen(false)}
-        />
-
-        {/* ── Images ── */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>תמונות</Text>
-          <Text style={s.sectionHint}>תמונה ראשית מוצגת בכרטיס בית הכנסת, תמונות נוספות יוצגו בעיגולים</Text>
-          <View style={s.card}>
-            <ImageGalleryEditor
-              images={[form.imageUrl, ...(form.images ?? [])].filter(Boolean) as string[]}
-              onChange={(imgs) => setForm((p) => ({ ...p, imageUrl: imgs[0] ?? undefined, images: imgs.slice(1) }))}
-              storagePath={`synagogues/${form.id}/gallery`}
-              maxImages={4}
-            />
-            <MoodCropField
-              uri={form.imageUrl}
-              crop={form.imageCrop}
-              onChange={(imageCrop) => setForm((p) => ({ ...p, imageCrop }))}
-            />
-          </View>
-        </View>
-
-        {/* ── Nusach ── */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>נוסח</Text>
-          <View style={s.card}>
-            {/* Labels are the keys (shared list), so the dropdown works on labels.
-                Anyone editing the shul — a gabbai too — may propose a nusach that
-                is not on the list; the קהילה team approves it. */}
-            <Dropdown
-              placeholder="בחרו נוסח"
-              options={nusachOptions.map(o => o.label)}
-              values={(form.nusach ?? []).map(nusachLabel)}
-              onSelect={(label) => {
-                const key = nusachOptions.find(o => o.label === label)?.key ?? label;
-                const cur = form.nusach ?? [];
-                set('nusach', cur.includes(key) ? cur.filter(k => k !== key) : [...cur, key]);
-              }}
-              onAddNew={() => { setShowAddNusach(true); setNewNusachText(''); }}
-              addLabel="נוסח שלא ברשימה"
-              accentColor={Colors.primary}
-            />
-            {pendingNusach.length > 0 && (
-              <View style={s.nusachRow}>
-                {pendingNusach.map((n) => (
-                  <View key={n} style={[s.nusachChip, s.nusachChipPending]}>
-                    <Text style={[s.nusachChipTxt, s.nusachChipPendingTxt]}>{n} · ממתין לאישור</Text>
-                  </View>
-                ))}
+              {/* Nusach — labels are the keys (shared list). Anyone editing the
+                  shul, a gabbai too, may propose one that is not on the list;
+                  the קהילה team approves it. */}
+              <View style={s.fieldRow}>
+                <Text style={s.fieldLabel}>נוסח</Text>
+                <View style={{ flex: 1 }}>
+                  <Dropdown
+                    placeholder="בחרו נוסח"
+                    options={nusachOptions.map(o => o.label)}
+                    values={(form.nusach ?? []).map(nusachLabel)}
+                    onSelect={(label) => {
+                      const key = nusachOptions.find(o => o.label === label)?.key ?? label;
+                      const cur = form.nusach ?? [];
+                      set('nusach', cur.includes(key) ? cur.filter(k => k !== key) : [...cur, key]);
+                    }}
+                    onAddNew={() => { setShowAddNusach(true); setNewNusachText(''); }}
+                    addLabel="נוסח שלא ברשימה"
+                    accentColor={Colors.primary}
+                    plain
+                  />
+                </View>
               </View>
-            )}
-            {showAddNusach && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
-                <TextInput scrollEnabled={false}
-                  style={[s.fieldInput, { flex: 1 }]}
-                  value={newNusachText}
-                  onChangeText={setNewNusachText}
-                  placeholder="שם הנוסח"
-                  autoFocus
-                />
-                <TouchableOpacity
-                  style={{ backgroundColor: Colors.primary, paddingHorizontal: 14, paddingVertical: 10, borderRadius: Radius.md }}
-                  onPress={async () => {
-                    try {
-                      const r = await suggestNusach(newNusachText, {
-                        synagogueId: syn.id, synagogueName: form.name || syn.name, cityId: syn.cityId,
-                        userId, userName,
-                      });
-                      if (!r) return;
-                      setShowAddNusach(false);
-                      if (r.kind === 'existing') {
-                        const cur = form.nusach ?? [];
-                        if (!cur.includes(r.label)) set('nusach', [...cur, r.label]);
-                        Alert.alert('הנוסח כבר ברשימה', `"${r.label}" סומן עבור בית הכנסת.`);
-                      } else {
-                        Alert.alert('ההצעה נשלחה', `"${r.label}" נשלח לצוות קהילה לאישור. אחרי האישור הוא יתווסף לרשימה ויסומן עבור בית הכנסת.`);
+              {pendingNusach.length > 0 && (
+                <View style={s.nusachRow}>
+                  {pendingNusach.map((n) => (
+                    <View key={n} style={[s.nusachChip, s.nusachChipPending]}>
+                      <Text style={[s.nusachChipTxt, s.nusachChipPendingTxt]}>{n} · ממתין לאישור</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+              {showAddNusach && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                  <TextInput scrollEnabled={false}
+                    style={[s.fieldInput, { flex: 1 }]}
+                    value={newNusachText}
+                    onChangeText={setNewNusachText}
+                    placeholder="שם הנוסח"
+                    autoFocus
+                  />
+                  <TouchableOpacity
+                    style={{ backgroundColor: Colors.primary, paddingHorizontal: 14, paddingVertical: 10, borderRadius: Radius.md }}
+                    onPress={async () => {
+                      try {
+                        const r = await suggestNusach(newNusachText, {
+                          synagogueId: syn.id, synagogueName: form.name || syn.name, cityId: syn.cityId,
+                          userId, userName,
+                        });
+                        if (!r) return;
+                        setShowAddNusach(false);
+                        if (r.kind === 'existing') {
+                          const cur = form.nusach ?? [];
+                          if (!cur.includes(r.label)) set('nusach', [...cur, r.label]);
+                          Alert.alert('הנוסח כבר ברשימה', `"${r.label}" סומן עבור בית הכנסת.`);
+                        } else {
+                          Alert.alert('ההצעה נשלחה', `"${r.label}" נשלח לצוות קהילה לאישור. אחרי האישור הוא יתווסף לרשימה ויסומן עבור בית הכנסת.`);
+                        }
+                      } catch (e: any) {
+                        Alert.alert('שגיאה', e?.message ?? 'שליחת ההצעה נכשלה');
                       }
-                    } catch (e: any) {
-                      Alert.alert('שגיאה', e?.message ?? 'שליחת ההצעה נכשלה');
-                    }
-                  }}>
-                  <Text style={{ color: Colors.white, fontWeight: '600', fontSize: 13 }}>שליחה לאישור</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => setShowAddNusach(false)}>
-                  <Ionicons name="close-circle-outline" size={24} color={Colors.textSecondary} />
-                </TouchableOpacity>
+                    }}>
+                    <Text style={{ color: Colors.white, fontWeight: '600', fontSize: 13 }}>שליחה לאישור</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => setShowAddNusach(false)}>
+                    <Ionicons name="close-circle-outline" size={24} color={Colors.textSecondary} />
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              <View style={[s.fieldRow, { alignItems: 'flex-start' }]}>
+                <Text style={[s.fieldLabel, { paddingTop: 2 }]}>כתובת</Text>
+                <AddressField value={form.address?.he ?? ''} onChange={(v) => set('address', { ...form.address, he: v })}
+                  cityId={syn.cityId} areaId={form.areaId} inputStyle={s.fieldInput} />
               </View>
+
+              {/* Neighborhood — from the city's list, not free text, so it stays
+                  consistent across synagogues and mikvaot. */}
+              <TouchableOpacity style={s.fieldRow} onPress={() => setNeighborhoodPickerOpen(true)} activeOpacity={0.7}>
+                <Text style={s.fieldLabel}>שכונה</Text>
+                <Text style={[s.fieldInput, !form.neighborhood && { color: Colors.textMuted }]}>
+                  {form.neighborhood ?? 'בחר שכונה'}
+                </Text>
+                <Ionicons name="chevron-down" size={16} color={Colors.textMuted} />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={s.locBtn} onPress={() => setEditingLoc(true)}>
+                <Ionicons name={form.latitude ? 'location' : 'location-outline'} size={18} color={Colors.warning} />
+                <View style={{ flex: 1 }}>
+                  <Text style={s.locBtnTitle}>{form.latitude ? 'מיקום מוצמד' : 'הוסף מיקום מדויק'}</Text>
+                  {form.latitude
+                    ? <Text style={s.locBtnSub}>{form.latitude.toFixed(5)}, {form.longitude?.toFixed(5)}</Text>
+                    : <Text style={s.locBtnSub}>לא הוגדר — ניווט לפי כתובת</Text>}
+                </View>
+                <Ionicons name="pencil-outline" size={16} color={Colors.textMuted} />
+              </TouchableOpacity>
+              {/* The link is a fallback now, not an override — see NavTarget.wazeLink.
+                  Saying so here stops a gabbai pasting one and expecting it to win. */}
+              <Field label="קישור Waze"    value={form.wazeLink ?? ''}        onChangeText={(v) => set('wazeLink', v || undefined)}
+                     placeholder="משמש רק כשאין מיקום מדויק" />
+              <Field label="הוראות ניווט" value={form.navigationNote ?? ''} onChangeText={(v) => set('navigationNote', v || undefined)} multiline />
+            </View>
+          </View>
+
+          <NeighborhoodPickerModal
+            visible={neighborhoodPickerOpen}
+            options={neighborhoodOptions}
+            selected={form.neighborhood}
+            canAdd={isAdmin}
+            onSelect={(name) => set('neighborhood', name)}
+            onAddNew={addNeighborhood}
+            onClose={() => setNeighborhoodPickerOpen(false)}
+          />
+        </View>
+
+        <View style={s.sectionGroup} onLayout={onSectionLayout('contacts')}>
+          {/* ── Contact ── */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>אנשי קשר</Text>
+            <View style={s.card}>
+              <Field label="רב"          value={form.rabbiName ?? form.rabbi ?? ''}  onChangeText={(v) => set('rabbiName', v)} />
+              <Field label="טלפון רב"    value={form.rabbiPhone ?? ''}               onChangeText={(v) => set('rabbiPhone', v)} />
+              {/* Writes into gabbaim[0], never back into gabbaiName/gabbaiPhone.
+                  Those two are being retired from the documents, and an editor
+                  still writing them would quietly restore them on the next save.
+                  Any further gabbaim on the record are preserved untouched —
+                  editing more than one of them needs a list editor this is not. */}
+              <Field label="גבאי"        value={gabbaiSeat.name}                     onChangeText={(v) => setGabbaiSeat(v, gabbaiSeat.phone)} />
+              <Field label="טלפון גבאי"  value={gabbaiSeat.phone}                    onChangeText={(v) => setGabbaiSeat(gabbaiSeat.name, v)} />
+              {gabbaiExtra > 0 && (
+                <Text style={s.sectionHint}>ועוד {gabbaiExtra} גבאים ברשומה — נשמרים כמו שהם</Text>
+              )}
+              <Field label="טלפון כללי"  value={form.phone ?? ''}                    onChangeText={(v) => set('phone', v)} />
+            </View>
+          </View>
+        </View>
+
+        <View style={s.sectionGroup} onLayout={onSectionLayout('images')}>
+          {/* ── Images ── */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>תמונות</Text>
+            <Text style={s.sectionHint}>תמונה ראשית מוצגת בכרטיס בית הכנסת, תמונות נוספות יוצגו בעיגולים</Text>
+            <View style={s.card}>
+              <ImageGalleryEditor
+                images={[form.imageUrl, ...(form.images ?? [])].filter(Boolean) as string[]}
+                onChange={(imgs) => setForm((p) => ({ ...p, imageUrl: imgs[0] ?? undefined, images: imgs.slice(1) }))}
+                storagePath={`synagogues/${form.id}/gallery`}
+                maxImages={4}
+              />
+              <MoodCropField
+                uri={form.imageUrl}
+                crop={form.imageCrop}
+                onChange={(imageCrop) => setForm((p) => ({ ...p, imageCrop }))}
+              />
+            </View>
+          </View>
+        </View>
+
+        <View style={s.sectionGroup} onLayout={onSectionLayout('zmanim')}>
+          {/* ── Zmanim method ──
+              What this shul's anchored times ("30 min before sunset", "after
+              tzeit") are measured by. Default is the city's method; choosing one
+              here moves only this shul's anchored minyanim — fixed clock times
+              and the resident's own zmanim screen are untouched. */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>שיטת חישוב הזמנים</Text>
+            <Text style={s.sectionHint}>משפיעה על זמני תפילה שמוגדרים לפי שקיעה, צאת הכוכבים וכד'</Text>
+            <View style={s.card}>
+              {[
+                { custom: false, title: 'לפי העיר', sub: presetByKey(cityZmanimSettings(synCity).presetKey)?.label ?? 'שיטת העיר' },
+                { custom: true,  title: 'שיטה משלנו', sub: 'בחירה והתאמה של שיטה לבית הכנסת' },
+              ].map((opt, i) => {
+                const on = !!form.zmanimSettings === opt.custom;
+                return (
+                  <TouchableOpacity
+                    key={opt.title}
+                    style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: Spacing.md }, i === 0 && { borderBottomWidth: 1, borderBottomColor: Colors.border }]}
+                    onPress={() => set('zmanimSettings', opt.custom ? (form.zmanimSettings ?? cityZmanimSettings(synCity)) : undefined)}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? Colors.primary : Colors.textMuted} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 15, fontWeight: on ? '700' : '500', color: Colors.text }}>{opt.title}</Text>
+                      <Text style={{ fontSize: 12, color: Colors.textMuted, marginTop: 2 }}>{opt.sub}</Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            {form.zmanimSettings && (
+              <ZmanimMethodEditor
+                value={form.zmanimSettings}
+                onChange={(v) => set('zmanimSettings', v)}
+                point={zmanimPoint(synCity, synAreas, form.areaId)}
+              />
             )}
           </View>
         </View>
 
-        {/* ── Contact ── */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>אנשי קשר</Text>
-          <View style={s.card}>
-            <Field label="רב"          value={form.rabbiName ?? form.rabbi ?? ''}  onChangeText={(v) => set('rabbiName', v)} />
-            <Field label="טלפון רב"    value={form.rabbiPhone ?? ''}               onChangeText={(v) => set('rabbiPhone', v)} />
-            {/* Writes into gabbaim[0], never back into gabbaiName/gabbaiPhone.
-                Those two are being retired from the documents, and an editor
-                still writing them would quietly restore them on the next save.
-                Any further gabbaim on the record are preserved untouched —
-                editing more than one of them needs a list editor this is not. */}
-            <Field label="גבאי"        value={gabbaiSeat.name}                     onChangeText={(v) => setGabbaiSeat(v, gabbaiSeat.phone)} />
-            <Field label="טלפון גבאי"  value={gabbaiSeat.phone}                    onChangeText={(v) => setGabbaiSeat(gabbaiSeat.name, v)} />
-            {gabbaiExtra > 0 && (
-              <Text style={s.sectionHint}>ועוד {gabbaiExtra} גבאים ברשומה — נשמרים כמו שהם</Text>
-            )}
-            <Field label="טלפון כללי"  value={form.phone ?? ''}                    onChangeText={(v) => set('phone', v)} />
-          </View>
-        </View>
+        <View style={s.sectionGroup} onLayout={onSectionLayout('weekday')}>
+          {/* ── Weekly schedule ── */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>לוח שבועי</Text>
+            <Text style={s.sectionHint}>לחץ על זמן קיים לעריכה</Text>
+            <View style={s.card}>
+              {PRAYER_TYPES.map(({ key, label, color }) => (
+                <PrayerBlock
+                  key={key}
+                  label={label}
+                  color={color}
+                  prayerKey={key}
+                  slots={form.weeklySchedule[key] ?? []}
+                  onChange={(slots) => setSlots(key, slots)}
+                  selichotCustom={form.selichotCustom}
+                />
+              ))}
 
-        {/* ── Location ── */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>מיקום</Text>
-          <View style={s.card}>
-            {/* The link is a fallback now, not an override — see NavTarget.wazeLink.
-                Saying so here stops a gabbai pasting one and expecting it to win. */}
-            <Field label="קישור Waze"    value={form.wazeLink ?? ''}        onChangeText={(v) => set('wazeLink', v || undefined)}
-                   placeholder="משמש רק כשאין מיקום מדויק" />
-            <Field label="הוראות ניווט" value={form.navigationNote ?? ''} onChangeText={(v) => set('navigationNote', v || undefined)} multiline />
-            <TouchableOpacity style={s.locBtn} onPress={() => setEditingLoc(true)}>
-              <Ionicons name={form.latitude ? 'location' : 'location-outline'} size={18} color={Colors.warning} />
-              <View style={{ flex: 1 }}>
-                <Text style={s.locBtnTitle}>{form.latitude ? 'מיקום מוצמד' : 'הוסף מיקום מדויק'}</Text>
-                {form.latitude
-                  ? <Text style={s.locBtnSub}>{form.latitude.toFixed(5)}, {form.longitude?.toFixed(5)}</Text>
-                  : <Text style={s.locBtnSub}>לא הוגדר — ניווט לפי כתובת</Text>}
-              </View>
-              <Ionicons name="pencil-outline" size={16} color={Colors.textMuted} />
-            </TouchableOpacity>
-          </View>
-        </View>
+              {/* Only meaningful once selichot times exist — otherwise it is a
+                  setting for a minyan the shul doesn't run. */}
+              {(form.weeklySchedule.selichot ?? []).length > 0 && (
+                <View style={s.selichotStart}>
+                  <Text style={s.selichotStartLabel}>מתי מתחילים סליחות</Text>
+                  <Text style={s.selichotStartHint}>
+                    קובע ממתי הסליחות יופיעו למתפללים. המנהג מחושב מחדש בכל שנה.
+                  </Text>
+                  {(() => {
+                    // Immediate feedback on the choice — the whole point of failure
+                    // last time was a custom picked without seeing its consequence.
+                    const start = synagogueSelichotStart({ selichotCustom: form.selichotCustom });
+                    return start ? (
+                      <Text style={s.selichotStartResult}>
+                        יוצג למתפללים החל מ-{formatDayMonth(start)}
+                      </Text>
+                    ) : null;
+                  })()}
 
-        {/* ── Zmanim method ──
-            What this shul's anchored times ("30 min before sunset", "after
-            tzeit") are measured by. Default is the city's method; choosing one
-            here moves only this shul's anchored minyanim — fixed clock times
-            and the resident's own zmanim screen are untouched. */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>שיטת חישוב הזמנים</Text>
-          <Text style={s.sectionHint}>משפיעה על זמני תפילה שמוגדרים לפי שקיעה, צאת הכוכבים וכד'</Text>
-          <View style={s.card}>
-            {[
-              { custom: false, title: 'לפי העיר', sub: presetByKey(cityZmanimSettings(synCity).presetKey)?.label ?? 'שיטת העיר' },
-              { custom: true,  title: 'שיטה משלנו', sub: 'בחירה והתאמה של שיטה לבית הכנסת' },
-            ].map((opt, i) => {
-              const on = !!form.zmanimSettings === opt.custom;
-              return (
-                <TouchableOpacity
-                  key={opt.title}
-                  style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: Spacing.md }, i === 0 && { borderBottomWidth: 1, borderBottomColor: Colors.border }]}
-                  onPress={() => set('zmanimSettings', opt.custom ? (form.zmanimSettings ?? cityZmanimSettings(synCity)) : undefined)}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? Colors.primary : Colors.textMuted} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 15, fontWeight: on ? '700' : '500', color: Colors.text }}>{opt.title}</Text>
-                    <Text style={{ fontSize: 12, color: Colors.textMuted, marginTop: 2 }}>{opt.sub}</Text>
+                  <View style={s.customRow}>
+                    {[
+                      { key: 'sephardi'  as const, label: 'מר״ח אלול', sub: 'ספרדים / עדות המזרח' },
+                      { key: 'ashkenazi' as const, label: 'מוצ״ש שלפני ר״ה', sub: 'אשכנזים' },
+                    ].map(({ key, label, sub }) => {
+                      const active = form.selichotCustom === key;
+                      return (
+                        <TouchableOpacity
+                          key={key}
+                          style={[s.customChip, active && s.customChipOn]}
+                          onPress={() => set('selichotCustom', key)}
+                        >
+                          <Text style={[s.customChipTxt, active && s.customChipTxtOn]}>{label}</Text>
+                          <Text style={[s.customChipSub, active && s.customChipTxtOn]}>{sub}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
                   </View>
-                </TouchableOpacity>
-              );
-            })}
+
+                </View>
+              )}
+              <TouchableOpacity style={s.addSlotBtn} onPress={() => setAddSlotOpen(true)}>
+                <Ionicons name="add-circle-outline" size={18} color={Colors.primary} />
+                <Text style={[s.addSlotTxt, { color: Colors.primary }]}>הוסף זמן תפילה</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-          {form.zmanimSettings && (
-            <ZmanimMethodEditor
-              value={form.zmanimSettings}
-              onChange={(v) => set('zmanimSettings', v)}
-              point={zmanimPoint(synCity, synAreas, form.areaId)}
+
+          <SlotEditModal
+            visible={addSlotOpen}
+            slot={{ ...EMPTY_WEEKDAY_SLOT }}
+            prayerType="shacharit"
+            showTypeSelector
+            isNew
+            selichotCustom={form.selichotCustom}
+            onSave={(slot, type) => setSlots(type as PrayerKey, [...(form.weeklySchedule[type as PrayerKey] ?? []), slot])}
+            onDelete={() => {}}
+            onClose={() => setAddSlotOpen(false)}
+          />
+
+          {/* ── Cancelled minyanim ── */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>ביטולים חד-פעמיים</Text>
+            <Text style={s.sectionHint}>מניין שלא יתקיים בתאריכים מסוימים (טיול, חופשה…). הלוח הקבוע נשאר, והביטול פג מעצמו.</Text>
+            <View style={s.card}>
+              <ScheduleExceptionsEditor
+                value={form.scheduleExceptions ?? []}
+                onChange={(next) => set('scheduleExceptions', next)}
+                weeklySchedule={form.weeklySchedule}
+              />
+            </View>
+          </View>
+        </View>
+
+        <View style={s.sectionGroup} onLayout={onSectionLayout('shabbat')}>
+          {/* ── Shabbat schedule ── */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>לוח שבת</Text>
+            <Text style={s.sectionHint}>זמני שבת — מוצגים בנפרד בפרופיל בית הכנסת</Text>
+            <View style={s.card}>
+              {SHABBAT_PRAYER_TYPES.map(({ key, label, color }) => (
+                <PrayerBlock
+                  key={key}
+                  label={label}
+                  color={color}
+                  prayerKey={key}
+                  hideDays
+                  slots={form.shabbatSchedule?.[key] ?? []}
+                  onChange={(slots) => setShabbatSlots(key, slots)}
+                />
+              ))}
+              <Field
+                label="הערות שבת"
+                value={form.shabbatSchedule?.notes ?? ''}
+                onChangeText={(v) => setForm((p) => ({ ...p, shabbatSchedule: { ...p.shabbatSchedule, notes: v || undefined } }))}
+                placeholder="לדוגמה: קבלת שבת בזמן הדלקת נרות"
+                multiline
+              />
+              <TouchableOpacity style={s.addSlotBtn} onPress={() => setAddShabbatOpen(true)}>
+                <Ionicons name="add-circle-outline" size={18} color={Colors.events} />
+                <Text style={[s.addSlotTxt, { color: Colors.events }]}>הוסף זמן שבת</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <SlotEditModal
+            visible={addShabbatOpen}
+            slot={{ ...EMPTY_SHABBAT_SLOT }}
+            prayerType="minchaFriday"
+            showTypeSelector
+            typeOptions={SHABBAT_PRAYER_TYPES}
+            hideDays
+            isNew
+            onSave={(slot, type) => setShabbatSlots(type as ShabbatKey, [...(form.shabbatSchedule?.[type as ShabbatKey] ?? []), slot])}
+            onDelete={() => {}}
+            onClose={() => setAddShabbatOpen(false)}
+          />
+        </View>
+
+        <View style={s.sectionGroup} onLayout={onSectionLayout('shiurim')}>
+          {/* ── Shiurim ── */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>שיעורי תורה</Text>
+            <Text style={s.sectionHint}>שיעורים קבועים — יוצגו בפרופיל בית הכנסת</Text>
+            <View style={s.card}>
+              {(form.shiurim ?? []).length === 0 ? (
+                <Text style={sm.emptySlots}>אין שיעורים רשומים</Text>
+              ) : (
+                (form.shiurim ?? []).map((sh, i) => (
+                  <TouchableOpacity
+                    key={sh.id ?? i}
+                    style={[sm.slotCard, { borderLeftColor: Colors.primary }]}
+                    onPress={() => setShiurEditIdx(i)}
+                    activeOpacity={0.75}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={sm.slotCardTime}>{sh.title}</Text>
+                      <Text style={sm.slotCardDays}>{sh.rabbi} · {shiurRuleLabel(sh)}</Text>
+                      {!!sh.description && <Text style={sm.slotCardNote} numberOfLines={1}>{sh.description}</Text>}
+                    </View>
+                    <Text style={{ fontSize: 11, color: Colors.textMuted, textAlign: 'center', marginHorizontal: 6 }}>
+                      {sh.days === 'daily' ? 'יומי' :
+                        (sh.days as number[]).map((d) => DAYS_ALL.find((da) => da.num === d)?.label ?? '').join(' ')}
+                    </Text>
+                    <Ionicons name="pencil-outline" size={16} color={Colors.textMuted} />
+                  </TouchableOpacity>
+                ))
+              )}
+              <TouchableOpacity style={s.addSlotBtn} onPress={() => setAddShiurOpen(true)}>
+                <Ionicons name="add-circle-outline" size={18} color={Colors.primary} />
+                <Text style={[s.addSlotTxt, { color: Colors.primary }]}>הוסף שיעור</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Shiur edit modal — for existing shiurim */}
+          {shiurEditIdx !== null && (
+            <ShiurEditModal
+              visible
+              shiur={form.shiurim?.[shiurEditIdx] ?? {}}
+              isNew={false}
+              onSave={(updated) => setShiurim((form.shiurim ?? []).map((sh, j) => (j === shiurEditIdx ? updated : sh)))}
+              onDelete={() => setShiurim((form.shiurim ?? []).filter((_, j) => j !== shiurEditIdx))}
+              onClose={() => setShiurEditIdx(null)}
             />
           )}
-        </View>
 
-        {/* ── Weekly schedule ── */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>לוח שבועי</Text>
-          <Text style={s.sectionHint}>לחץ על זמן קיים לעריכה</Text>
-          <View style={s.card}>
-            {PRAYER_TYPES.map(({ key, label, color }) => (
-              <PrayerBlock
-                key={key}
-                label={label}
-                color={color}
-                prayerKey={key}
-                slots={form.weeklySchedule[key] ?? []}
-                onChange={(slots) => setSlots(key, slots)}
-                selichotCustom={form.selichotCustom}
-              />
-            ))}
-
-            {/* Only meaningful once selichot times exist — otherwise it is a
-                setting for a minyan the shul doesn't run. */}
-            {(form.weeklySchedule.selichot ?? []).length > 0 && (
-              <View style={s.selichotStart}>
-                <Text style={s.selichotStartLabel}>מתי מתחילים סליחות</Text>
-                <Text style={s.selichotStartHint}>
-                  קובע ממתי הסליחות יופיעו למתפללים. המנהג מחושב מחדש בכל שנה.
-                </Text>
-                {(() => {
-                  // Immediate feedback on the choice — the whole point of failure
-                  // last time was a custom picked without seeing its consequence.
-                  const start = synagogueSelichotStart({ selichotCustom: form.selichotCustom });
-                  return start ? (
-                    <Text style={s.selichotStartResult}>
-                      יוצג למתפללים החל מ-{formatDayMonth(start)}
-                    </Text>
-                  ) : null;
-                })()}
-
-                <View style={s.customRow}>
-                  {[
-                    { key: 'sephardi'  as const, label: 'מר״ח אלול', sub: 'ספרדים / עדות המזרח' },
-                    { key: 'ashkenazi' as const, label: 'מוצ״ש שלפני ר״ה', sub: 'אשכנזים' },
-                  ].map(({ key, label, sub }) => {
-                    const active = form.selichotCustom === key;
-                    return (
-                      <TouchableOpacity
-                        key={key}
-                        style={[s.customChip, active && s.customChipOn]}
-                        onPress={() => set('selichotCustom', key)}
-                      >
-                        <Text style={[s.customChipTxt, active && s.customChipTxtOn]}>{label}</Text>
-                        <Text style={[s.customChipSub, active && s.customChipTxtOn]}>{sub}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-
-              </View>
-            )}
-            <TouchableOpacity style={s.addSlotBtn} onPress={() => setAddSlotOpen(true)}>
-              <Ionicons name="add-circle-outline" size={18} color={Colors.primary} />
-              <Text style={[s.addSlotTxt, { color: Colors.primary }]}>הוסף זמן תפילה</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <SlotEditModal
-          visible={addSlotOpen}
-          slot={{ ...EMPTY_WEEKDAY_SLOT }}
-          prayerType="shacharit"
-          showTypeSelector
-          isNew
-          selichotCustom={form.selichotCustom}
-          onSave={(slot, type) => setSlots(type as PrayerKey, [...(form.weeklySchedule[type as PrayerKey] ?? []), slot])}
-          onDelete={() => {}}
-          onClose={() => setAddSlotOpen(false)}
-        />
-
-        {/* ── Cancelled minyanim ── */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>ביטולים חד-פעמיים</Text>
-          <Text style={s.sectionHint}>מניין שלא יתקיים בתאריכים מסוימים (טיול, חופשה…). הלוח הקבוע נשאר, והביטול פג מעצמו.</Text>
-          <View style={s.card}>
-            <ScheduleExceptionsEditor
-              value={form.scheduleExceptions ?? []}
-              onChange={(next) => set('scheduleExceptions', next)}
-              weeklySchedule={form.weeklySchedule}
-            />
-          </View>
-        </View>
-
-        {/* ── Shabbat schedule ── */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>לוח שבת</Text>
-          <Text style={s.sectionHint}>זמני שבת — מוצגים בנפרד בפרופיל בית הכנסת</Text>
-          <View style={s.card}>
-            {SHABBAT_PRAYER_TYPES.map(({ key, label, color }) => (
-              <PrayerBlock
-                key={key}
-                label={label}
-                color={color}
-                prayerKey={key}
-                hideDays
-                slots={form.shabbatSchedule?.[key] ?? []}
-                onChange={(slots) => setShabbatSlots(key, slots)}
-              />
-            ))}
-            <Field
-              label="הערות שבת"
-              value={form.shabbatSchedule?.notes ?? ''}
-              onChangeText={(v) => setForm((p) => ({ ...p, shabbatSchedule: { ...p.shabbatSchedule, notes: v || undefined } }))}
-              placeholder="לדוגמה: קבלת שבת בזמן הדלקת נרות"
-              multiline
-            />
-            <TouchableOpacity style={s.addSlotBtn} onPress={() => setAddShabbatOpen(true)}>
-              <Ionicons name="add-circle-outline" size={18} color={Colors.events} />
-              <Text style={[s.addSlotTxt, { color: Colors.events }]}>הוסף זמן שבת</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <SlotEditModal
-          visible={addShabbatOpen}
-          slot={{ ...EMPTY_SHABBAT_SLOT }}
-          prayerType="minchaFriday"
-          showTypeSelector
-          typeOptions={SHABBAT_PRAYER_TYPES}
-          hideDays
-          isNew
-          onSave={(slot, type) => setShabbatSlots(type as ShabbatKey, [...(form.shabbatSchedule?.[type as ShabbatKey] ?? []), slot])}
-          onDelete={() => {}}
-          onClose={() => setAddShabbatOpen(false)}
-        />
-
-        {/* ── Shiurim ── */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>שיעורי תורה</Text>
-          <Text style={s.sectionHint}>שיעורים קבועים — יוצגו בפרופיל בית הכנסת</Text>
-          <View style={s.card}>
-            {(form.shiurim ?? []).length === 0 ? (
-              <Text style={sm.emptySlots}>אין שיעורים רשומים</Text>
-            ) : (
-              (form.shiurim ?? []).map((sh, i) => (
-                <TouchableOpacity
-                  key={sh.id ?? i}
-                  style={[sm.slotCard, { borderLeftColor: Colors.primary }]}
-                  onPress={() => setShiurEditIdx(i)}
-                  activeOpacity={0.75}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={sm.slotCardTime}>{sh.title}</Text>
-                    <Text style={sm.slotCardDays}>{sh.rabbi} · {shiurRuleLabel(sh)}</Text>
-                    {!!sh.description && <Text style={sm.slotCardNote} numberOfLines={1}>{sh.description}</Text>}
-                  </View>
-                  <Text style={{ fontSize: 11, color: Colors.textMuted, textAlign: 'center', marginHorizontal: 6 }}>
-                    {sh.days === 'daily' ? 'יומי' :
-                      (sh.days as number[]).map((d) => DAYS_ALL.find((da) => da.num === d)?.label ?? '').join(' ')}
-                  </Text>
-                  <Ionicons name="pencil-outline" size={16} color={Colors.textMuted} />
-                </TouchableOpacity>
-              ))
-            )}
-            <TouchableOpacity style={s.addSlotBtn} onPress={() => setAddShiurOpen(true)}>
-              <Ionicons name="add-circle-outline" size={18} color={Colors.primary} />
-              <Text style={[s.addSlotTxt, { color: Colors.primary }]}>הוסף שיעור</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Shiur edit modal — for existing shiurim */}
-        {shiurEditIdx !== null && (
+          {/* Shiur add modal */}
           <ShiurEditModal
-            visible
-            shiur={form.shiurim?.[shiurEditIdx] ?? {}}
-            isNew={false}
-            onSave={(updated) => setShiurim((form.shiurim ?? []).map((sh, j) => (j === shiurEditIdx ? updated : sh)))}
-            onDelete={() => setShiurim((form.shiurim ?? []).filter((_, j) => j !== shiurEditIdx))}
-            onClose={() => setShiurEditIdx(null)}
+            visible={addShiurOpen}
+            shiur={{}}
+            isNew
+            onSave={(sh) => setShiurim([...(form.shiurim ?? []), sh])}
+            onDelete={() => {}}
+            onClose={() => setAddShiurOpen(false)}
           />
-        )}
-
-        {/* Shiur add modal */}
-        <ShiurEditModal
-          visible={addShiurOpen}
-          shiur={{}}
-          isNew
-          onSave={(sh) => setShiurim([...(form.shiurim ?? []), sh])}
-          onDelete={() => {}}
-          onClose={() => setAddShiurOpen(false)}
-        />
-
-        {/* ── Notes ── */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>הערות לציבור</Text>
-          <View style={s.card}>
-            <TextInput scrollEnabled={false} style={s.notesInput} value={form.notes ?? ''}
-              onChangeText={(v) => set('notes', v || undefined)}
-              multiline numberOfLines={4} textAlign="right"
-              textAlignVertical="top" placeholder="הערות..." placeholderTextColor={Colors.textMuted} />
-          </View>
         </View>
 
-        {/* ── Synagogue events / announcements ── */}
-        {/* Split past from upcoming: the resident page only ever shows
-            upcoming ones (see splitAnnouncements), so a past entry sitting
-            here is otherwise invisible and easy to forget existed at all —
-            worth surfacing on its own, since it is exactly what a recurring
-            event's next occurrence starts from. */}
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>אירועים והודעות</Text>
-          <Text style={s.sectionHint}>יוצגו בדף בית הכנסת — ניתן גם לשלוח לאישור לפרסום קהילתי</Text>
-          <View style={s.card}>
-            {(() => {
-              const { upcoming, past } = splitAnnouncements(form.synagogueEvents ?? []);
-              if (upcoming.length === 0 && past.length === 0) {
-                return <Text style={sm.emptySlots}>אין אירועים רשומים</Text>;
-              }
-              return (
-                <>
-                  {upcoming.length === 0 && (
-                    <Text style={sm.emptySlots}>אין אירועים עתידיים</Text>
-                  )}
-                  {upcoming.map((ann) => (
-                    <AnnouncementAdminRow
-                      key={ann.id}
-                      ann={ann}
-                      onPress={() => { setEditingEvent(ann); setSubmitEventOpen(true); }}
-                      onDelete={() => handleDeleteEvent(ann.id)}
-                    />
-                  ))}
-                  {past.length > 0 && (
-                    <>
-                      <Text style={sm.pastDivider}>אירועים שעברו · לחצו כדי לשכפל לתאריך חדש</Text>
-                      {past.map((ann) => (
-                        <AnnouncementAdminRow
-                          key={ann.id}
-                          ann={ann}
-                          past
-                          onPress={() => { setEditingEvent(ann); setSubmitEventOpen(true); }}
-                          onDelete={() => handleDeleteEvent(ann.id)}
-                        />
-                      ))}
-                    </>
-                  )}
-                </>
-              );
-            })()}
-            <TouchableOpacity
-              style={s.addSlotBtn}
-              onPress={() => { setEditingEvent(null); setSubmitEventOpen(true); }}
-            >
-              <Ionicons name="add-circle-outline" size={18} color={Colors.events} />
-              <Text style={[s.addSlotTxt, { color: Colors.events }]}>הוסף אירוע</Text>
-            </TouchableOpacity>
+        <View style={s.sectionGroup} onLayout={onSectionLayout('notices')}>
+          {/* ── Notes ── */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>הערות לציבור</Text>
+            <View style={s.card}>
+              <TextInput scrollEnabled={false} style={s.notesInput} value={form.notes ?? ''}
+                onChangeText={(v) => set('notes', v || undefined)}
+                multiline numberOfLines={4} textAlign="right"
+                textAlignVertical="top" placeholder="הערות..." placeholderTextColor={Colors.textMuted} />
+            </View>
           </View>
-        </View>
 
-        <SubmitEventModal
-          visible={submitEventOpen}
-          initial={editingEvent}
-          onSave={handleSaveEvent}
-          onClose={() => { setSubmitEventOpen(false); setEditingEvent(null); }}
-        />
+          {/* ── Synagogue events / announcements ── */}
+          {/* Split past from upcoming: the resident page only ever shows
+              upcoming ones (see splitAnnouncements), so a past entry sitting
+              here is otherwise invisible and easy to forget existed at all —
+              worth surfacing on its own, since it is exactly what a recurring
+              event's next occurrence starts from. */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>אירועים והודעות</Text>
+            <Text style={s.sectionHint}>יוצגו בדף בית הכנסת — ניתן גם לשלוח לאישור לפרסום קהילתי</Text>
+            <View style={s.card}>
+              {(() => {
+                const { upcoming, past } = splitAnnouncements(form.synagogueEvents ?? []);
+                if (upcoming.length === 0 && past.length === 0) {
+                  return <Text style={sm.emptySlots}>אין אירועים רשומים</Text>;
+                }
+                return (
+                  <>
+                    {upcoming.length === 0 && (
+                      <Text style={sm.emptySlots}>אין אירועים עתידיים</Text>
+                    )}
+                    {upcoming.map((ann) => (
+                      <AnnouncementAdminRow
+                        key={ann.id}
+                        ann={ann}
+                        onPress={() => { setEditingEvent(ann); setSubmitEventOpen(true); }}
+                        onDelete={() => handleDeleteEvent(ann.id)}
+                      />
+                    ))}
+                    {past.length > 0 && (
+                      <>
+                        <Text style={sm.pastDivider}>אירועים שעברו · לחצו כדי לשכפל לתאריך חדש</Text>
+                        {past.map((ann) => (
+                          <AnnouncementAdminRow
+                            key={ann.id}
+                            ann={ann}
+                            past
+                            onPress={() => { setEditingEvent(ann); setSubmitEventOpen(true); }}
+                            onDelete={() => handleDeleteEvent(ann.id)}
+                          />
+                        ))}
+                      </>
+                    )}
+                  </>
+                );
+              })()}
+              <TouchableOpacity
+                style={s.addSlotBtn}
+                onPress={() => { setEditingEvent(null); setSubmitEventOpen(true); }}
+              >
+                <Ionicons name="add-circle-outline" size={18} color={Colors.events} />
+                <Text style={[s.addSlotTxt, { color: Colors.events }]}>הוסף אירוע</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <SubmitEventModal
+            visible={submitEventOpen}
+            initial={editingEvent}
+            onSave={handleSaveEvent}
+            onClose={() => { setSubmitEventOpen(false); setEditingEvent(null); }}
+          />
+        </View>
 
         <TouchableOpacity style={s.saveBtn} onPress={handleSave} disabled={saving}>
           {saving
@@ -1965,6 +2075,7 @@ export default function ManageSynagogueScreen() {
           <AddItemModal
             visible
             inline
+            cityId={cityId}
             title="הוספת בית כנסת"
             accentColor={Colors.primary}
             submitting={creating}
@@ -1972,7 +2083,7 @@ export default function ManageSynagogueScreen() {
             onSubmit={handleCreate}
             fields={[
               { key: 'name', label: 'שם בית הכנסת', placeholder: 'לדוגמה: בית כנסת הגדול', required: true },
-              { key: 'address', label: 'כתובת', placeholder: 'רחוב ומספר', required: true },
+              { key: 'address', label: 'כתובת', type: 'address', required: true },
               { key: 'nusach', label: 'נוסח', type: 'select', required: true,
                 options: nusachOptions.map(o => ({ value: o.key, label: o.label })) },
             ]}
@@ -2058,10 +2169,17 @@ const s = StyleSheet.create({
   demoBannerTxt:{ fontSize: 13, fontWeight: '600', color: Colors.gold, flex: 1 },
   content:      { padding: Spacing.md, gap: Spacing.lg },
   section:      { gap: 6 },
+  sectionGroup: { gap: Spacing.lg },
   sectionTitle: { fontSize: 13, fontWeight: '700', color: Colors.textSecondary, textTransform: 'uppercase', letterSpacing: 1 },
   sectionHint:  { fontSize: 11, color: Colors.textMuted },
   card:         { backgroundColor: Colors.cardBackground, borderRadius: Radius.md, padding: Spacing.md, ...Shadow.card, gap: 2 },
 
+  sectionBar:      { backgroundColor: Colors.background, borderBottomWidth: 1, borderBottomColor: Colors.border },
+  sectionBarRow:   { flexDirection: 'row', gap: 6, paddingHorizontal: Spacing.md, paddingVertical: 8 },
+  sectionChip:     { paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.cardBackground },
+  sectionChipOn:   { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  sectionChipTxt:  { fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
+  sectionChipTxtOn:{ color: Colors.white },
   fieldRow:     { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: Colors.border, paddingVertical: 10, gap: 8 },
   fieldLabel:   { fontSize: 12, color: Colors.textMuted, width: 80,  },
   fieldInput:   { flex: 1, fontSize: 15, color: Colors.text },
@@ -2073,9 +2191,6 @@ const s = StyleSheet.create({
   nusachChipPending: { borderStyle: 'dashed', borderColor: Colors.gold, backgroundColor: Colors.gold + '14' },
   nusachChipPendingTxt: { color: Colors.textSecondary },
 
-  dropdownField: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10 },
-  dropdownValue: { fontSize: 15, color: Colors.text },
-  dropdownPlaceholder: { fontSize: 15, color: Colors.textMuted },
 
   prayerBlock:  { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.border, borderLeftWidth: 3, paddingLeft: 8, marginBottom: 4 },
   prayerBlockLabel: { fontSize: 13, fontWeight: '800', marginBottom: 6 },

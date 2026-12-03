@@ -14,12 +14,14 @@ interface Props {
   onAddNew?: () => void;      // optional "+ הוסף לרשימה"
   addLabel?: string;
   accentColor?: string;
+  /** No frame: for a dropdown sitting in a row of plain label/value fields. */
+  plain?: boolean;
 }
 
 /** Compact dropdown: a field that opens a modal list (with optional "add"). */
 export default function Dropdown({
   value, placeholder, options, onSelect, values, onAddNew, addLabel = 'הוסף לרשימה',
-  accentColor = Colors.kosher,
+  accentColor = Colors.kosher, plain = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const multi = values !== undefined;
@@ -27,8 +29,8 @@ export default function Dropdown({
 
   return (
     <>
-      <TouchableOpacity style={s.field} onPress={() => setOpen(true)} activeOpacity={0.7}>
-        <Text style={[s.value, !shown && s.placeholder]} numberOfLines={1}>{shown || placeholder}</Text>
+      <TouchableOpacity style={[s.field, plain && s.fieldPlain]} onPress={() => setOpen(true)} activeOpacity={0.7}>
+        <Text style={[s.value, plain && s.valuePlain, !shown && s.placeholder]} numberOfLines={1}>{shown || placeholder}</Text>
         <Ionicons name="chevron-down" size={16} color={Colors.textMuted} />
       </TouchableOpacity>
 
@@ -81,7 +83,9 @@ const s = StyleSheet.create({
     paddingVertical:   11,
     backgroundColor:   Colors.background,
   },
+  fieldPlain:  { borderWidth: 0, backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0 },
   value:       { flex: 1, fontSize: 15, color: Colors.text, fontWeight: '600' },
+  valuePlain:  { fontWeight: '400' },
   placeholder: { color: Colors.textMuted, fontWeight: '400' },
 
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: Spacing.lg },

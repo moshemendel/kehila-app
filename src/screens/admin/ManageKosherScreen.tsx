@@ -843,6 +843,7 @@ export default function ManageKosherScreen() {
           <AddItemModal
             visible
             inline
+            cityId={cityId}
             title="הוספת עסק כשר"
             accentColor={Colors.success}
             submitting={creating}
@@ -850,7 +851,7 @@ export default function ManageKosherScreen() {
             onSubmit={handleCreate}
             fields={[
               { key: 'name', label: 'שם העסק', placeholder: 'לדוגמה: מסעדת הגליל', required: true },
-              { key: 'address', label: 'כתובת', placeholder: 'רחוב ומספר', required: true },
+              { key: 'address', label: 'כתובת', type: 'address', required: true },
               { key: 'businessType', label: 'אופי העסק', type: 'select', required: true, options: [
                 { value: 'serving', label: '🍴 בית אוכל' },
                 { value: 'factory', label: '🏭 מפעל' },

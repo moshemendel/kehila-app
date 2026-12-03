@@ -19,6 +19,7 @@ import ImageGalleryEditor from '../../components/ImageGalleryEditor';
 import MoodCropField from '../../components/MoodCropField';
 import { managesContent } from '../../utils/roles';
 import HoursScheduleEditor from '../../components/HoursScheduleEditor';
+import AddressField from '../../components/AddressField';
 import { scheduleToOpeningHours } from '../../utils/appointmentSlots';
 
 
@@ -62,7 +63,7 @@ function EditForm({ rest, onBack, canEditIdentity }: {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-    <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <View style={s.content}>
         <View style={s.section}>
           <Text style={s.sectionTitle}>פרטים כלליים</Text>
@@ -72,12 +73,18 @@ function EditForm({ rest, onBack, canEditIdentity }: {
               return (
                 <View key={key} style={s.fieldRow}>
                   <Text style={s.fieldLabel}>{label}</Text>
+                  {key === 'address' ? (
+                    <AddressField value={form.address ?? ''} onChange={(v) => setForm((p) => ({ ...p, address: v }))}
+                      cityId={rest.cityId} areaId={form.areaId} editable={!locked}
+                      inputStyle={[s.fieldInput, locked && s.fieldInputLocked]} />
+                  ) : (
                   <TextInput scrollEnabled={false}
                     style={[s.fieldInput, locked && s.fieldInputLocked]}
                     value={(form[key] as string) ?? ''}
                     editable={!locked}
                     onChangeText={(v) => setForm((p) => ({ ...p, [key]: v }))}
                     textAlign="right" autoCapitalize="none" />
+                  )}
                 </View>
               );
             })}
