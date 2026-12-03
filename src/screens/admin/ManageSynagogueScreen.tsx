@@ -30,6 +30,7 @@ import ImageGalleryEditor from '../../components/ImageGalleryEditor';
 import MoodCropField from '../../components/MoodCropField';
 import TimePicker from '../../components/TimePicker';
 import MultiDateCalendar from '../../components/MultiDateCalendar';
+import ScheduleExceptionsEditor from '../../components/ScheduleExceptionsEditor';
 import { synagogueSelichotStart } from '../../utils/selichot';
 import ZmanimMethodEditor from '../../components/ZmanimMethodEditor';
 import { useCity } from '../../hooks/useCity';
@@ -1605,6 +1606,19 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
           onDelete={() => {}}
           onClose={() => setAddSlotOpen(false)}
         />
+
+        {/* ── Cancelled minyanim ── */}
+        <View style={s.section}>
+          <Text style={s.sectionTitle}>ביטולים חד-פעמיים</Text>
+          <Text style={s.sectionHint}>מניין שלא יתקיים בתאריכים מסוימים (טיול, חופשה…). הלוח הקבוע נשאר, והביטול פג מעצמו.</Text>
+          <View style={s.card}>
+            <ScheduleExceptionsEditor
+              value={form.scheduleExceptions ?? []}
+              onChange={(next) => set('scheduleExceptions', next)}
+              weeklySchedule={form.weeklySchedule}
+            />
+          </View>
+        </View>
 
         {/* ── Shabbat schedule ── */}
         <View style={s.section}>

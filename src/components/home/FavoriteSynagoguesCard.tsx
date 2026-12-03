@@ -46,7 +46,7 @@ export default function FavoriteSynagoguesCard({ tick, onLongPress }: HomeCardPr
           pending,
           prayer: pending
             ? null
-            : getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, zmanim),
+            : getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, zmanim, syn.scheduleExceptions),
         };
       })
       .sort((a, b) => rank(a.prayer) - rank(b.prayer));

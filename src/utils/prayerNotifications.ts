@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { Synagogue, Shiur, Gender } from '../types';
 import { shiurAudience, audienceFits, defaultAudienceFor, collectShiurim, resolveShiurTime } from './shiurim';
 import { ZmanimResult } from './zmanim';
-import { resolveSlotTime, slotRunsInSeason, todayDayNumber, parseTimeToMinutes } from './prayerUtils';
+import { resolveSlotTime, slotRunsInSeason, todayDayNumber, parseTimeToMinutes, exceptionsOn, findCancellation } from './prayerUtils';
 import {
   FavoritesMap, FavoriteCustom, PrayerType,
 } from '../context/FavoritesContext';
@@ -181,6 +181,8 @@ export async function schedulePrayerNotifications(
     const setting = favorites[syn.id];
     if (!setting) continue;
     const zmanim = zmanimFor(syn);
+    // A cancelled minyan (trip, etc.) must not remind anyone to leave for it.
+    const cancelledToday = exceptionsOn(syn.scheduleExceptions, now);
 
     // ── 'all' mode: every prayer slot + every shiur ──────────────────────────
     if (setting === 'all') {
@@ -189,7 +191,7 @@ export async function schedulePrayerNotifications(
         for (const slot of syn.weeklySchedule[type] ?? []) {
           if (!(slot.days ?? []).includes(dayNum) || !slotRunsInSeason(slot)) continue;
           const timeStr = resolveSlotTime(slot, zmanim);
-          if (!timeStr) continue;
+          if (!timeStr || findCancellation(type, slot, timeStr, cancelledToday)) continue;
           const timeMin = parseTimeToMinutes(timeStr);
           if (timeMin < 0) continue;
           enqueue(
@@ -229,7 +231,7 @@ export async function schedulePrayerNotifications(
         const slot = slots[idx];
         if (!slot || !(slot.days ?? []).includes(dayNum) || !slotRunsInSeason(slot)) continue;
         const timeStr = resolveSlotTime(slot, zmanim);
-        if (!timeStr) continue;
+        if (!timeStr || findCancellation(type, slot, timeStr, cancelledToday)) continue;
         const timeMin = parseTimeToMinutes(timeStr);
         if (timeMin < 0) continue;
         enqueue(

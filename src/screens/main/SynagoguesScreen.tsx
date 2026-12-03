@@ -175,9 +175,9 @@ export default function SynagoguesScreen() {
     for (const syn of synagogues) {
       // Each shul's own method (else the city's) — not the resident's.
       const zmanim = zmanimFor(syn);
-      const sched = getTodaySchedule(syn.weeklySchedule, syn.shabbatSchedule, zmanim);
+      const sched = getTodaySchedule(syn.weeklySchedule, syn.shabbatSchedule, zmanim, syn.scheduleExceptions);
       const hasToday = !!sched && (sched.shacharit.length + sched.mincha.length + sched.maariv.length) > 0;
-      const next = getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, zmanim);
+      const next = getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, zmanim, syn.scheduleExceptions);
       out.set(syn.id, { type: next?.type, time: next?.nextTime, tomorrow: next?.tomorrow, hasToday });
     }
     return out;

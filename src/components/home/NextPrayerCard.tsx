@@ -38,7 +38,7 @@ export default function NextPrayerCard({ tick, onLongPress }: HomeCardProps & { 
       parseTimeToMinutes(p.nextTime) + (p.tomorrow ? 1440 : 0);
 
     for (const syn of synagogues) {
-      const prayer = getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, zmanimFor(syn));
+      const prayer = getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, zmanimFor(syn), syn.scheduleExceptions);
       if (!prayer || parseTimeToMinutes(prayer.nextTime) < 0) continue;
       if (!best || rank(prayer) < rank(best.prayer)) {
         best = { syn, prayer };

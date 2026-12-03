@@ -13,7 +13,7 @@ import { useAreas } from '../../hooks/useAreas';
 import ReportListingButton from '../../components/ReportListingButton';
 import EditListingButton from '../../components/EditListingButton';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
-import { PrayerTimeSlot, Shiur, Synagogue, SynagogueAnnouncement } from '../../types';
+import { CancelledMinyan, PrayerTimeSlot, Shiur, Synagogue, SynagogueAnnouncement } from '../../types';
 import { getSynagogue } from '../../services/synagogues';
 import { useCityId } from '../../hooks/useCityId';
 import { shouldShowSelichot, daysUntilSelichot } from '../../utils/selichot';
@@ -138,12 +138,27 @@ function TimeChips({ times, color = Colors.primary }: { times: string[]; color?:
   );
 }
 
-function PrayerSection({ label, times, color }: { label: string; times: string[]; color?: string }) {
-  if (!times || times.length === 0) return null;
+function PrayerSection({ label, times, color, cancelled }: { label: string; times: string[]; color?: string; cancelled?: CancelledMinyan[] }) {
+  const hasCancelled = !!cancelled && cancelled.length > 0;
+  if ((!times || times.length === 0) && !hasCancelled) return null;
   return (
     <View style={st.prayerSection}>
       <Text style={st.prayerSectionLabel}>{label}</Text>
-      <TimeChips times={times} color={color} />
+      {times.length > 0 && <TimeChips times={times} color={color} />}
+      {hasCancelled && (
+        // Struck through rather than dropped: a worshipper who knows "mincha is
+        // at 13:30" should learn it is off today, not wonder where it went.
+        <View style={st.timeChipsRow}>
+          {cancelled!.map((c, i) => (
+            <View key={i} style={st.slotChipWrap}>
+              <View style={[st.timeChip, st.timeChipPast]}>
+                <Text style={[st.timeChipTxt, st.timeChipTxtPast, { textDecorationLine: 'line-through' }]}>{c.time}</Text>
+              </View>
+              <Text style={st.slotChipNote}>{c.reason ? `מבוטל – ${c.reason}` : 'מבוטל היום'}</Text>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -434,8 +449,8 @@ export default function SynagogueDetailScreen() {
   // Today's schedule + next prayer (computed once, used in card + today section).
   // Once today's prayers are over the banner shows tomorrow's first, as the
   // list and the home card do — "מחר" in place of a countdown.
-  const sched      = getTodaySchedule(syn.weeklySchedule, syn.shabbatSchedule, todayZmanim);
-  const nextPrayer = getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, todayZmanim);
+  const sched      = getTodaySchedule(syn.weeklySchedule, syn.shabbatSchedule, todayZmanim, syn.scheduleExceptions);
+  const nextPrayer = getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, todayZmanim, syn.scheduleExceptions);
   let   diffTxt    = '';
   if (nextPrayer?.tomorrow) {
     diffTxt = 'מחר';
@@ -669,9 +684,9 @@ export default function SynagogueDetailScreen() {
               ? <Text style={st.noTimes}>אין מידע להיום</Text>
               : (
                 <>
-                  <PrayerSection label="שחרית" times={sched.shacharit} color={nusachColor} />
-                  <PrayerSection label="מנחה"  times={sched.mincha}    color={nusachColor} />
-                  <PrayerSection label="ערבית" times={sched.maariv}    color={nusachColor} />
+                  <PrayerSection label="שחרית" times={sched.shacharit} color={nusachColor} cancelled={sched.cancelled?.shacharit} />
+                  <PrayerSection label="מנחה"  times={sched.mincha}    color={nusachColor} cancelled={sched.cancelled?.mincha} />
+                  <PrayerSection label="ערבית" times={sched.maariv}    color={nusachColor} cancelled={sched.cancelled?.maariv} />
                 </>
               )
             }
@@ -997,7 +1012,7 @@ const st = StyleSheet.create({
 
   // Shabbat slot chips
   slotChipWrap: { alignItems: 'center', gap: 2 },
-  slotChipNote: { fontSize: 10, color: Colors.textMuted, fontStyle: 'italic', maxWidth: 80, textAlign: 'center' },
+  slotChipNote: { fontSize: 10, color: Colors.textMuted, fontStyle: 'italic', maxWidth: 110, textAlign: 'center' },
   shabbatNotes: { fontSize: 12, color: Colors.textMuted, fontStyle: 'italic', marginTop: Spacing.sm,  },
 
   // Weekly schedule

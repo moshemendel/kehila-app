@@ -256,12 +256,50 @@ export interface PrayerTimeSlot {
   notes?: string | null;
 }
 
+export type PrayerKind = 'shacharit' | 'mincha' | 'maariv';
+
+/**
+ * A one-off or time-boxed cancellation of a minyan ("the shul is on a trip, no
+ * mincha today"). Kept beside the weekly rules instead of editing them, so the
+ * recurring schedule is untouched and the cancellation simply stops applying
+ * after `to` — a gabbai never has to remember to put the minyan back.
+ */
+export interface ScheduleException {
+  id: string;
+  /** First day cancelled, "YYYY-MM-DD" (civil, Israel). */
+  from: string;
+  /** Last day cancelled, inclusive. Absent = just `from`. */
+  to?: string;
+  prayer: PrayerKind;
+  /** "HH:MM" of the one minyan cancelled. Absent = every minyan of `prayer`. */
+  time?: string;
+  /**
+   * Identity of one recurring slot (see slotKeyOf), which also reaches slots
+   * set relative to a zman ("20 min before shkia") that have no fixed `time`.
+   * Wins over `time` when present.
+   */
+  slotKey?: string;
+  /** The slot as the gabbai saw it when cancelling ("שקיעה -20"), for the list. */
+  label?: string;
+  /** Shown to worshippers, e.g. "טיול בית הכנסת". */
+  reason?: string;
+}
+
+/** A minyan that would run today but is cancelled — shown struck through. */
+export interface CancelledMinyan {
+  time: string;
+  reason?: string;
+}
+
 // Runtime/display type: today's times as flat string arrays
 export interface PrayerTimes {
   netz?: string;
   shacharit: string[];
   mincha: string[];
   maariv: string[];
+  /** Minyanim that are on the board today but cancelled by a ScheduleException.
+   *  Not in the arrays above, so "next minyan" never points at them. */
+  cancelled?: Partial<Record<PrayerKind, CancelledMinyan[]>>;
 }
 
 export interface WeeklySchedule {
@@ -382,6 +420,8 @@ export interface Synagogue {
   zmanimSettings?: ZmanimSettings;
   weeklySchedule: WeeklySchedule;
   shabbatSchedule?: ShabbatSchedule;
+  /** Cancelled minyanim — see ScheduleException. */
+  scheduleExceptions?: ScheduleException[];
   specialEvents?: SpecialEvent[];
   shiurim?: Shiur[];
   notes?: string;

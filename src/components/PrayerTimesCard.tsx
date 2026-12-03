@@ -72,7 +72,7 @@ function PrayerRow({ label, times, isNext }: PrayerRowProps) {
 }
 
 export default function PrayerTimesCard({ synagogue, onPress }: Props) {
-  const schedule = getTodaySchedule(synagogue.weeklySchedule);
+  const schedule = getTodaySchedule(synagogue.weeklySchedule, synagogue.shabbatSchedule, undefined, synagogue.scheduleExceptions);
   const next = schedule ? getNextPrayer(schedule) : null;
 
   const nusachArr = Array.isArray(synagogue.nusach) ? synagogue.nusach : (synagogue.nusach ? [synagogue.nusach as unknown as string] : []);

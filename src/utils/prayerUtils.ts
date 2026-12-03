@@ -1,4 +1,4 @@
-import { PrayerTimes, PrayerTimeSlot, ShabbatSchedule, WeeklySchedule, ZmanimAnchor } from '../types';
+import { CancelledMinyan, PrayerKind, PrayerTimes, PrayerTimeSlot, ScheduleException, ShabbatSchedule, WeeklySchedule, ZmanimAnchor } from '../types';
 import { ZmanimResult } from './zmanim';
 
 const ANCHOR_SHORT: Record<string, string> = {
@@ -146,13 +146,71 @@ export function getTodaySchedule(
   weeklySchedule: WeeklySchedule | undefined,
   shabbatSchedule?: ShabbatSchedule,
   zmanim?: ZmanimResult | null,
+  exceptions?: ScheduleException[],
 ): PrayerTimes | null {
   const dayNum = todayDayNumber();
   const today = israelNow();
 
-  if (dayNum === 7) return shabbatTimes(shabbatSchedule, zmanim, today);
+  if (dayNum === 7) return shabbatTimes(shabbatSchedule, zmanim, today, exceptions);
 
-  return weekdaySchedule(weeklySchedule, dayNum, zmanim, today, shabbatSchedule);
+  return weekdaySchedule(weeklySchedule, dayNum, zmanim, today, shabbatSchedule, exceptions);
+}
+
+/** "YYYY-MM-DD" of `date`'s civil day (israelNow() already carries Israel's clock). */
+export function civilDateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+/** Exceptions in force on `date`. ISO date strings compare correctly as text. */
+export function exceptionsOn(exceptions: ScheduleException[] | undefined, date: Date): ScheduleException[] {
+  if (!exceptions?.length) return [];
+  const key = civilDateKey(date);
+  return exceptions.filter((e) => e.from <= key && key <= (e.to || e.from));
+}
+
+/**
+ * Splits one prayer's resolved slots into running and cancelled. A time-less
+ * exception cancels the whole prayer; one with a time cancels only that minyan.
+ * `time` is matched against both the resolved time and the slot's own fixed
+ * time, so an anchored minyan still matches what the gabbai saw when picking it.
+ */
+/** Stable identity of a slot's rule — fixed time or anchor+offset. Slots have no ids. */
+export function slotKeyOf(slot: PrayerTimeSlot): string {
+  return slot.anchor
+    ? `${slot.anchor}|${slot.offsetMin ?? 0}|${slot.proportional ? 'p' : ''}`
+    : slot.time;
+}
+
+export function findCancellation(
+  prayer: PrayerKind,
+  slot: PrayerTimeSlot,
+  time: string,
+  active: ScheduleException[],
+): ScheduleException | undefined {
+  return active.find((e) => {
+    if (e.prayer !== prayer) return false;
+    if (e.slotKey) return e.slotKey === slotKeyOf(slot);
+    return !e.time || e.time === time || e.time === slot.time;
+  });
+}
+
+function splitCancelled(
+  prayer: PrayerKind,
+  entries: { slot: PrayerTimeSlot; time: string }[],
+  active: ScheduleException[],
+): { running: string[]; cancelled: CancelledMinyan[] } {
+  const running: string[] = [];
+  const cancelled: CancelledMinyan[] = [];
+  for (const { slot, time } of entries) {
+    const ex = findCancellation(prayer, slot, time, active);
+    if (ex) cancelled.push({ time, reason: ex.reason });
+    else if (!running.includes(time)) running.push(time);
+  }
+  return { running, cancelled };
+}
+
+function cancelledOrUndefined(c: Partial<Record<PrayerKind, CancelledMinyan[]>>): PrayerTimes['cancelled'] {
+  return Object.values(c).some((l) => l && l.length) ? c : undefined;
 }
 
 /** One weekday's times from weeklySchedule (1=Sunday … 6=Friday). */
@@ -162,29 +220,33 @@ function weekdaySchedule(
   zmanim?: ZmanimResult | null,
   date: Date = israelNow(),
   shabbatSchedule?: ShabbatSchedule,
+  exceptions?: ScheduleException[],
 ): PrayerTimes {
-  const filter = (slots: PrayerTimeSlot[] = []) =>
+  const active = exceptionsOn(exceptions, date);
+  const resolve = (slots: PrayerTimeSlot[] = [], onlyToday = true) =>
     slots
-      .filter((s) => (s.days ?? []).includes(dayNum) && slotRunsInSeason(s, date))
-      .map((s) => resolveSlotTime(s, zmanim))
-      .filter(Boolean);
+      .filter((s) => (!onlyToday || (s.days ?? []).includes(dayNum)) && slotRunsInSeason(s, date))
+      .map((slot) => ({ slot, time: resolveSlotTime(slot, zmanim) }))
+      .filter((e) => e.time);
 
-  const mincha = filter(weeklySchedule?.mincha);
   // Erev Shabbat mincha lives in shabbatSchedule.minchaFriday, not in the
   // weekday board, so Friday has to read it from there too. Same time in both
   // places counts once.
-  if (dayNum === 6) {
-    for (const s of fridayMinchaSlots(shabbatSchedule, date)) {
-      const t = resolveSlotTime(s, zmanim);
-      if (t && !mincha.includes(t)) mincha.push(t);
-    }
-    mincha.sort((a, b) => parseTimeToMinutes(a) - parseTimeToMinutes(b));
-  }
+  const minchaEntries = resolve(weeklySchedule?.mincha);
+  if (dayNum === 6) minchaEntries.push(...resolve(fridayMinchaSlots(shabbatSchedule, date), false));
+  minchaEntries.sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time));
+
+  const shacharit = splitCancelled('shacharit', resolve(weeklySchedule?.shacharit), active);
+  const mincha = splitCancelled('mincha', minchaEntries, active);
+  const maariv = splitCancelled('maariv', resolve(weeklySchedule?.maariv), active);
 
   return {
-    shacharit: filter(weeklySchedule?.shacharit),
-    mincha,
-    maariv: filter(weeklySchedule?.maariv),
+    shacharit: shacharit.running,
+    mincha: mincha.running,
+    maariv: maariv.running,
+    cancelled: cancelledOrUndefined({
+      shacharit: shacharit.cancelled, mincha: mincha.cancelled, maariv: maariv.cancelled,
+    }),
   };
 }
 
@@ -201,14 +263,25 @@ function shabbatTimes(
   shabbatSchedule: ShabbatSchedule | undefined,
   zmanim?: ZmanimResult | null,
   date: Date = israelNow(),
+  exceptions?: ScheduleException[],
 ): PrayerTimes | null {
   if (!shabbatSchedule) return null;
-  const flat = (slots: PrayerTimeSlot[] = []) =>
-    slots.filter((s) => slotRunsInSeason(s, date)).map((s) => resolveSlotTime(s, zmanim)).filter(Boolean);
+  const active = exceptionsOn(exceptions, date);
+  const entries = (slots: PrayerTimeSlot[] = []) =>
+    slots
+      .filter((s) => slotRunsInSeason(s, date))
+      .map((slot) => ({ slot, time: resolveSlotTime(slot, zmanim) }))
+      .filter((e) => e.time);
+  const shacharit = splitCancelled('shacharit', entries(shabbatSchedule.shacharit), active);
+  const mincha = splitCancelled('mincha', entries(shabbatSchedule.mincha), active);
+  const maariv = splitCancelled('maariv', entries(shabbatSchedule.maariv), active);
   return {
-    shacharit: flat(shabbatSchedule.shacharit),
-    mincha: flat(shabbatSchedule.mincha),
-    maariv: flat(shabbatSchedule.maariv),
+    shacharit: shacharit.running,
+    mincha: mincha.running,
+    maariv: maariv.running,
+    cancelled: cancelledOrUndefined({
+      shacharit: shacharit.cancelled, mincha: mincha.cancelled, maariv: maariv.cancelled,
+    }),
   };
 }
 
@@ -231,8 +304,9 @@ export function getNextPrayerTodayOrTomorrow(
   weeklySchedule: WeeklySchedule | undefined,
   shabbatSchedule?: ShabbatSchedule,
   zmanim?: ZmanimResult | null,
+  exceptions?: ScheduleException[],
 ): { type: 'shacharit' | 'mincha' | 'maariv'; nextTime: string; tomorrow: boolean } | null {
-  const today = getTodaySchedule(weeklySchedule, shabbatSchedule, zmanim);
+  const today = getTodaySchedule(weeklySchedule, shabbatSchedule, zmanim, exceptions);
   const next = today ? getNextPrayer(today) : null;
   if (next) return { type: next.type, nextTime: next.nextTime, tomorrow: false };
 
@@ -241,8 +315,8 @@ export function getNextPrayerTodayOrTomorrow(
   const tomorrow = israelNow();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const tmrw = dayNum === 7
-    ? shabbatTimes(shabbatSchedule, zmanim, tomorrow)
-    : weekdaySchedule(weeklySchedule, dayNum, zmanim, tomorrow, shabbatSchedule);
+    ? shabbatTimes(shabbatSchedule, zmanim, tomorrow, exceptions)
+    : weekdaySchedule(weeklySchedule, dayNum, zmanim, tomorrow, shabbatSchedule, exceptions);
   if (!tmrw) return null;
   let first: { type: 'shacharit' | 'mincha' | 'maariv'; nextTime: string } | null = null;
   for (const type of ['shacharit', 'mincha', 'maariv'] as const) {

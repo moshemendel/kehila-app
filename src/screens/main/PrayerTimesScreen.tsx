@@ -17,7 +17,7 @@ import { Colors, Spacing, Radius, Shadow, CardShellFlush } from '../../utils/the
 import { Synagogue } from '../../types';
 import {
   parseTimeToMinutes, nowInMinutes, hebrewDayOfWeek, tomorrowDayOfWeek,
-  todayDayNumber, tomorrowDayNumber, resolveSlotTime, slotRunsInSeason, fridayMinchaSlots,
+  todayDayNumber, tomorrowDayNumber, resolveSlotTime, slotRunsInSeason, fridayMinchaSlots, exceptionsOn, findCancellation,
 } from '../../utils/prayerUtils';
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader from '../../components/ScreenHeader';
@@ -323,6 +323,8 @@ export default function PrayerTimesScreen() {
         ? haversineKm(userLoc.lat, userLoc.lon, syn.latitude, syn.longitude)
         : null;
       const ws = syn.weeklySchedule;
+      // Cancelled minyanim (trip, etc.) drop out of the list for that day.
+      const cancelledOn = exceptionsOn(syn.scheduleExceptions, day);
       // Friday's mincha is on the Shabbat board; a shul may have only that.
       if (dayNum === 6) {
         const seen = new Set<string>();
@@ -330,6 +332,7 @@ export default function PrayerTimesScreen() {
           const resolvedTime = resolveSlotTime(slot, zmanim);
           const minutes = parseTimeToMinutes(resolvedTime);
           if (!resolvedTime || minutes < 0 || seen.has(resolvedTime)) continue;
+          if (findCancellation('mincha', slot, resolvedTime, cancelledOn)) continue;
           seen.add(resolvedTime);
           slots.push({
             synagogue: syn, type: 'mincha', time: resolvedTime, timeMinutes: minutes,
@@ -342,7 +345,7 @@ export default function PrayerTimesScreen() {
         for (const slot of ws[type] ?? []) {
           if (!(slot.days ?? []).includes(dayNum) || !slotRunsInSeason(slot, day)) continue;
           const resolvedTime = resolveSlotTime(slot, zmanim);
-          if (!resolvedTime) continue;
+          if (!resolvedTime || findCancellation(type, slot, resolvedTime, cancelledOn)) continue;
           const minutes = parseTimeToMinutes(resolvedTime);
           if (minutes < 0) continue;
           // Already listed from the erev Shabbat board at the same time.
