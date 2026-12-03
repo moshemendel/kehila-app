@@ -112,3 +112,6 @@ assets/promo/*.wav
 
 # parked-city backups (names and phone numbers; repo is public)
 data/parked-*.json
+
+# Local docs
+/docs/
