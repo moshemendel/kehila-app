@@ -1,6 +1,7 @@
-import { createNavigationContainerRef } from '@react-navigation/native';
+import { createNavigationContainerRef, type ParamListBase } from '@react-navigation/native';
 
-export const navigationRef = createNavigationContainerRef();
+// Untyped on purpose: screens arrive as strings from notification payloads.
+export const navigationRef = createNavigationContainerRef<ParamListBase>();
 
 const TAB_SCREENS = new Set([
   'Home', 'Synagogues', 'PrayerTimes', 'Zmanim',
@@ -18,8 +19,8 @@ export function navigateFromNotification(
 ): void {
   if (!navigationRef.isReady()) return;
   if (TAB_SCREENS.has(screen)) {
-    navigationRef.navigate('MainTabs' as never, { screen, params } as never);
+    navigationRef.navigate('MainTabs', { screen, params });
   } else {
-    navigationRef.navigate(screen as never, params as never);
+    navigationRef.navigate(screen, params);
   }
 }
