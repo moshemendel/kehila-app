@@ -8,20 +8,27 @@ interface Props {
   placeholder: string;
   options: string[];
   onSelect: (v: string) => void;
+  /** Multi-select: the chosen options. Tapping a row toggles it (onSelect gets
+   *  the row) and the list stays open until "סיום". */
+  values?: string[];
   onAddNew?: () => void;      // optional "+ הוסף לרשימה"
+  addLabel?: string;
   accentColor?: string;
 }
 
 /** Compact dropdown: a field that opens a modal list (with optional "add"). */
 export default function Dropdown({
-  value, placeholder, options, onSelect, onAddNew, accentColor = Colors.kosher,
+  value, placeholder, options, onSelect, values, onAddNew, addLabel = 'הוסף לרשימה',
+  accentColor = Colors.kosher,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const multi = values !== undefined;
+  const shown = multi ? values.join(', ') : value;
 
   return (
     <>
       <TouchableOpacity style={s.field} onPress={() => setOpen(true)} activeOpacity={0.7}>
-        <Text style={[s.value, !value && s.placeholder]} numberOfLines={1}>{value || placeholder}</Text>
+        <Text style={[s.value, !shown && s.placeholder]} numberOfLines={1}>{shown || placeholder}</Text>
         <Ionicons name="chevron-down" size={16} color={Colors.textMuted} />
       </TouchableOpacity>
 
@@ -30,9 +37,10 @@ export default function Dropdown({
           <View style={s.sheet}>
             <ScrollView style={{ maxHeight: 380 }} keyboardShouldPersistTaps="handled">
               {options.map((o) => {
-                const active = o === value;
+                const active = multi ? values.includes(o) : o === value;
                 return (
-                  <TouchableOpacity key={o} style={s.row} onPress={() => { onSelect(o); setOpen(false); }}>
+                  <TouchableOpacity key={o} style={s.row}
+                    onPress={() => { onSelect(o); if (!multi) setOpen(false); }}>
                     {active && <Ionicons name="checkmark" size={18} color={accentColor} />}
                     <Text style={[s.rowTxt, active && { color: accentColor, fontWeight: '800' }]}>{o}</Text>
                   </TouchableOpacity>
@@ -44,10 +52,15 @@ export default function Dropdown({
                   onPress={() => { setOpen(false); onAddNew(); }}
                 >
                   <Ionicons name="add" size={18} color={accentColor} />
-                  <Text style={[s.rowTxt, { color: accentColor, fontWeight: '700' }]}>הוסף לרשימה</Text>
+                  <Text style={[s.rowTxt, { color: accentColor, fontWeight: '700' }]}>{addLabel}</Text>
                 </TouchableOpacity>
               )}
             </ScrollView>
+            {multi && (
+              <TouchableOpacity style={[s.done, { backgroundColor: accentColor }]} onPress={() => setOpen(false)}>
+                <Text style={s.doneTxt}>סיום</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </TouchableOpacity>
       </Modal>
@@ -76,4 +89,6 @@ const s = StyleSheet.create({
   row:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, paddingHorizontal: Spacing.lg, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border },
   rowTxt:  { fontSize: 15, color: Colors.text },
   addRow:  { backgroundColor: Colors.background },
+  done:    { paddingVertical: 13, alignItems: 'center' },
+  doneTxt: { color: Colors.white, fontSize: 15, fontWeight: '700' },
 });

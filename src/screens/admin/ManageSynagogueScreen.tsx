@@ -18,6 +18,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNusachOptions } from '../../hooks/useNusachOptions';
 import { useNeighborhoodOptions } from '../../hooks/useNeighborhoodOptions';
 import NeighborhoodPickerModal from '../../components/NeighborhoodPickerModal';
+import Dropdown from '../../components/Dropdown';
 import { updateSynagogue, addSynagogue, deleteSynagogue } from '../../services/synagogues';
 import { submitPendingEvent } from '../../services/pendingEvents';
 import { Synagogue, PrayerTimeSlot, ZmanimAnchor, Shiur, ShiurAudience, EventCategory, SynagogueAnnouncement } from '../../types';
@@ -1383,33 +1384,31 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
         <View style={s.section}>
           <Text style={s.sectionTitle}>נוסח</Text>
           <View style={s.card}>
-            <View style={s.nusachRow}>
-              {nusachOptions.map(({ key, label }) => {
-                const active = (form.nusach ?? []).includes(key);
-                return (
-                  <TouchableOpacity key={key}
-                    style={[s.nusachChip, active && s.nusachChipOn]}
-                    onPress={() => {
-                      const cur = form.nusach ?? [];
-                      set('nusach', active ? cur.filter(k => k !== key) : [...cur, key]);
-                    }}>
-                    <Text style={[s.nusachChipTxt, active && s.nusachChipTxtOn]}>{label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-              {pendingNusach.map((n) => (
-                <View key={n} style={[s.nusachChip, s.nusachChipPending]}>
-                  <Text style={[s.nusachChipTxt, s.nusachChipPendingTxt]}>{n} · ממתין לאישור</Text>
-                </View>
-              ))}
-              {/* Anyone editing the shul — a gabbai too — may propose a nusach that
-                  is not on the shared list; the קהילה team approves it. */}
-              <TouchableOpacity
-                style={[s.nusachChip, { borderStyle: 'dashed' }]}
-                onPress={() => { setShowAddNusach(true); setNewNusachText(''); }}>
-                <Text style={s.nusachChipTxt}>+ נוסח שלא ברשימה</Text>
-              </TouchableOpacity>
-            </View>
+            {/* Labels are the keys (shared list), so the dropdown works on labels.
+                Anyone editing the shul — a gabbai too — may propose a nusach that
+                is not on the list; the קהילה team approves it. */}
+            <Dropdown
+              placeholder="בחרו נוסח"
+              options={nusachOptions.map(o => o.label)}
+              values={(form.nusach ?? []).map(nusachLabel)}
+              onSelect={(label) => {
+                const key = nusachOptions.find(o => o.label === label)?.key ?? label;
+                const cur = form.nusach ?? [];
+                set('nusach', cur.includes(key) ? cur.filter(k => k !== key) : [...cur, key]);
+              }}
+              onAddNew={() => { setShowAddNusach(true); setNewNusachText(''); }}
+              addLabel="נוסח שלא ברשימה"
+              accentColor={Colors.primary}
+            />
+            {pendingNusach.length > 0 && (
+              <View style={s.nusachRow}>
+                {pendingNusach.map((n) => (
+                  <View key={n} style={[s.nusachChip, s.nusachChipPending]}>
+                    <Text style={[s.nusachChipTxt, s.nusachChipPendingTxt]}>{n} · ממתין לאישור</Text>
+                  </View>
+                ))}
+              </View>
+            )}
             {showAddNusach && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
                 <TextInput scrollEnabled={false}
@@ -2056,9 +2055,7 @@ const s = StyleSheet.create({
 
   nusachRow:    { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 8 },
   nusachChip:   { paddingHorizontal: 14, paddingVertical: 7, borderRadius: Radius.full, borderWidth: 1.5, borderColor: Colors.border, backgroundColor: Colors.background },
-  nusachChipOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   nusachChipTxt:{ fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
-  nusachChipTxtOn: { color: Colors.white },
   nusachChipPending: { borderStyle: 'dashed', borderColor: Colors.gold, backgroundColor: Colors.gold + '14' },
   nusachChipPendingTxt: { color: Colors.textSecondary },
 
