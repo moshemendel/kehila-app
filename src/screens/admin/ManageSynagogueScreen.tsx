@@ -1180,7 +1180,8 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
   // per-shul rung, scoped by managedSynagogueIds.
   const isAdmin = managesContent(appUser)
     || (appUser?.roles ?? (appUser?.role ? [appUser.role] : [])).includes('synagogue_manager');
-  const { options: nusachOptions, addOption: addNusach, labelFor: nusachLabel } = useNusachOptions(syn.cityId);
+  const { options: nusachOptions, pending: pendingNusach, suggest: suggestNusach, labelFor: nusachLabel } =
+    useNusachOptions(syn.cityId, syn.id, userId);
   const { city: synCity } = useCity(syn.cityId);
   const { areas: synAreas } = useAreas(syn.cityId);
   const [showAddNusach, setShowAddNusach] = useState(false);
@@ -1396,13 +1397,18 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
                   </TouchableOpacity>
                 );
               })}
-              {isAdmin && (
-                <TouchableOpacity
-                  style={[s.nusachChip, { borderStyle: 'dashed' }]}
-                  onPress={() => { setShowAddNusach(true); setNewNusachText(''); }}>
-                  <Text style={s.nusachChipTxt}>+ נוסח</Text>
-                </TouchableOpacity>
-              )}
+              {pendingNusach.map((n) => (
+                <View key={n} style={[s.nusachChip, s.nusachChipPending]}>
+                  <Text style={[s.nusachChipTxt, s.nusachChipPendingTxt]}>{n} · ממתין לאישור</Text>
+                </View>
+              ))}
+              {/* Anyone editing the shul — a gabbai too — may propose a nusach that
+                  is not on the shared list; the קהילה team approves it. */}
+              <TouchableOpacity
+                style={[s.nusachChip, { borderStyle: 'dashed' }]}
+                onPress={() => { setShowAddNusach(true); setNewNusachText(''); }}>
+                <Text style={s.nusachChipTxt}>+ נוסח שלא ברשימה</Text>
+              </TouchableOpacity>
             </View>
             {showAddNusach && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
@@ -1410,25 +1416,31 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
                   style={[s.fieldInput, { flex: 1 }]}
                   value={newNusachText}
                   onChangeText={setNewNusachText}
-                  placeholder="שם הנוסח, למשל: תימני"
+                  placeholder="שם הנוסח"
                   autoFocus
                 />
                 <TouchableOpacity
                   style={{ backgroundColor: Colors.primary, paddingHorizontal: 14, paddingVertical: 10, borderRadius: Radius.md }}
                   onPress={async () => {
                     try {
-                      const ok = await addNusach(newNusachText);
-                      if (ok) {
+                      const r = await suggestNusach(newNusachText, {
+                        synagogueId: syn.id, synagogueName: form.name || syn.name, cityId: syn.cityId,
+                        userId, userName,
+                      });
+                      if (!r) return;
+                      setShowAddNusach(false);
+                      if (r.kind === 'existing') {
                         const cur = form.nusach ?? [];
-                        set('nusach', [...cur, newNusachText.trim()]);
-                        setShowAddNusach(false);
+                        if (!cur.includes(r.label)) set('nusach', [...cur, r.label]);
+                        Alert.alert('הנוסח כבר ברשימה', `"${r.label}" סומן עבור בית הכנסת.`);
+                      } else {
+                        Alert.alert('ההצעה נשלחה', `"${r.label}" נשלח לצוות קהילה לאישור. אחרי האישור הוא יתווסף לרשימה ויסומן עבור בית הכנסת.`);
                       }
-                      else Alert.alert('שגיאה', 'נוסח זה כבר קיים ברשימה');
                     } catch (e: any) {
-                      Alert.alert('שגיאה', e?.message ?? 'שגיאה בהוספת נוסח');
+                      Alert.alert('שגיאה', e?.message ?? 'שליחת ההצעה נכשלה');
                     }
                   }}>
-                  <Text style={{ color: Colors.white, fontWeight: '600', fontSize: 13 }}>שמור</Text>
+                  <Text style={{ color: Colors.white, fontWeight: '600', fontSize: 13 }}>שליחה לאישור</Text>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => setShowAddNusach(false)}>
                   <Ionicons name="close-circle-outline" size={24} color={Colors.textSecondary} />
@@ -2047,6 +2059,8 @@ const s = StyleSheet.create({
   nusachChipOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   nusachChipTxt:{ fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
   nusachChipTxtOn: { color: Colors.white },
+  nusachChipPending: { borderStyle: 'dashed', borderColor: Colors.gold, backgroundColor: Colors.gold + '14' },
+  nusachChipPendingTxt: { color: Colors.textSecondary },
 
   dropdownField: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10 },
   dropdownValue: { fontSize: 15, color: Colors.text },

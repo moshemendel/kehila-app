@@ -260,6 +260,41 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // ── Nusach list — one for every city, kept by the קהילה team ─────────────
+    // Each council used to grow its own list from free text, so one city had
+    // "מרוקו" beside "מרוקאי" and "ספרד" beside "ספרדי", and the app's nusach
+    // filter listed every spelling. The list is now shared, and only
+    // super_admin / dev change it, from the console's נוסחים page. Values are
+    // the labels themselves: a synagogue's `nusach` holds these strings.
+    match /config/nusach {
+      allow create, update: if isSuperAdminRole()
+        && request.resource.data.keys().hasOnly(['options', 'updatedAt', 'updatedBy'])
+        && request.resource.data.options is list
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // A gabbai (or anyone who may edit the synagogue) whose nusach is not on
+    // the list proposes it here instead of adding it; the team approves it onto
+    // the list, maps it to an existing one, or declines. The synagogue is not
+    // touched until then, so an unreviewed spelling never reaches the filter.
+    // The proposer may read their own, to show "waiting for approval".
+    match /nusachSuggestions/{suggestionId} {
+      allow read: if isSuperAdminRole()
+        || (isSignedIn() && resource.data.submittedBy == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(
+             ['label', 'synagogueId', 'synagogueName', 'cityId', 'submittedBy', 'submittedByName', 'createdAt', 'status'])
+        && request.resource.data.label is string
+        && request.resource.data.label.size() > 0
+        && request.resource.data.label.size() <= 40
+        && request.resource.data.status == 'pending'
+        && request.resource.data.submittedBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && managesSynagogue(request.resource.data.synagogueId, request.resource.data.cityId);
+      allow update, delete: if isSuperAdminRole();
+    }
+
     // ── Installed builds — one record per installation, for the console ──────
     // Written by the app (guests included) under a random id made on the phone;
     // holds no uid or other personal detail. Ids can only be learnt by reading,
