@@ -343,6 +343,8 @@ export interface Shiur {
   days: number[] | "daily"; // 1=Sunday, 2=Monday, ..., 7=Shabbat or 'daily'
   /** "HH:MM" for a fixed time; '' when `anchor` is set. */
   time: string;
+  /** "HH:MM" end of a fixed-time shiur. Absent = open-ended / not stated. */
+  endTime?: string;
   /** Start relative to a zman, same convention as PrayerTimeSlot. */
   anchor?: ZmanimAnchor;
   offsetMin?: number;
@@ -357,6 +359,27 @@ export interface Shiur {
 }
 
 export type ShiurAudience = 'men' | 'women' | 'all';
+
+/**
+ * A standing study framework that is not a shiur: a kollel (hours of study at a
+ * stretch) or a midrashia (avrechim available to learn one-on-one with working
+ * people). Kept apart from `shiurim` so the city-wide Torah-classes list, which
+ * is built from lectures, never fills up with them.
+ */
+export type StudyFrameworkKind = 'kollel' | 'midrashia';
+/** Who it is for. Absent = not stated. */
+export type StudyFrameworkAudience = 'baalei-batim' | 'avrechim' | 'all';
+export interface StudyFramework {
+  id: string;
+  kind: StudyFrameworkKind;
+  title: string;
+  rabbi?: string;
+  days: number[] | 'daily';
+  time: string;       // "HH:MM"
+  endTime?: string;   // "HH:MM"
+  audience?: StudyFrameworkAudience;
+  notes?: string;
+}
 
 /**
  * How the primary picture sits in its frame (see utils/moodCrop.ts): the point of
@@ -424,6 +447,8 @@ export interface Synagogue {
   scheduleExceptions?: ScheduleException[];
   specialEvents?: SpecialEvent[];
   shiurim?: Shiur[];
+  /** Kollelim and midrashiot — see StudyFramework. */
+  studyFrameworks?: StudyFramework[];
   notes?: string;
   imageUrl?: string;              // primary / mood image
   images?: string[];              // additional gallery images

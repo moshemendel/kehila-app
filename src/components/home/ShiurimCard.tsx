@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Text } from 'react-native';
+import { Text, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSynagoguesFeed } from '../../context/SynagoguesContext';
 import { useAuth } from '../../context/AuthContext';
@@ -8,7 +8,7 @@ import { useCityId } from '../../hooks/useCityId';
 import {
   parseTimeToMinutes, minutesToDisplay, nowInMinutes, todayDayNumber,
 } from '../../utils/prayerUtils';
-import { collectCityShiurim, audienceFits, defaultAudienceFor } from '../../utils/shiurim';
+import { collectCityShiurim, collectCityFrameworks, audienceFits, defaultAudienceFor } from '../../utils/shiurim';
 import { useCity } from '../../hooks/useCity';
 import { HOME_CARDS } from '../../utils/homeCards';
 import HomeCardShell, { HomeCardProps, HomeCardRow, homeCardText } from './HomeCardShell';
@@ -32,6 +32,11 @@ export default function ShiurimCard({ tick, onLongPress }: HomeCardProps & { tic
   const all = useMemo(
     () => collectCityShiurim(synagogues, parseTimeToMinutes, (syn) => zmanimFor(syn)),
     [synagogues, zmanimFor],
+  );
+
+  const frameworkCount = useMemo(
+    () => collectCityFrameworks(synagogues, parseTimeToMinutes).length,
+    [synagogues],
   );
 
   const upcoming = useMemo(() => {
@@ -71,6 +76,18 @@ export default function ShiurimCard({ tick, onLongPress }: HomeCardProps & { tic
             onLongPress={onLongPress}
           />
         ))
+      )}
+      {frameworkCount > 0 && (
+        <TouchableOpacity
+          onPress={() => navigation.navigate('Shiurim', { tab: 'frameworks' })}
+          onLongPress={onLongPress}
+          activeOpacity={0.7}
+          style={{ marginTop: 6 }}
+        >
+          <Text style={[homeCardText.detail, { color, fontWeight: '700' }]}>
+            {"כוללים ומדרשיות"} ({frameworkCount}) ›
+          </Text>
+        </TouchableOpacity>
       )}
     </HomeCardShell>
   );

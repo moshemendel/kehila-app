@@ -23,8 +23,8 @@ import Dropdown from '../../components/Dropdown';
 import AddressField from '../../components/AddressField';
 import { updateSynagogue, addSynagogue, deleteSynagogue } from '../../services/synagogues';
 import { submitPendingEvent } from '../../services/pendingEvents';
-import { Synagogue, PrayerTimeSlot, ZmanimAnchor, Shiur, ShiurAudience, EventCategory, SynagogueAnnouncement } from '../../types';
-import { SHIUR_TOPICS, AUDIENCE_LABEL, shiurRuleLabel } from '../../utils/shiurim';
+import { Synagogue, PrayerTimeSlot, ZmanimAnchor, Shiur, ShiurAudience, StudyFramework, StudyFrameworkKind, StudyFrameworkAudience, EventCategory, SynagogueAnnouncement } from '../../types';
+import { SHIUR_TOPICS, AUDIENCE_LABEL, shiurRuleLabel, FRAMEWORK_KIND_LABEL, FRAMEWORK_AUDIENCE_LABEL } from '../../utils/shiurim';
 import { gabbaimOf } from '../../utils/synagogueContacts';
 import LocationEditModal from '../../components/LocationEditModal';
 import AddItemModal from '../../components/AddItemModal';
@@ -554,6 +554,7 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
   const [title,       setTitle]       = useState('');
   const [rabbi,       setRabbi]       = useState('');
   const [time,        setTime]        = useState('');
+  const [endTime,     setEndTime]     = useState('');
   const [days,        setDays]        = useState<number[]>([1, 2, 3, 4, 5, 6]);
   const [daily,       setDaily]       = useState(false);
   const [description, setDescription] = useState('');
@@ -578,6 +579,7 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
     setTitle(shiur.title ?? '');
     setRabbi(shiur.rabbi ?? '');
     setTime(shiur.time ?? '');
+    setEndTime(shiur.endTime ?? '');
     const d = shiur.days;
     if (d === 'daily') { setDaily(true); setDays([1, 2, 3, 4, 5, 6, 7]); }
     else { setDaily(false); setDays(Array.isArray(d) ? d : [1, 2, 3, 4, 5, 6]); }
@@ -593,12 +595,15 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
     if (!rabbi.trim()) { Alert.alert('שגיאה', 'יש להזין שם מוסר השיעור'); return; }
     if (isRelative && !anchor) { Alert.alert('שגיאה', 'יש לבחור עוגן זמן'); return; }
     if (!isRelative && !isValidTime(time)) { Alert.alert('שגיאה', 'יש להזין שעה תקינה (לדוגמה: 20:00)'); return; }
+    if (!isRelative && endTime && !isValidTime(endTime)) { Alert.alert('שגיאה', 'שעת הסיום אינה תקינה'); return; }
     const [h, m] = isRelative ? ['', ''] : time.split(':');
+    const [eh, em] = endTime && !isRelative ? endTime.split(':') : ['', ''];
     onSave({
       id:          shiur.id ?? `sh_${Date.now()}`,
       title:       title.trim(),
       rabbi:       rabbi.trim(),
       time:        isRelative ? '' : `${h.padStart(2, '0')}:${m.padStart(2, '0')}`,
+      endTime:     eh ? `${eh.padStart(2, '0')}:${em.padStart(2, '0')}` : undefined,
       anchor:      isRelative ? anchor : undefined,
       offsetMin:   isRelative ? offset : undefined,
       proportional: isRelative && proportional ? true : undefined,
@@ -715,7 +720,11 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
               )}
             </>
           ) : (
-            <TimePicker value={time} onChange={setTime} />
+            <>
+              <TimePicker value={time} onChange={setTime} />
+              <Text style={sm.label}>שעת סיום (לא חובה)</Text>
+              <TimePicker value={endTime} onChange={setEndTime} />
+            </>
           )}
 
           {/* Days */}
@@ -802,6 +811,164 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
               <Text style={sm.saveTxt}>שמור</Text>
             </TouchableOpacity>
           </View>
+    </BottomSheetModal>
+  );
+}
+
+// ─── Kollel / midrashia edit modal ───────────────────────────────────────────
+function FrameworkEditModal({ visible, fw, isNew, onSave, onDelete, onClose }: {
+  visible: boolean;
+  fw: Partial<StudyFramework>;
+  isNew: boolean;
+  onSave: (f: StudyFramework) => void;
+  onDelete: () => void;
+  onClose: () => void;
+}) {
+  const [kind,     setKind]     = useState<StudyFrameworkKind>('kollel');
+  const [audience, setAudience] = useState<StudyFrameworkAudience>('baalei-batim');
+  const [title,    setTitle]    = useState('');
+  const [rabbi,    setRabbi]    = useState('');
+  const [time,     setTime]     = useState('');
+  const [endTime,  setEndTime]  = useState('');
+  const [days,     setDays]     = useState<number[]>([1, 2, 3, 4, 5]);
+  const [daily,    setDaily]    = useState(false);
+  const [notes,    setNotes]    = useState('');
+
+  useEffect(() => {
+    if (!visible) return;
+    setKind(fw.kind ?? 'kollel');
+    setAudience(fw.audience ?? 'baalei-batim');
+    setTitle(fw.title ?? '');
+    setRabbi(fw.rabbi ?? '');
+    setTime(fw.time ?? '');
+    setEndTime(fw.endTime ?? '');
+    setDaily(fw.days === 'daily');
+    setDays(Array.isArray(fw.days) ? fw.days : [1, 2, 3, 4, 5]);
+    setNotes(fw.notes ?? '');
+  }, [visible]);
+
+  const toggleDay = (n: number) =>
+    setDays((prev) => prev.includes(n) ? prev.filter((d) => d !== n) : [...prev, n].sort((a, b) => a - b));
+
+  function handleSave() {
+    if (!isValidTime(time)) { Alert.alert('שגיאה', 'יש להזין שעת התחלה תקינה (לדוגמה: 09:00)'); return; }
+    if (endTime && !isValidTime(endTime)) { Alert.alert('שגיאה', 'שעת הסיום אינה תקינה'); return; }
+    if (!daily && days.length === 0) { Alert.alert('שגיאה', 'יש לבחור לפחות יום אחד'); return; }
+    const pad = (v: string) => v.split(':').map((x) => x.padStart(2, '0')).join(':');
+    onSave({
+      id:       fw.id ?? `fw_${Date.now()}`,
+      kind,
+      audience,
+      title:    title.trim() || FRAMEWORK_KIND_LABEL[kind],
+      rabbi:    rabbi.trim() || undefined,
+      time:     pad(time),
+      endTime:  endTime ? pad(endTime) : undefined,
+      days:     daily ? 'daily' : days,
+      notes:    notes.trim() || undefined,
+    });
+    onClose();
+  }
+
+  function handleDelete() {
+    Alert.alert('מחיקה', `למחוק את "${title || FRAMEWORK_KIND_LABEL[kind]}"?`, [
+      { text: 'ביטול', style: 'cancel' },
+      { text: 'מחק', style: 'destructive', onPress: () => { onDelete(); onClose(); } },
+    ]);
+  }
+
+  const chip = (active: boolean) => [sm.typeChip, { paddingHorizontal: 16 },
+    active && { borderColor: Colors.primary, backgroundColor: Colors.primary + '18' }];
+  const chipTxt = (active: boolean) => [sm.typeChipTxt, active && { color: Colors.primary }];
+
+  return (
+    <BottomSheetModal
+      visible={visible}
+      onClose={onClose}
+      dimOpacity={0.45}
+      sheetStyle={sm.sheetPad}
+      avoidKeyboard
+      header={
+        <View style={sm.header}>
+          <Text style={sm.title}>{isNew ? 'הוסף כולל / מדרשיה' : 'עריכה'}</Text>
+          <TouchableOpacity onPress={onClose}><Ionicons name="close" size={22} color={Colors.textSecondary} /></TouchableOpacity>
+        </View>
+      }
+    >
+      <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <Text style={sm.label}>סוג</Text>
+        <View style={sm.daysRow}>
+          {(['kollel', 'midrashia'] as StudyFrameworkKind[]).map((k) => (
+            <TouchableOpacity key={k} style={chip(kind === k)} onPress={() => setKind(k)}>
+              <Text style={chipTxt(kind === k)}>{FRAMEWORK_KIND_LABEL[k]}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={sm.label}>מיועד ל</Text>
+        <View style={sm.daysRow}>
+          {(['baalei-batim', 'avrechim', 'all'] as StudyFrameworkAudience[]).map((a) => (
+            <TouchableOpacity key={a} style={chip(audience === a)} onPress={() => setAudience(a)}>
+              <Text style={chipTxt(audience === a)}>{FRAMEWORK_AUDIENCE_LABEL[a]}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={sm.label}>שם (לא חובה)</Text>
+        <TextInput scrollEnabled={false}
+          style={[sm.noteInput, { minHeight: undefined, paddingVertical: 10 }]}
+          value={title} onChangeText={setTitle}
+          placeholder="לדוגמה: כולל בוקר"
+          placeholderTextColor={Colors.textMuted} textAlign="right" />
+
+        <Text style={sm.label}>רב</Text>
+        <TextInput scrollEnabled={false}
+          style={[sm.noteInput, { minHeight: undefined, paddingVertical: 10 }]}
+          value={rabbi} onChangeText={setRabbi}
+          placeholder="שם הרב / ראש הכולל"
+          placeholderTextColor={Colors.textMuted} textAlign="right" />
+
+        <Text style={sm.label}>שעת התחלה *</Text>
+        <TimePicker value={time} onChange={setTime} />
+        <Text style={sm.label}>שעת סיום</Text>
+        <TimePicker value={endTime} onChange={setEndTime} />
+
+        <Text style={sm.label}>ימים</Text>
+        <TouchableOpacity style={[...chip(daily), { alignSelf: 'flex-start' }]} onPress={() => setDaily((v) => !v)}>
+          <Text style={chipTxt(daily)}>יומי (כל יום)</Text>
+        </TouchableOpacity>
+        {!daily && (
+          <View style={sm.daysRow}>
+            {DAYS_ALL.map(({ num, label }) => {
+              const active = days.includes(num);
+              return (
+                <TouchableOpacity key={num} style={[sm.dayChip, active && sm.dayChipOn]} onPress={() => toggleDay(num)}>
+                  <Text style={[sm.dayChipTxt, active && sm.dayChipTxtOn]}>{label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+
+        <Text style={sm.label}>הערות (אופציונלי)</Text>
+        <TextInput scrollEnabled={false}
+          style={sm.noteInput}
+          value={notes} onChangeText={setNotes}
+          placeholder="למשל: אברכים זמינים ללמוד בחברותא"
+          placeholderTextColor={Colors.textMuted} textAlign="right"
+          multiline numberOfLines={2} textAlignVertical="top" />
+      </ScrollView>
+
+      <View style={[sm.actions, { marginTop: 8 }]}>
+        {!isNew && (
+          <TouchableOpacity style={sm.deleteBtn} onPress={handleDelete}>
+            <Ionicons name="trash-outline" size={16} color={Colors.danger} />
+            <Text style={sm.deleteTxt}>מחק</Text>
+          </TouchableOpacity>
+        )}
+        <View style={{ flex: 1 }} />
+        <TouchableOpacity style={sm.cancelBtn} onPress={onClose}><Text style={sm.cancelTxt}>ביטול</Text></TouchableOpacity>
+        <TouchableOpacity style={sm.saveBtn} onPress={handleSave}><Text style={sm.saveTxt}>שמור</Text></TouchableOpacity>
+      </View>
     </BottomSheetModal>
   );
 }
@@ -1250,12 +1417,17 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
   const [addSlotOpen,   setAddSlotOpen]   = useState(false);
   const [addShabbatOpen,setAddShabbatOpen]= useState(false);
   const [addShiurOpen,   setAddShiurOpen]   = useState(false);
+  const [fwEditIdx,      setFwEditIdx]      = useState<number | null>(null);
+  const [addFwOpen,      setAddFwOpen]      = useState(false);
   const [shiurEditIdx,   setShiurEditIdx]   = useState<number | null>(null);
   const [submitEventOpen,setSubmitEventOpen]= useState(false);
   const [editingEvent,   setEditingEvent]   = useState<SynagogueAnnouncement | null>(null);
   // Event ids flagged for city-wide approval; submitted on save.
   const [approvalQueue,  setApprovalQueue]  = useState<string[]>([]);
 
+  function setFrameworks(studyFrameworks: StudyFramework[]) {
+    setForm((p) => ({ ...p, studyFrameworks }));
+  }
   function setShiurim(shiurim: Shiur[]) {
     setForm((p) => ({ ...p, shiurim }));
   }
@@ -1825,6 +1997,62 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
             onSave={(sh) => setShiurim([...(form.shiurim ?? []), sh])}
             onDelete={() => {}}
             onClose={() => setAddShiurOpen(false)}
+          />
+
+          {/* ── Kollelim and midrashiot ── */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>כוללים ומדרשיות</Text>
+            <Text style={s.sectionHint}>מסגרות לימוד קבועות שאינן שיעור — מוצגות בפרופיל בית הכנסת בנפרד</Text>
+            <View style={s.card}>
+              {(form.studyFrameworks ?? []).length === 0 ? (
+                <Text style={sm.emptySlots}>אין כוללים רשומים</Text>
+              ) : (
+                (form.studyFrameworks ?? []).map((fw, i) => (
+                  <TouchableOpacity
+                    key={fw.id ?? i}
+                    style={[sm.slotCard, { borderLeftColor: Colors.primary }]}
+                    onPress={() => setFwEditIdx(i)}
+                    activeOpacity={0.75}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={sm.slotCardTime}>{fw.title || FRAMEWORK_KIND_LABEL[fw.kind]}</Text>
+                      <Text style={sm.slotCardDays}>
+                        {[fw.rabbi, fw.endTime ? `${fw.time}–${fw.endTime}` : fw.time,
+                          fw.audience ? FRAMEWORK_AUDIENCE_LABEL[fw.audience] : ''].filter(Boolean).join(' · ')}
+                      </Text>
+                    </View>
+                    <Text style={{ fontSize: 11, color: Colors.textMuted, textAlign: 'center', marginHorizontal: 6 }}>
+                      {fw.days === 'daily' ? 'יומי' :
+                        (fw.days as number[]).map((d) => DAYS_ALL.find((da) => da.num === d)?.label ?? '').join(' ')}
+                    </Text>
+                    <Ionicons name="pencil-outline" size={16} color={Colors.textMuted} />
+                  </TouchableOpacity>
+                ))
+              )}
+              <TouchableOpacity style={s.addSlotBtn} onPress={() => setAddFwOpen(true)}>
+                <Ionicons name="add-circle-outline" size={18} color={Colors.primary} />
+                <Text style={[s.addSlotTxt, { color: Colors.primary }]}>הוסף כולל / מדרשיה</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {fwEditIdx !== null && (
+            <FrameworkEditModal
+              visible
+              fw={form.studyFrameworks?.[fwEditIdx] ?? {}}
+              isNew={false}
+              onSave={(updated) => setFrameworks((form.studyFrameworks ?? []).map((f, j) => (j === fwEditIdx ? updated : f)))}
+              onDelete={() => setFrameworks((form.studyFrameworks ?? []).filter((_, j) => j !== fwEditIdx))}
+              onClose={() => setFwEditIdx(null)}
+            />
+          )}
+          <FrameworkEditModal
+            visible={addFwOpen}
+            fw={{}}
+            isNew
+            onSave={(f) => setFrameworks([...(form.studyFrameworks ?? []), f])}
+            onDelete={() => {}}
+            onClose={() => setAddFwOpen(false)}
           />
         </View>
 

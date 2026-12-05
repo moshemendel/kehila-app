@@ -13,7 +13,7 @@ import { useAreas } from '../../hooks/useAreas';
 import ReportListingButton from '../../components/ReportListingButton';
 import EditListingButton from '../../components/EditListingButton';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
-import { CancelledMinyan, PrayerTimeSlot, Shiur, Synagogue, SynagogueAnnouncement } from '../../types';
+import { CancelledMinyan, PrayerTimeSlot, Shiur, StudyFramework, Synagogue, SynagogueAnnouncement } from '../../types';
 import { getSynagogue } from '../../services/synagogues';
 import { useCityId } from '../../hooks/useCityId';
 import { shouldShowSelichot, daysUntilSelichot } from '../../utils/selichot';
@@ -28,7 +28,7 @@ import FavoritePrayerModal, { ModalOptions } from '../../components/FavoritePray
 import EventReminderModal from '../../components/EventReminderModal';
 import { getSlotLabel, slotRuleLabel, slotRunsInSeason, SEASON_LABEL } from '../../utils/prayerUtils';
 import { collectShiurim } from '../../utils/prayerNotifications';
-import { resolveShiurTime, shiurRuleLabel } from '../../utils/shiurim';
+import { resolveShiurTime, shiurRuleLabel, FRAMEWORK_KIND_LABEL, FRAMEWORK_AUDIENCE_LABEL } from '../../utils/shiurim';
 import MoodImage from '../../components/MoodImage';
 import { gabbaimOf, contactPhoneOf } from '../../utils/synagogueContacts';
 import {
@@ -270,7 +270,9 @@ function ShiurRow({ sh, hideDay = false, zmanim }: { sh: Shiur; hideDay?: boolea
     ? ''
     : sh.days === 'daily' ? 'יומי' : formatDays(sh.days as number[]);
   // Anchored: the day's resolved time big, the rule beneath it.
-  const timeLabel = sh.anchor ? (resolveShiurTime(sh, zmanim) || shiurRuleLabel(sh)) : sh.time;
+  const timeLabel = sh.anchor
+    ? (resolveShiurTime(sh, zmanim) || shiurRuleLabel(sh))
+    : sh.endTime ? `${sh.time}–${sh.endTime}` : sh.time;
   const dayLabel = sh.anchor ? [baseDay, shiurRuleLabel(sh)].filter(Boolean).join(' · ') : baseDay;
   return (
     <View style={st.shiurRow}>
@@ -290,6 +292,25 @@ function ShiurRow({ sh, hideDay = false, zmanim }: { sh: Shiur; hideDay?: boolea
 // ─── Main screen ───────────────────────────────────────────────────────────────
 export default function SynagogueDetailScreen() {
   const route               = useRoute<any>();
+/** A kollel or midrashia: same row shape as a shiur, but the audience is the point. */
+function FrameworkRow({ fw }: { fw: StudyFramework }) {
+  const days = fw.days === 'daily' ? "יומי" : formatDays(fw.days as number[]);
+  const who = fw.audience ? (fw.audience === 'all' ? 'פתוח לכולם' : `ל${FRAMEWORK_AUDIENCE_LABEL[fw.audience]}`) : '';
+  return (
+    <View style={st.shiurRow}>
+      <View style={st.shiurLeft}>
+        <Text style={st.shiurTitle}>{fw.title || FRAMEWORK_KIND_LABEL[fw.kind]}</Text>
+        {!!fw.rabbi && <Text style={st.shiurRabbi}>{fw.rabbi}</Text>}
+        {!!fw.notes && <Text style={st.shiurDesc}>{fw.notes}</Text>}
+      </View>
+      <View style={st.shiurRight}>
+        <Text style={st.shiurTime}>{fw.endTime ? `${fw.time}–${fw.endTime}` : fw.time}</Text>
+        <Text style={st.shiurDay}>{[days, who].filter(Boolean).join(' · ')}</Text>
+      </View>
+    </View>
+  );
+}
+
   const navigation          = useNavigation<any>();
   const { top, bottom }     = useSafeAreaInsets();
 
@@ -830,6 +851,19 @@ export default function SynagogueDetailScreen() {
       </ScrollView>
 
       {/* Favourite prayer picker */}
+        {/* ── Kollelim and midrashiot — not shiurim, so a section of their own ── */}
+        {(syn.studyFrameworks ?? []).length > 0 && (
+          <View style={st.section}>
+            <View style={st.sectionHdr}>
+              <Ionicons name="school-outline" size={18} color={nusachColor} />
+              <Text style={st.sectionTitle}>{"כוללים ומדרשיות"}</Text>
+            </View>
+            <View style={st.sectionCard}>
+              {(syn.studyFrameworks ?? []).map((fw) => <FrameworkRow key={fw.id} fw={fw} />)}
+            </View>
+          </View>
+        )}
+
       <FavoritePrayerModal
         visible={modalVisible}
         synName={syn.name}

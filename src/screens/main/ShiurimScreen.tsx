@@ -3,7 +3,7 @@ import {
   View, Text, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAnalyticsTrack } from '../../services/analytics';
 import { useSynagoguesFeed } from '../../context/SynagoguesContext';
@@ -21,6 +21,7 @@ import {
 } from '../../utils/shiurim';
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader from '../../components/ScreenHeader';
+import FrameworksList from '../../components/FrameworksList';
 
 type View_ = 'today' | 'tomorrow' | 'week';
 
@@ -103,7 +104,11 @@ export default function ShiurimScreen() {
   const { synagogues, loading } = useSynagoguesFeed();
   const { appUser } = useAuth();
   const navigation = useNavigation<any>();
+  const route      = useRoute<any>();
   const cityId     = useCityId();
+  // 'frameworks' = the kollelim and midrashiot tab; the home card opens it directly.
+  const [tab, setTab] = useState<'shiurim' | 'frameworks'>(route.params?.tab === 'frameworks' ? 'frameworks' : 'shiurim');
+  useEffect(() => { if (route.params?.tab) setTab(route.params.tab === 'frameworks' ? 'frameworks' : 'shiurim'); }, [route.params?.tab]);
   const zmanimFor  = useSynagogueZmanim(cityId);
 
   const [view,    setView]    = useState<View_>('today');
@@ -195,10 +200,21 @@ export default function ShiurimScreen() {
     <View style={s.container}>
       <ScreenHeader
         color={Colors.events}
-        title="שיעורי תורה"
-        subtitle={subtitle}
+        title={"שיעורי תורה"}
+        subtitle={tab === 'frameworks' ? "כוללים ומדרשיות" : subtitle}
       />
 
+      <View style={s.tabs}>
+        {([['shiurim', "שיעורים"], ['frameworks', "כוללים ומדרשיות"]] as const).map(([k, label]) => (
+          <TouchableOpacity key={k} style={[s.tabBtn, tab === k && s.tabBtnOn]} onPress={() => setTab(k)}>
+            <Text style={[s.tabTxt, tab === k && s.tabTxtOn]}>{label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {tab === 'frameworks' ? (
+        <FrameworksList synagogues={synagogues} loading={loading} onOpen={openSyn} />
+      ) : (<>
       <FilterBar
         toggleSlot={
           <View style={s.viewToggle}>
@@ -283,12 +299,19 @@ export default function ShiurimScreen() {
           windowSize={7}
         />
       )}
+      </>)}
     </View>
   );
 }
 
 const s = StyleSheet.create({
   container:   { flex: 1, backgroundColor: Colors.background },
+
+  tabs:      { flexDirection: 'row', gap: 8, paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
+  tabBtn:    { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: Radius.full, borderWidth: 1.5, borderColor: Colors.events + '55' },
+  tabBtnOn:  { backgroundColor: Colors.events, borderColor: Colors.events },
+  tabTxt:    { fontSize: 13, fontWeight: '700', color: Colors.events },
+  tabTxtOn:  { color: Colors.white },
 
   viewToggle:   { flexDirection: 'row', borderRadius: Radius.full, borderWidth: 1.5, borderColor: Colors.events, overflow: 'hidden' },
   viewBtn:      { paddingHorizontal: 12, paddingVertical: 5 },

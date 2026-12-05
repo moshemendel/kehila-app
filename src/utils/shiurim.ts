@@ -1,4 +1,4 @@
-import type { Shiur, ShiurAudience, Synagogue, Gender } from '../types';
+import type { Shiur, ShiurAudience, Synagogue, Gender, StudyFramework, StudyFrameworkKind, StudyFrameworkAudience } from '../types';
 import type { ZmanimResult } from './zmanim';
 import { describeAnchor, resolveSlotTime } from './prayerUtils';
 
@@ -124,4 +124,41 @@ export function collectCityShiurim(
     }
   }
   return out;
+}
+
+export const FRAMEWORK_KIND_LABEL: Record<StudyFrameworkKind, string> = {
+  get kollel() { return 'כולל'; }, get midrashia() { return 'מדרשיה'; },
+};
+export const FRAMEWORK_AUDIENCE_LABEL: Record<StudyFrameworkAudience, string> = {
+  get 'baalei-batim'() { return 'בעלי בתים'; }, get avrechim() { return 'אברכים'; }, get all() { return 'כולם'; },
+};
+
+export interface FrameworkItem {
+  key: string;
+  synagogue: Synagogue;
+  fw: StudyFramework;
+  days: number[];
+  timeMinutes: number;
+}
+
+/** Every kollel and midrashia in the city as one flat list: baalei batim first
+ *  (the audience the category exists for), then by start time. */
+export function collectCityFrameworks(
+  synagogues: Synagogue[],
+  parseTime: (t: string) => number,
+): FrameworkItem[] {
+  const out: FrameworkItem[] = [];
+  for (const synagogue of synagogues) {
+    for (const fw of synagogue.studyFrameworks ?? []) {
+      if (!fw) continue;
+      const timeMinutes = parseTime(fw.time ?? '');
+      if (timeMinutes < 0) continue;
+      out.push({
+        key: `${synagogue.id}-${fw.id}`, synagogue, fw, timeMinutes,
+        days: fw.days === 'daily' ? [1, 2, 3, 4, 5, 6, 7] : Array.isArray(fw.days) ? fw.days : [],
+      });
+    }
+  }
+  const rank = (i: FrameworkItem) => (i.fw.audience === 'baalei-batim' ? 0 : 1);
+  return out.sort((a, b) => rank(a) - rank(b) || a.timeMinutes - b.timeMinutes);
 }
