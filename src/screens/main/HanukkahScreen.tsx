@@ -8,6 +8,7 @@ import ReadingModal from '../../components/ReadingModal';
 import RepeatedReading from '../../components/RepeatedReading';
 import MenorahPsalm from '../../components/MenorahPsalm';
 import { useReadingScale } from '../../components/ReadingView';
+import { useKeepScreenOn } from '../../hooks/useKeepScreenOn';
 import { useStoredState } from '../../hooks/useStoredState';
 import { useAnalyticsTrack } from '../../services/analytics';
 import { usePrayerFont } from '../../utils/prayerFont';
@@ -246,6 +247,7 @@ function partsFor(
 
 export default function HanukkahScreen() {
   useAnalyticsTrack('hanukkah');
+  useKeepScreenOn('hanukkah');
   const navigation = useNavigation();
   const { bottom } = useSafeAreaInsets();
   const [nusach, setNusach] = useStoredState<HanukkahNusach>('hanukkah.nusach', 'ashkenaz');

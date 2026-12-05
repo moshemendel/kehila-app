@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from '../../components/ScreenHeader';
 import { useReadingScale } from '../../components/ReadingView';
 import ReadingModal from '../../components/ReadingModal';
+import { useKeepScreenOn } from '../../hooks/useKeepScreenOn';
 import { useStoredState } from '../../hooks/useStoredState';
 import { useAnalyticsTrack } from '../../services/analytics';
 import { useCityId } from '../../hooks/useCityId';
@@ -214,6 +215,7 @@ interface PartDef {
 
 export default function MourningStudyScreen() {
   useAnalyticsTrack('mourning_study');
+  useKeepScreenOn('mourning_study');
   const navigation = useNavigation();
   const { bottom } = useSafeAreaInsets();
   const cityId = useCityId();
