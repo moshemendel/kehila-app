@@ -23,6 +23,8 @@ export const CATEGORY_META: { key: string; label: string; icon: string }[] = [
   { key: 'fish',     label: 'דגים',          icon: '🐟' },
   { key: 'produce',  label: 'פירות וירקות',  icon: '🥬' },
   { key: 'deli',     label: 'מעדנייה',       icon: '🧈' },
+  { key: 'butcher',  label: 'אטליז',          icon: '🍖' },
+  { key: 'prepared', label: 'אוכל מוכן',     icon: '🍱' },
   { key: 'grocery',  label: 'סופר ומכולת',   icon: '🛒' },
   { key: 'nuts',     label: 'פיצוחים',       icon: '🥜' },
   { key: 'cafe',     label: 'קפה',           icon: '☕' },

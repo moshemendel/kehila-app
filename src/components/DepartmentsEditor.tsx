@@ -16,10 +16,10 @@ const LEVELS: { key: KosherLevel; label: string }[] = [
 // One tap adds a department with a sensible category already chosen.
 const QUICK: { name: string; cat: string }[] = [
   { name: 'פירות וירקות', cat: 'produce' },
-  { name: 'בשר ועוף',     cat: 'meat' },
-  { name: 'דגים',         cat: 'fish' },
   { name: 'מעדנייה',      cat: 'deli' },
-  { name: 'גבינות',       cat: 'dairy' },
+  { name: 'בשר ועופות',   cat: 'butcher' },
+  { name: 'דגים',         cat: 'fish' },
+  { name: 'אוכל מוכן',    cat: 'prepared' },
   { name: 'מאפייה',       cat: 'bakery' },
   { name: 'פיצוחים',      cat: 'nuts' },
 ];

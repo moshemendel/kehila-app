@@ -1,0 +1,660 @@
+[
+  {
+    "id": "ma-014",
+    "categories": [
+      "grocery",
+      "produce",
+      "deli",
+      "meat",
+      "fish"
+    ],
+    "category": "grocery",
+    "departments": [
+      {
+        "id": "dept-1",
+        "name": "פרי וירק",
+        "categories": [
+          "produce"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "יוסי אבא שאול",
+        "mashgiachPhone": "054-5558400"
+      },
+      {
+        "id": "dept-2",
+        "name": "מעדניה",
+        "categories": [
+          "deli"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "יוסי אבא שאול",
+        "mashgiachPhone": "054-5558400"
+      },
+      {
+        "id": "dept-3",
+        "name": "אוכל מוכן",
+        "categories": [
+          "deli"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "יוסי אבא שאול",
+        "mashgiachPhone": "054-5558400"
+      },
+      {
+        "id": "dept-4",
+        "name": "בשר",
+        "categories": [
+          "meat"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "יוסי אבא שאול",
+        "mashgiachPhone": "054-5558400"
+      },
+      {
+        "id": "dept-5",
+        "name": "עוף",
+        "categories": [
+          "meat"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "יוסי אבא שאול",
+        "mashgiachPhone": "054-5558400"
+      },
+      {
+        "id": "dept-6",
+        "name": "דגים",
+        "categories": [
+          "fish"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "יוסי אבא שאול",
+        "mashgiachPhone": "054-5558400"
+      }
+    ]
+  },
+  {
+    "id": "ma-041",
+    "categories": [
+      "grocery",
+      "produce",
+      "meat",
+      "fish",
+      "bakery",
+      "deli",
+      "dairy"
+    ],
+    "category": "grocery",
+    "departments": [
+      {
+        "id": "dept-1",
+        "name": "פרי וירק",
+        "categories": [
+          "produce"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "שמואל לנגמן",
+        "mashgiachPhone": "050-8296223"
+      },
+      {
+        "id": "dept-2",
+        "name": "בשר ועוף",
+        "categories": [
+          "meat"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "שמואל לנגמן",
+        "mashgiachPhone": "050-8296223"
+      },
+      {
+        "id": "dept-3",
+        "name": "דגים",
+        "categories": [
+          "fish"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "שמואל לנגמן",
+        "mashgiachPhone": "050-8296223"
+      },
+      {
+        "id": "dept-4",
+        "name": "אפייה",
+        "categories": [
+          "bakery"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "שמואל לנגמן",
+        "mashgiachPhone": "050-8296223"
+      },
+      {
+        "id": "dept-5",
+        "name": "מעדנייה וגבינות",
+        "categories": [
+          "deli",
+          "dairy"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "שמואל לנגמן",
+        "mashgiachPhone": "050-8296223"
+      }
+    ]
+  },
+  {
+    "id": "ma-068",
+    "categories": [
+      "grocery",
+      "produce",
+      "deli",
+      "dairy",
+      "fish",
+      "meat"
+    ],
+    "category": "grocery",
+    "departments": [
+      {
+        "id": "dept-1",
+        "name": "פרי וירק",
+        "categories": [
+          "produce"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "אייל הררי",
+        "mashgiachPhone": "052-6504880"
+      },
+      {
+        "id": "dept-2",
+        "name": "גבינות",
+        "categories": [
+          "deli",
+          "dairy"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "אייל הררי",
+        "mashgiachPhone": "052-6504880"
+      },
+      {
+        "id": "dept-3",
+        "name": "דגים",
+        "categories": [
+          "fish"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "אייל הררי",
+        "mashgiachPhone": "052-6504880"
+      },
+      {
+        "id": "dept-4",
+        "name": "בשר ועוף",
+        "categories": [
+          "meat"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "אייל הררי",
+        "mashgiachPhone": "052-6504880"
+      }
+    ]
+  },
+  {
+    "id": "ma-078",
+    "categories": [
+      "meat"
+    ],
+    "category": "meat"
+  },
+  {
+    "id": "ma-082",
+    "categories": [
+      "grocery",
+      "meat",
+      "bakery",
+      "produce"
+    ],
+    "category": "grocery",
+    "departments": [
+      {
+        "id": "dept-1",
+        "name": "בשר ועוף",
+        "categories": [
+          "meat"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "שמואל וויס",
+        "mashgiachPhone": "050-3201858"
+      },
+      {
+        "id": "dept-2",
+        "name": "מאפה",
+        "categories": [
+          "bakery"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "שמואל וויס",
+        "mashgiachPhone": "050-3201858"
+      },
+      {
+        "id": "dept-3",
+        "name": "פרי וירק",
+        "categories": [
+          "produce"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "שמואל וויס",
+        "mashgiachPhone": "050-3201858"
+      }
+    ]
+  },
+  {
+    "id": "ma-088",
+    "categories": [
+      "grocery",
+      "meat",
+      "bakery",
+      "produce"
+    ],
+    "category": "grocery",
+    "departments": [
+      {
+        "id": "dept-1",
+        "name": "בשר ועוף",
+        "categories": [
+          "meat"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "אייל הררי",
+        "mashgiachPhone": "052-6504880"
+      },
+      {
+        "id": "dept-2",
+        "name": "אפייה",
+        "categories": [
+          "bakery"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "אייל הררי",
+        "mashgiachPhone": "052-6504880"
+      },
+      {
+        "id": "dept-3",
+        "name": "פרי וירק",
+        "categories": [
+          "produce"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "אייל הררי",
+        "mashgiachPhone": "052-6504880"
+      }
+    ]
+  },
+  {
+    "id": "ma-092",
+    "categories": [
+      "meat"
+    ],
+    "category": "meat"
+  },
+  {
+    "id": "ma-096",
+    "categories": [
+      "grocery",
+      "meat",
+      "produce"
+    ],
+    "category": "grocery",
+    "departments": [
+      {
+        "id": "dept-1",
+        "name": "בשר ועוף",
+        "categories": [
+          "meat"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "מרדכי כהן",
+        "mashgiachPhone": "052-7772170"
+      },
+      {
+        "id": "dept-2",
+        "name": "פרי וירק",
+        "categories": [
+          "produce"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "מרדכי כהן",
+        "mashgiachPhone": "052-7772170"
+      }
+    ]
+  },
+  {
+    "id": "ma-104",
+    "categories": [
+      "grocery",
+      "deli",
+      "dairy",
+      "bakery",
+      "meat",
+      "produce"
+    ],
+    "category": "grocery",
+    "departments": [
+      {
+        "id": "dept-1",
+        "name": "גבינות",
+        "categories": [
+          "deli",
+          "dairy"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "אייל הררי",
+        "mashgiachPhone": "052-6504880"
+      },
+      {
+        "id": "dept-2",
+        "name": "אפייה",
+        "categories": [
+          "bakery"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "אייל הררי",
+        "mashgiachPhone": "052-6504880"
+      },
+      {
+        "id": "dept-3",
+        "name": "בשר ועוף",
+        "categories": [
+          "meat"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "אייל הררי",
+        "mashgiachPhone": "052-6504880"
+      },
+      {
+        "id": "dept-4",
+        "name": "פרי וירק",
+        "categories": [
+          "produce"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "אייל הררי",
+        "mashgiachPhone": "052-6504880"
+      }
+    ]
+  },
+  {
+    "id": "ma-112",
+    "categories": [
+      "grocery",
+      "produce",
+      "meat"
+    ],
+    "category": "grocery",
+    "departments": [
+      {
+        "id": "dept-1",
+        "name": "פרי וירק",
+        "categories": [
+          "produce"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "אייל הררי",
+        "mashgiachPhone": "052-6504880"
+      },
+      {
+        "id": "dept-2",
+        "name": "בשר ועוף",
+        "categories": [
+          "meat"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "אייל הררי",
+        "mashgiachPhone": "052-6504880"
+      }
+    ]
+  },
+  {
+    "id": "ma-114",
+    "categories": [
+      "grocery",
+      "fish",
+      "produce",
+      "meat"
+    ],
+    "category": "grocery",
+    "departments": [
+      {
+        "id": "dept-1",
+        "name": "דגים",
+        "categories": [
+          "fish"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "מרדכי כהן",
+        "mashgiachPhone": "052-7772170"
+      },
+      {
+        "id": "dept-2",
+        "name": "פירות וירקות",
+        "categories": [
+          "produce"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "מרדכי כהן",
+        "mashgiachPhone": "052-7772170"
+      },
+      {
+        "id": "dept-3",
+        "name": "בשר",
+        "categories": [
+          "meat"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "מרדכי כהן",
+        "mashgiachPhone": "052-7772170"
+      },
+      {
+        "id": "dept-4",
+        "name": "עופות",
+        "categories": [
+          "meat"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "מרדכי כהן",
+        "mashgiachPhone": "052-7772170"
+      }
+    ]
+  },
+  {
+    "id": "ma-119",
+    "categories": [
+      "meat"
+    ],
+    "category": "meat"
+  },
+  {
+    "id": "ma-125",
+    "categories": [
+      "meat"
+    ],
+    "category": "meat"
+  },
+  {
+    "id": "ma-126",
+    "categories": [
+      "grocery",
+      "produce",
+      "meat"
+    ],
+    "category": "grocery",
+    "departments": [
+      {
+        "id": "dept-1",
+        "name": "פרי וירק",
+        "categories": [
+          "produce"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "מרדכי כהן",
+        "mashgiachPhone": "052-7772170"
+      },
+      {
+        "id": "dept-2",
+        "name": "בשר ועוף",
+        "categories": [
+          "meat"
+        ],
+        "kosherLevel": [
+          "regular"
+        ],
+        "mashgiachName": "מרדכי כהן",
+        "mashgiachPhone": "052-7772170"
+      }
+    ]
+  },
+  {
+    "id": "ma-133",
+    "categories": [
+      "grocery",
+      "produce",
+      "bakery",
+      "fish",
+      "meat",
+      "deli",
+      "nuts"
+    ],
+    "category": "grocery",
+    "departments": [
+      {
+        "id": "dept-1",
+        "name": "פרי וירק",
+        "categories": [
+          "produce"
+        ],
+        "kosherLevel": [
+          "regular"
+        ]
+      },
+      {
+        "id": "dept-2",
+        "name": "אפייה",
+        "categories": [
+          "bakery"
+        ],
+        "kosherLevel": [
+          "regular"
+        ]
+      },
+      {
+        "id": "dept-3",
+        "name": "דגים",
+        "categories": [
+          "fish"
+        ],
+        "kosherLevel": [
+          "regular"
+        ]
+      },
+      {
+        "id": "dept-4",
+        "name": "בשר ועוף",
+        "categories": [
+          "meat"
+        ],
+        "kosherLevel": [
+          "regular"
+        ]
+      },
+      {
+        "id": "dept-5",
+        "name": "מעדנייה",
+        "categories": [
+          "deli"
+        ],
+        "kosherLevel": [
+          "regular"
+        ]
+      },
+      {
+        "id": "dept-6",
+        "name": "פיצוחים",
+        "categories": [
+          "nuts"
+        ],
+        "kosherLevel": [
+          "regular"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ma-155",
+    "categories": [
+      "meat"
+    ],
+    "category": "meat"
+  }
+]
