@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, StyleProp, TextSty
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Radius } from '../utils/theme';
 import { useAreas } from '../hooks/useAreas';
-import { fetchOfficialStreets } from '../services/officialStreets';
+import { fetchOfficialStreets, resolveCbsCode } from '../services/officialStreets';
 
 /**
  * Address as street + house number. The street completes from the locality's
@@ -22,8 +22,11 @@ function splitAddress(v: string): [string, string] {
 }
 const joinAddress = (street: string, num: string) => [street.trim(), num.trim()].filter(Boolean).join(' ');
 
-/** Quotes, hyphens and dots ignored, final letters folded. */
+/** Quotes, hyphens and dots ignored, final letters folded, and the definite
+ *  article dropped from each word — the registry says "בעלי מלאכה" where Google
+ *  and people say "בעלי המלאכה". */
 const loose = (s: string) => s.replace(/["'`׳״\-–.,()]/g, ' ').replace(/\s+/g, ' ')
+  .split(' ').map((w) => (w.length > 3 && w.startsWith('ה') ? w.slice(1) : w)).join(' ')
   .replace(/ם/g, 'מ').replace(/ן/g, 'נ').replace(/ך/g, 'כ').replace(/ף/g, 'פ').replace(/ץ/g, 'צ').trim();
 
 const MAX_SUGGESTIONS = 6;
@@ -40,7 +43,17 @@ interface Props {
 
 export default function AddressField({ value, onChange, cityId, areaId, inputStyle, editable = true }: Props) {
   const { areas } = useAreas(cityId ?? '');
-  const cbsCode = (areas.find((a) => a.id === areaId) ?? areas.find((a) => a.isDefault))?.cbsCode;
+  const area = areas.find((a) => a.id === areaId) ?? areas.find((a) => a.isDefault);
+  const [looked, setLooked] = useState<string | null>(null);
+  // A plain city's default area carries no cbsCode — find it by the area's name.
+  useEffect(() => {
+    setLooked(null);
+    if (!area || area.cbsCode) return;
+    let live = true;
+    resolveCbsCode(area.name).then((c) => { if (live) setLooked(c); });
+    return () => { live = false; };
+  }, [area?.id, area?.cbsCode, area?.name]);
+  const cbsCode = area?.cbsCode ?? looked ?? undefined;
 
   const [official, setOfficial] = useState<string[] | null>(null);
   useEffect(() => {
