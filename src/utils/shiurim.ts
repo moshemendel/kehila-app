@@ -1,16 +1,37 @@
-import type { Shiur, ShiurAudience, Synagogue, Gender, StudyFramework, StudyFrameworkKind, StudyFrameworkAudience } from '../types';
+import type { Shiur, ShiurAudience, Synagogue, Gender, StudyFramework, StudyFrameworkKind, StudyFrameworkAudience, PrayerTimeSlot, ShiurPrayerRef } from '../types';
 import type { ZmanimResult } from './zmanim';
-import { describeAnchor, resolveSlotTime, slotRunsInSeason, fridayMinchaSlots, parseTimeToMinutes, minutesToDisplay } from './prayerUtils';
+import { describeAnchor, resolveSlotTime, slotRunsInSeason, slotKeyOf, fridayMinchaSlots, parseTimeToMinutes, minutesToDisplay } from './prayerUtils';
 
 /** Where a shiur tied to one of the shul's own minyanim finds that minyan. */
 export interface ShiurTimeCtx { synagogue: Synagogue; date: Date }
 
 const PRAYER_NAME = { shacharit: 'שחרית', mincha: 'מנחה', maariv: 'ערבית' };
 
+type Prayer = 'shacharit' | 'mincha' | 'maariv';
+
+export interface Minyan { prayer: Prayer; scope: 'weekday' | 'shabbat'; index: number; slot: PrayerTimeSlot }
+
+/** What a shiur's `slotId` is matched against: the slot's own id, or — for a slot
+ *  that never got one — an id derived from its rule and days (the console uses
+ *  this; it breaks if that slot's time is edited). */
+export function minyanId(m: Minyan): string {
+  return m.slot.id ?? `legacy:${m.scope}:${m.prayer}:${slotKeyOf(m.slot)}:${(m.slot.days ?? []).join(',')}`;
+}
+
+/** Every shacharit / mincha / maariv slot a synagogue has, weekday and Shabbat. */
+export function listMinyanim(syn: Pick<Synagogue, 'weeklySchedule' | 'shabbatSchedule'>): Minyan[] {
+  const out: Minyan[] = [];
+  for (const prayer of ['shacharit', 'mincha', 'maariv'] as const) {
+    (syn.weeklySchedule?.[prayer] ?? []).forEach((slot, index) => out.push({ prayer, scope: 'weekday', index, slot }));
+    (syn.shabbatSchedule?.[prayer] ?? []).forEach((slot, index) => out.push({ prayer, scope: 'shabbat', index, slot }));
+  }
+  return out;
+}
+
 /** Start of the shul's earliest `prayer` minyan on a day, in minutes; -1 if none runs.
- *  Shabbat reads the Shabbat board, Friday mincha also the erev-Shabbat one. */
+ *  Only used by a ref that names a prayer without a specific minyan. */
 function prayerStartMinutes(
-  syn: Synagogue, prayer: 'shacharit' | 'mincha' | 'maariv', dayNum: number, date: Date, zmanim?: ZmanimResult | null,
+  syn: Synagogue, prayer: Prayer, dayNum: number, date: Date, zmanim?: ZmanimResult | null,
 ): number {
   const slots = dayNum === 7
     ? (syn.shabbatSchedule?.[prayer] ?? [])
@@ -26,29 +47,43 @@ function prayerStartMinutes(
 }
 
 /** A shiur's start as "HH:MM" — computed from zmanim when anchored, or from the
- *  shul's own minyan when `relativeTo` is set (needs `ctx`). '' if unresolvable.
- *  The day used for a minyan is the one on screen when the shiur runs on it,
- *  otherwise the shiur's first day. */
+ *  shul's own minyan when `relativeTo` is set (needs `ctx`). '' if unresolvable:
+ *  the minyan is gone or out of season, or the shiur counts from the prayer's end
+ *  and the minyan has no durationMin. */
 export function resolveShiurTime(sh: Shiur, zmanim?: ZmanimResult | null, ctx?: ShiurTimeCtx): string {
   if (sh.relativeTo) {
     if (!ctx) return '';
-    const shown = ctx.date.getDay() === 6 ? 7 : ctx.date.getDay() + 1;
-    const days = shiurDays(sh);
-    const dayNum = days.includes(shown) ? shown : days[0];
-    if (!dayNum) return '';
-    const base = prayerStartMinutes(ctx.synagogue, sh.relativeTo.prayer, dayNum, ctx.date, zmanim);
-    if (base < 0) return '';
-    return minutesToDisplay(Math.max(0, base + sh.relativeTo.offsetMin));
+    const ref = sh.relativeTo;
+    let start: number;
+    let slot: PrayerTimeSlot | undefined;
+    if (ref.slotId) {
+      slot = listMinyanim(ctx.synagogue).find((m) => minyanId(m) === ref.slotId)?.slot;
+      if (!slot || !slotRunsInSeason(slot, ctx.date)) return '';
+      start = parseTimeToMinutes(resolveSlotTime(slot, zmanim));
+    } else {
+      const shown = ctx.date.getDay() === 6 ? 7 : ctx.date.getDay() + 1;
+      const days = shiurDays(sh);
+      const dayNum = days.includes(shown) ? shown : days[0];
+      if (!dayNum) return '';
+      start = prayerStartMinutes(ctx.synagogue, ref.prayer, dayNum, ctx.date, zmanim);
+    }
+    if (start < 0) return '';
+    if (ref.edge === 'end') {
+      if (!slot?.durationMin) return '';
+      start += slot.durationMin;
+    }
+    return minutesToDisplay(Math.max(0, start + ref.offsetMin));
   }
   return resolveSlotTime(sh, zmanim);
 }
 
-/** "30 דקות אחרי ערבית" / "שעה לפני מנחה" */
-export function describePrayerRef(ref: { prayer: 'shacharit' | 'mincha' | 'maariv'; offsetMin: number }): string {
+/** "30 דקות אחרי ערבית" / "שעה לפני מנחה" / "10 דקות אחרי סיום שחרית" */
+export function describePrayerRef(ref: ShiurPrayerRef): string {
   const name = PRAYER_NAME[ref.prayer];
+  const target = ref.edge === 'end' ? `סיום ${name}` : name;
   const n = Math.abs(ref.offsetMin);
-  if (n === 0) return `עם ${name}`;
-  return `${n} דקות ${ref.offsetMin > 0 ? 'אחרי' : 'לפני'} ${name}`;
+  if (n === 0) return ref.edge === 'end' ? `מיד אחרי ${target}` : `עם ${name}`;
+  return `${n} דקות ${ref.offsetMin > 0 ? 'אחרי' : 'לפני'} ${target}`;
 }
 
 /** Whether a shiur has any time rule at all — a fixed time, a zman, or a minyan.

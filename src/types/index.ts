@@ -229,6 +229,12 @@ export interface PrayerTimeSlot {
   anchor?: ZmanimAnchor; // if set, derive time from today's zmanim
   offsetMin?: number;    // minutes offset from anchor (positive=after, negative=before), default 0
   proportional?: boolean; // if true, offsetMin is in sha'ot zmaniyot / 60 (halachic minutes)
+  /** Stable identity, so a shiur can say "after THIS minyan". Assigned the first
+   *  time a shiur is tied to the slot; slots written before that have none. */
+  id?: string;
+  /** How long the prayer runs, in minutes — set by the gabbai, since it differs
+   *  by minyan and day. Lets a shiur start "after the prayer ends". */
+  durationMin?: number;
   days?: number[];
   /**
    * Specific dates, each "YYYY-MM-DD". When non-empty this slot happens ONLY on
@@ -368,7 +374,13 @@ export type ShiurAudience = 'men' | 'women' | 'all';
 
 export interface ShiurPrayerRef {
   prayer: 'shacharit' | 'mincha' | 'maariv';
-  /** Minutes after the prayer's start; negative = before. */
+  /** The specific minyan (PrayerTimeSlot.id) — a shul can have several of the
+   *  same prayer. Absent on refs that only name the prayer: the earliest one is used. */
+  slotId?: string;
+  /** Measure from the prayer's start (default) or from its end (needs the
+   *  slot's durationMin). */
+  edge?: 'start' | 'end';
+  /** Minutes after the chosen edge; negative = before. */
   offsetMin: number;
 }
 

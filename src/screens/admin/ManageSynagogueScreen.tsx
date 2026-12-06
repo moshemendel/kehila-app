@@ -24,7 +24,7 @@ import AddressField from '../../components/AddressField';
 import { updateSynagogue, addSynagogue, deleteSynagogue } from '../../services/synagogues';
 import { submitPendingEvent } from '../../services/pendingEvents';
 import { Synagogue, PrayerTimeSlot, ZmanimAnchor, Shiur, ShiurPrayerRef, ShiurAudience, StudyFramework, StudyFrameworkKind, StudyFrameworkAudience, EventCategory, SynagogueAnnouncement } from '../../types';
-import { SHIUR_TOPICS, AUDIENCE_LABEL, shiurRuleLabel, shiurHasTime, describePrayerRef, FRAMEWORK_KIND_LABEL, FRAMEWORK_AUDIENCE_LABEL } from '../../utils/shiurim';
+import { SHIUR_TOPICS, AUDIENCE_LABEL, shiurRuleLabel, shiurHasTime, describePrayerRef, listMinyanim, minyanId, type Minyan, FRAMEWORK_KIND_LABEL, FRAMEWORK_AUDIENCE_LABEL } from '../../utils/shiurim';
 import { gabbaimOf } from '../../utils/synagogueContacts';
 import LocationEditModal from '../../components/LocationEditModal';
 import AddItemModal from '../../components/AddItemModal';
@@ -454,6 +454,24 @@ function SlotEditModal({ visible, slot, prayerType: initialType, showTypeSelecto
             })}
           </View>
 
+          {['shacharit', 'mincha', 'maariv'].includes(draftType) && (
+            <>
+              <Text style={sm.label}>משך התפילה בדקות (אופציונלי)</Text>
+              <TextInput scrollEnabled={false}
+                style={[sm.noteInput, { minHeight: undefined, paddingVertical: 10 }]}
+                value={draft.durationMin ? String(draft.durationMin) : ''}
+                onChangeText={(v) => {
+                  const n = parseInt(v.replace(/\D/g, ''), 10);
+                  setDraft({ ...draft, durationMin: n > 0 ? n : undefined });
+                }}
+                keyboardType="number-pad"
+                placeholder="לדוגמה: 45 — מאפשר שיעור שמתחיל אחרי סיום התפילה"
+                placeholderTextColor={Colors.textMuted}
+                textAlign="right"
+              />
+            </>
+          )}
+
           {/* Note */}
           <Text style={sm.label}>הערה (אופציונלי)</Text>
           <TextInput scrollEnabled={false}
@@ -551,11 +569,14 @@ function shiurMissing(sh: Shiur): string[] {
   return out;
 }
 
-function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
+function ShiurEditModal({ visible, shiur, isNew, minyanim, onSave, onDelete, onClose }: {
   visible: boolean;
   shiur: Partial<Shiur>;
   isNew: boolean;
-  onSave: (s: Shiur) => void;
+  /** The shul's own minyanim — a shiur can be tied to one of them. */
+  minyanim: Minyan[];
+  /** `assign` is set when the chosen minyan had no id yet: the caller writes it into that slot. */
+  onSave: (s: Shiur, assign?: { prayer: Minyan['prayer']; scope: Minyan['scope']; index: number; id: string }) => void;
   onDelete: () => void;
   onClose: () => void;
 }) {
@@ -579,9 +600,27 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
   const [relPrayer,   setRelPrayer]   = useState<ShiurPrayerRef['prayer']>('maariv');
   const [relMin,      setRelMin]      = useState(0);
   const [relBefore,   setRelBefore]   = useState(false);
+  const [relEdge,     setRelEdge]     = useState<'start' | 'end'>('start');
+  // Which minyan: `${scope}:${prayer}:${index}` — the slot has no id until a shiur is tied to it.
+  const [relPick,     setRelPick]     = useState<string | null>(null);
+  const minyanKey = (m: Minyan) => `${m.scope}:${m.prayer}:${m.index}`;
+  const prayerMinyanim = minyanim.filter((m) => m.prayer === relPrayer);
+  const pickedMinyan = minyanim.find((m) => minyanKey(m) === relPick);
+  function pickPrayer(k: ShiurPrayerRef['prayer']) {
+    setRelPrayer(k);
+    const ms = minyanim.filter((m) => m.prayer === k);
+    setRelPick(ms.length === 1 ? minyanKey(ms[0]) : null);
+  }
 
   useEffect(() => {
     if (!visible) return;
+    setRelEdge(shiur.relativeTo?.edge ?? 'start');
+    {
+      const ref = shiur.relativeTo;
+      const hit = ref?.slotId ? minyanim.find((m) => minyanId(m) === ref.slotId) : undefined;
+      const ms = minyanim.filter((m) => m.prayer === (ref?.prayer ?? 'maariv'));
+      setRelPick(hit ? minyanKey(hit) : ms.length === 1 ? minyanKey(ms[0]) : null);
+    }
     setIsPrayerRel(!!shiur.relativeTo);
     setRelPrayer(shiur.relativeTo?.prayer ?? 'maariv');
     setRelMin(Math.abs(shiur.relativeTo?.offsetMin ?? 0));
@@ -612,6 +651,11 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
     if (!rabbi.trim()) { Alert.alert('שגיאה', 'יש להזין שם מוסר השיעור'); return; }
     if (isRelative && !anchor) { Alert.alert('שגיאה', 'יש לבחור עוגן זמן'); return; }
     const fixed = !isRelative && !isPrayerRel;
+    if (isPrayerRel && prayerMinyanim.length === 0) {
+      Alert.alert('שגיאה', 'אין מניין כזה בלוח התפילות של בית הכנסת. הוסיפו אותו קודם, ואז אפשר לקשור אליו שיעור.');
+      return;
+    }
+    if (isPrayerRel && !pickedMinyan) { Alert.alert('שגיאה', 'יש לבחור איזה מניין'); return; }
     if (fixed && time.trim() && !isValidTime(time)) { Alert.alert('שגיאה', 'יש להזין שעה תקינה (לדוגמה: 20:00)'); return; }
     if (fixed && time.trim() && endTime && !isValidTime(endTime)) { Alert.alert('שגיאה', 'שעת הסיום אינה תקינה'); return; }
     // Saving with no time is allowed — the shiur still shows on its synagogue's
@@ -632,6 +676,11 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
 
   function commitSave([h, m]: string[]) {
     const [eh, em] = endTime && !isRelative && !isPrayerRel && h ? endTime.split(':') : ['', ''];
+    // Tie to the chosen minyan; give it an id if it never had one.
+    const slotId = isPrayerRel && pickedMinyan ? (pickedMinyan.slot.id ?? `sl_${Date.now().toString(36)}`) : undefined;
+    const assign = pickedMinyan && isPrayerRel && !pickedMinyan.slot.id && slotId
+      ? { prayer: pickedMinyan.prayer, scope: pickedMinyan.scope, index: pickedMinyan.index, id: slotId }
+      : undefined;
     onSave({
       id:          shiur.id ?? `sh_${Date.now()}`,
       title:       title.trim(),
@@ -641,12 +690,12 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
       anchor:      isRelative && !isPrayerRel ? anchor : undefined,
       offsetMin:   isRelative && !isPrayerRel ? offset : undefined,
       proportional: isRelative && proportional ? true : undefined,
-      relativeTo:  isPrayerRel ? { prayer: relPrayer, offsetMin: relBefore ? -relMin : relMin } : undefined,
+      relativeTo:  isPrayerRel ? { prayer: relPrayer, slotId, edge: relEdge, offsetMin: relBefore ? -relMin : relMin } : undefined,
       days:        daily ? 'daily' : days,
       description: description.trim() || undefined,
       topic,
       audience,
-    });
+    }, assign);
     onClose();
   }
 
@@ -710,11 +759,42 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
               <Text style={sm.label}>תפילה</Text>
               <View style={sm.modeRow}>
                 {([['shacharit', 'שחרית'], ['mincha', 'מנחה'], ['maariv', 'ערבית']] as const).map(([k, label]) => (
-                  <TouchableOpacity key={k} style={[sm.modeBtn, relPrayer === k && sm.modeBtnActive]} onPress={() => setRelPrayer(k)}>
+                  <TouchableOpacity key={k} style={[sm.modeBtn, relPrayer === k && sm.modeBtnActive]} onPress={() => pickPrayer(k)}>
                     <Text style={[sm.modeBtnTxt, relPrayer === k && sm.modeBtnTxtActive]}>{label}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
+              <Text style={sm.label}>איזה מניין</Text>
+              {prayerMinyanim.length === 0 ? (
+                <Text style={sm.slotCardNote}>אין מניין כזה בלוח התפילות של בית הכנסת. הוסיפו אותו קודם.</Text>
+              ) : (
+                <View style={sm.anchorDropList}>
+                  {prayerMinyanim.map((m) => {
+                    const on = relPick === minyanKey(m);
+                    const days = m.slot.dates?.length ? 'תאריכים מסוימים' : (m.slot.days ?? []).map((d) => DAYS_ALL.find((x) => x.num === d)?.label ?? '').join(' ');
+                    return (
+                      <TouchableOpacity key={minyanKey(m)} style={[sm.anchorDropItem, on && sm.anchorDropItemActive]} onPress={() => setRelPick(minyanKey(m))}>
+                        <Text style={[sm.anchorDropItemTxt, on && sm.anchorDropItemTxtActive]}>
+                          {m.scope === 'shabbat' ? 'שבת · ' : ''}{formatSlotLabel(m.slot)}{days ? ` · ${days}` : ''}{m.slot.durationMin ? ` · נמשך ${m.slot.durationMin}׳` : ''}
+                        </Text>
+                        {on && <Ionicons name="checkmark" size={16} color={Colors.primary} />}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+              <Text style={sm.label}>מודדים מ</Text>
+              <View style={sm.modeRow}>
+                <TouchableOpacity style={[sm.modeBtn, relEdge === 'start' && sm.modeBtnActive]} onPress={() => setRelEdge('start')}>
+                  <Text style={[sm.modeBtnTxt, relEdge === 'start' && sm.modeBtnTxtActive]}>תחילת התפילה</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[sm.modeBtn, relEdge === 'end' && sm.modeBtnActive]} onPress={() => setRelEdge('end')}>
+                  <Text style={[sm.modeBtnTxt, relEdge === 'end' && sm.modeBtnTxtActive]}>סיום התפילה</Text>
+                </TouchableOpacity>
+              </View>
+              {relEdge === 'end' && !!pickedMinyan && !pickedMinyan.slot.durationMin && (
+                <Text style={[sm.slotCardNote, { color: Colors.warning }]}>לא הוגדר משך לתפילה הזו. הוסיפו "משך התפילה" בעריכת הזמן שלה, אחרת לא ייחשב זמן ההתחלה והשיעור לא יוצג ברשימת העיר.</Text>
+              )}
               <Text style={sm.label}>לפני / אחרי</Text>
               <View style={sm.modeRow}>
                 <TouchableOpacity style={[sm.modeBtn, relBefore && sm.modeBtnActive]} onPress={() => setRelBefore(true)}>
@@ -740,8 +820,8 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
                   <Ionicons name="add" size={20} color={Colors.text} />
                 </TouchableOpacity>
               </View>
-              <Text style={sm.relativePreview}>{describePrayerRef({ prayer: relPrayer, offsetMin: relBefore ? -relMin : relMin })}</Text>
-              <Text style={sm.slotCardNote}>הזמן נגזר מזמן התפילה בבית הכנסת באותו יום, ולכן השיעור יופיע ברשימת העיר רק אם מוגדרת תפילה כזו ביום הזה.</Text>
+              <Text style={sm.relativePreview}>{describePrayerRef({ prayer: relPrayer, edge: relEdge, offsetMin: relBefore ? -relMin : relMin })}</Text>
+              <Text style={sm.slotCardNote}>הזמן נגזר מזמן המניין שנבחר, ולכן יזוז יחד איתו. אם המניין לא פועל באותו יום או בעונה הזו, השיעור לא יוצג ברשימת העיר.</Text>
             </>
           ) : isRelative ? (
             <>
@@ -1507,6 +1587,13 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
   function setShiurim(shiurim: Shiur[]) {
     setForm((p) => ({ ...p, shiurim }));
   }
+  /** A shiur was tied to a minyan that had no id: write the id into that slot. */
+  function assignMinyanId(a?: { prayer: Minyan['prayer']; scope: Minyan['scope']; index: number; id: string }) {
+    if (!a) return;
+    const tag = (list: PrayerTimeSlot[] = []) => list.map((sl, i) => (i === a.index ? { ...sl, id: a.id } : sl));
+    if (a.scope === 'weekday') setSlots(a.prayer, tag(form.weeklySchedule[a.prayer]));
+    else setShabbatSlots(a.prayer, tag(form.shabbatSchedule?.[a.prayer]));
+  }
 
   // Events are staged in the form like prayers and shiurim — nothing reaches
   // Firestore (or the city approval queue) until "שמור שינויים" is pressed.
@@ -2062,7 +2149,8 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
               visible
               shiur={form.shiurim?.[shiurEditIdx] ?? {}}
               isNew={false}
-              onSave={(updated) => setShiurim((form.shiurim ?? []).map((sh, j) => (j === shiurEditIdx ? updated : sh)))}
+              minyanim={listMinyanim(form)}
+              onSave={(updated, assign) => { assignMinyanId(assign); setShiurim((form.shiurim ?? []).map((sh, j) => (j === shiurEditIdx ? updated : sh))); }}
               onDelete={() => setShiurim((form.shiurim ?? []).filter((_, j) => j !== shiurEditIdx))}
               onClose={() => setShiurEditIdx(null)}
             />
@@ -2073,7 +2161,8 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
             visible={addShiurOpen}
             shiur={{}}
             isNew
-            onSave={(sh) => setShiurim([...(form.shiurim ?? []), sh])}
+            minyanim={listMinyanim(form)}
+            onSave={(sh, assign) => { assignMinyanId(assign); setShiurim([...(form.shiurim ?? []), sh]); }}
             onDelete={() => {}}
             onClose={() => setAddShiurOpen(false)}
           />
