@@ -227,6 +227,15 @@ export type ZmanimAnchor =
   | 'minchaKetana'
   | 'tzeit';
 
+/** One timing of a slot or shiur: a clock time, or a zman anchor. */
+export interface SeasonTiming {
+  time: string;          // "HH:MM" for fixed; '' when anchored
+  endTime?: string;      // shiurim only
+  anchor?: ZmanimAnchor;
+  offsetMin?: number;
+  proportional?: boolean;
+}
+
 // Storage format: one time entry that applies to specific days
 // days: 1=Sunday, 2=Monday, ..., 6=Friday, 7=Shabbat
 // When anchor is set, the time is computed from zmanim (offsetMin minutes after/before the anchor).
@@ -235,6 +244,12 @@ export interface PrayerTimeSlot {
   anchor?: ZmanimAnchor; // if set, derive time from today's zmanim
   offsetMin?: number;    // minutes offset from anchor (positive=after, negative=before), default 0
   proportional?: boolean; // if true, offsetMin is in sha'ot zmaniyot / 60 (halachic minutes)
+  /**
+   * A different timing for the winter clock. When set, time/anchor above are the
+   * summer timing and `season` is ignored: one entry holds both, so the gabbai
+   * does not enter the minyan twice. Absent = the same timing all year.
+   */
+  winter?: SeasonTiming;
   days?: number[];
   /**
    * Specific dates, each "YYYY-MM-DD". When non-empty this slot happens ONLY on
@@ -359,6 +374,9 @@ export interface Shiur {
    *  PrayerTimeSlot.season); absent = all year. A shiur whose time differs
    *  between summer and winter is entered twice, once per season. */
   season?: 'summer' | 'winter';
+  /** A different timing for the winter clock; same meaning as PrayerTimeSlot.winter.
+   *  time/anchor/endTime above are then the summer timing and `season` is ignored. */
+  winter?: SeasonTiming;
   description?: string;
   /** Subject, one of SHIUR_TOPICS (utils/shiurim.ts). Absent on every shiur
    *  written before the field existed — the Torah-classes screen then infers it

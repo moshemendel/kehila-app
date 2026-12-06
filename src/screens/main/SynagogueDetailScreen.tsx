@@ -28,7 +28,7 @@ import FavoritePrayerModal, { ModalOptions } from '../../components/FavoritePray
 import EventReminderModal from '../../components/EventReminderModal';
 import { getSlotLabel, slotRuleLabel, slotRunsInSeason, SEASON_LABEL } from '../../utils/prayerUtils';
 import { collectShiurim } from '../../utils/prayerNotifications';
-import { resolveShiurTime, shiurRuleLabel, FRAMEWORK_KIND_LABEL, FRAMEWORK_AUDIENCE_LABEL } from '../../utils/shiurim';
+import { currentShiur, resolveShiurTime, shiurRuleLabel, FRAMEWORK_KIND_LABEL, FRAMEWORK_AUDIENCE_LABEL } from '../../utils/shiurim';
 import MoodImage from '../../components/MoodImage';
 import { gabbaimOf, contactPhoneOf } from '../../utils/synagogueContacts';
 import {
@@ -184,7 +184,7 @@ function SlotChips({ slots, color = Colors.primary, zmanim }: { slots: PrayerTim
 // moves every day, so a clock time here would be wrong for most of the rows
 // it claims to cover. Today's actual time is in the "היום" section above.
 function WeekSlotTime({ slot, color }: { slot: PrayerTimeSlot; color: string }) {
-  if (slot.anchor) {
+  if (slot.anchor || slot.winter) {
     return (
       <Text style={[st.weekSlotFormula, { color }]}>
         {slotRuleLabel(slot)}
@@ -265,7 +265,8 @@ function AnnouncementRow({ ann, synagogueId }: { ann: SynagogueAnnouncement; syn
 }
 
 /** `hideDay` is for the Shabbat board, where the day is the section, not the row. */
-function ShiurRow({ sh, hideDay = false, zmanim }: { sh: Shiur; hideDay?: boolean; zmanim?: ZmanimResult | null }) {
+function ShiurRow({ sh: entry, hideDay = false, zmanim }: { sh: Shiur; hideDay?: boolean; zmanim?: ZmanimResult | null }) {
+  const sh = currentShiur(entry);
   const baseDay = hideDay
     ? ''
     : sh.days === 'daily' ? 'יומי' : formatDays(sh.days as number[]);

@@ -1,4 +1,4 @@
-import { CancelledMinyan, PrayerKind, PrayerTimes, PrayerTimeSlot, ScheduleException, ShabbatSchedule, WeeklySchedule, ZmanimAnchor } from '../types';
+import { CancelledMinyan, PrayerKind, PrayerTimes, PrayerTimeSlot, ScheduleException, SeasonTiming, ShabbatSchedule, WeeklySchedule, ZmanimAnchor } from '../types';
 import { ZmanimResult } from './zmanim';
 
 const ANCHOR_SHORT: Record<string, string> = {
@@ -64,8 +64,13 @@ export function describeAnchor(anchor: ZmanimAnchor, offsetMin = 0, proportional
 /** A recurring slot as the rule it follows: the clock time for a fixed slot,
  *  the spelled-out anchor ("20 דקות לפני השקיעה") for an anchored one. */
 export function slotRuleLabel(slot: PrayerTimeSlot): string {
-  if (slot.anchor) return describeAnchor(slot.anchor, slot.offsetMin ?? 0, slot.proportional);
-  return slot.time || '—';
+  if (slot.winter) return `${timingRuleLabel(slot)} (${SEASON_LABEL.summer}) · ${timingRuleLabel(slot.winter)} (${SEASON_LABEL.winter})`;
+  return timingRuleLabel(slot);
+}
+
+function timingRuleLabel(t: Pick<SeasonTiming, 'time' | 'anchor' | 'offsetMin' | 'proportional'>): string {
+  if (t.anchor) return describeAnchor(t.anchor, t.offsetMin ?? 0, t.proportional);
+  return t.time || '—';
 }
 
 // Returns the current local time.
@@ -101,8 +106,17 @@ export function isSummerTime(date: Date = israelNow()): boolean {
 }
 
 /** Whether a slot runs on `date`'s side of the clock change. No `season` = always. */
-export function slotRunsInSeason(slot: PrayerTimeSlot, date: Date = israelNow()): boolean {
-  return !slot.season || (slot.season === 'summer') === isSummerTime(date);
+export function slotRunsInSeason(slot: Pick<PrayerTimeSlot, 'season' | 'winter'>, date: Date = israelNow()): boolean {
+  // An entry with its own winter timing runs all year; activeTiming picks which.
+  return !!slot.winter || !slot.season || (slot.season === 'summer') === isSummerTime(date);
+}
+
+/** The timing in force on `date`: the entry itself, or — on the winter clock, for
+ *  an entry with its own `winter` timing — the entry with that timing applied. */
+export function activeTiming<T extends { time: string; winter?: SeasonTiming }>(item: T, date: Date = israelNow()): T {
+  const w = item.winter;
+  if (!w || isSummerTime(date)) return item;
+  return { ...item, time: w.time, endTime: w.endTime, anchor: w.anchor, offsetMin: w.offsetMin, proportional: w.proportional } as T;
 }
 
 export const SEASON_LABEL = { summer: 'שעון קיץ', winter: 'שעון חורף' } as const;
@@ -120,9 +134,11 @@ export function todayDayNumber(): number {
  *   Returns '' if zmanim not yet available.
  */
 export function resolveSlotTime(
-  slot: Pick<PrayerTimeSlot, 'time' | 'anchor' | 'offsetMin' | 'proportional'>,
+  slot: Pick<PrayerTimeSlot, 'time' | 'anchor' | 'offsetMin' | 'proportional' | 'winter'>,
   zmanim?: ZmanimResult | null,
+  date?: Date,
 ): string {
+  slot = activeTiming(slot, date);
   if (!slot.anchor) return slot.time;
   if (!zmanim) return '';
   const field = ZMANIM_FIELD[slot.anchor] ?? (slot.anchor as unknown as keyof ZmanimResult);
@@ -226,7 +242,7 @@ function weekdaySchedule(
   const resolve = (slots: PrayerTimeSlot[] = [], onlyToday = true) =>
     slots
       .filter((s) => (!onlyToday || (s.days ?? []).includes(dayNum)) && slotRunsInSeason(s, date))
-      .map((slot) => ({ slot, time: resolveSlotTime(slot, zmanim) }))
+      .map((slot) => ({ slot, time: resolveSlotTime(slot, zmanim, date) }))
       .filter((e) => e.time);
 
   // Erev Shabbat mincha lives in shabbatSchedule.minchaFriday, not in the
@@ -270,7 +286,7 @@ function shabbatTimes(
   const entries = (slots: PrayerTimeSlot[] = []) =>
     slots
       .filter((s) => slotRunsInSeason(s, date))
-      .map((slot) => ({ slot, time: resolveSlotTime(slot, zmanim) }))
+      .map((slot) => ({ slot, time: resolveSlotTime(slot, zmanim, date) }))
       .filter((e) => e.time);
   const shacharit = splitCancelled('shacharit', entries(shabbatSchedule.shacharit), active);
   const mincha = splitCancelled('mincha', entries(shabbatSchedule.mincha), active);
@@ -398,6 +414,7 @@ export function tomorrowDayOfWeek(): string {
  * (e.g. "פלג +5׳") when they are not.
  */
 export function getSlotLabel(slot: PrayerTimeSlot, zmanim?: ZmanimResult | null): string {
+  slot = activeTiming(slot);
   if (slot.anchor) {
     // Try to resolve to an actual time
     if (zmanim) {

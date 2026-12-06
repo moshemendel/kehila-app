@@ -120,7 +120,7 @@ export { collectShiurim };
 
 /** True if a shiur applies on today's day number (1=Sun…7=Sat). */
 function shiurAppliesToday(sh: Shiur, dayNum: number): boolean {
-  if (!slotRunsInSeason({ time: '', season: sh.season })) return false;
+  if (!slotRunsInSeason(sh)) return false;
   return sh.days === 'daily' || (sh.days as number[]).includes(dayNum);
 }
 

@@ -1,6 +1,6 @@
 import type { Shiur, ShiurAudience, Synagogue, Gender, StudyFramework, StudyFrameworkKind, StudyFrameworkAudience } from '../types';
 import type { ZmanimResult } from './zmanim';
-import { describeAnchor, resolveSlotTime, slotRunsInSeason } from './prayerUtils';
+import { activeTiming, describeAnchor, resolveSlotTime, slotRunsInSeason } from './prayerUtils';
 
 /** A shiur's start as "HH:MM" — computed from zmanim when anchored. '' if unresolvable. */
 export function resolveShiurTime(sh: Shiur, zmanim?: ZmanimResult | null): string {
@@ -10,6 +10,11 @@ export function resolveShiurTime(sh: Shiur, zmanim?: ZmanimResult | null): strin
 /** The shiur's time as the rule it follows: the clock time, or "20 דקות לפני השקיעה". */
 export function shiurRuleLabel(sh: Shiur): string {
   return sh.anchor ? describeAnchor(sh.anchor, sh.offsetMin ?? 0, sh.proportional) : (sh.time ?? '');
+}
+
+/** The shiur as it stands today: with its winter timing applied on the winter clock. */
+export function currentShiur(sh: Shiur): Shiur {
+  return activeTiming(sh);
 }
 
 /** Collect all shiurim from every location they can appear in a synagogue.
@@ -109,9 +114,10 @@ export function collectCityShiurim(
   const out: ShiurItem[] = [];
   for (const synagogue of synagogues) {
     const zmanim = zmanimFor ? zmanimFor(synagogue) : null;
-    for (const shiur of collectShiurim(synagogue)) {
+    for (const entry of collectShiurim(synagogue)) {
       // The other half of the year's version of this shiur is not running now.
-      if (!slotRunsInSeason({ time: '', season: shiur.season })) continue;
+      if (!slotRunsInSeason(entry)) continue;
+      const shiur = currentShiur(entry);
       const timeMinutes = parseTime(resolveShiurTime(shiur, zmanim) ?? '');
       if (timeMinutes < 0) continue;
       out.push({

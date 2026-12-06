@@ -23,7 +23,7 @@ import Dropdown from '../../components/Dropdown';
 import AddressField from '../../components/AddressField';
 import { updateSynagogue, addSynagogue, deleteSynagogue } from '../../services/synagogues';
 import { submitPendingEvent } from '../../services/pendingEvents';
-import { Synagogue, PrayerTimeSlot, ZmanimAnchor, Shiur, ShiurAudience, StudyFramework, StudyFrameworkKind, StudyFrameworkAudience, EventCategory, SynagogueAnnouncement } from '../../types';
+import { Synagogue, PrayerTimeSlot, SeasonTiming, ZmanimAnchor, Shiur, ShiurAudience, StudyFramework, StudyFrameworkKind, StudyFrameworkAudience, EventCategory, SynagogueAnnouncement } from '../../types';
 import { SHIUR_TOPICS, AUDIENCE_LABEL, shiurRuleLabel, FRAMEWORK_KIND_LABEL, FRAMEWORK_AUDIENCE_LABEL } from '../../utils/shiurim';
 import { gabbaimOf } from '../../utils/synagogueContacts';
 import LocationEditModal from '../../components/LocationEditModal';
@@ -114,6 +114,12 @@ function formatSlotLabel(slot: PrayerTimeSlot): string {
   return `${anchor} ${sign}${slot.offsetMin}${suffix}`;
 }
 
+/** One side of a slot's timing while it is being edited. */
+interface SlotTimingDraft { time: string; relative: boolean; anchor?: ZmanimAnchor; offset: number; proportional: boolean }
+const timingToDraft = (t: SeasonTiming): SlotTimingDraft => ({
+  time: t.time ?? '', relative: !!t.anchor, anchor: t.anchor, offset: t.offsetMin ?? 0, proportional: t.proportional ?? false,
+});
+
 // ─── Slot edit bottom-sheet modal ────────────────────────────────────────────
 const EMPTY_WEEKDAY_SLOT: PrayerTimeSlot = { time: '', days: [1, 2, 3, 4, 5, 6] };
 const EMPTY_SHABBAT_SLOT: PrayerTimeSlot = { time: '' };
@@ -144,6 +150,12 @@ function SlotEditModal({ visible, slot, prayerType: initialType, showTypeSelecto
   // One-off slots (e.g. the first night of selichot, which runs later than the
   // rest of the season) — a weekly `days` pattern would repeat them all season.
   const [isDated,           setIsDated]           = useState<boolean>(!!slot.dates?.length);
+  // A minyan whose time differs in summer and winter is ONE entry with two
+  // timings. The fields above edit whichever side `side` names; the other
+  // side waits in `otherTiming`.
+  const [split,       setSplit]       = useState<boolean>(!!slot.winter);
+  const [side,        setSide]        = useState<'summer' | 'winter'>('summer');
+  const [otherTiming, setOtherTiming] = useState<SlotTimingDraft | undefined>(slot.winter ? timingToDraft(slot.winter) : undefined);
   const resolvedTypeOptions = typeOptions ?? PRAYER_TYPES;
 
   useEffect(() => {
@@ -155,8 +167,37 @@ function SlotEditModal({ visible, slot, prayerType: initialType, showTypeSelecto
       setDraftOffset(slot.offsetMin ?? 0);
       setDraftProportional(slot.proportional ?? false);
       setIsDated(!!slot.dates?.length);
+      setSplit(!!slot.winter);
+      setSide('summer');
+      setOtherTiming(slot.winter ? timingToDraft(slot.winter) : undefined);
     }
   }, [visible]);
+
+  const currentTiming = (): SlotTimingDraft => ({
+    time: draft.time, relative: isRelative, anchor: draftAnchor, offset: draftOffset, proportional: draftProportional,
+  });
+  function loadTiming(t: SlotTimingDraft) {
+    setIsRelative(t.relative); setDraftAnchor(t.anchor); setDraftOffset(t.offset); setDraftProportional(t.proportional);
+    setDraft((d) => ({ ...d, time: t.time }));
+    setAnchorOpen(false);
+  }
+  function pickSeason(key: 'all' | 'summer' | 'winter' | 'split') {
+    if (key === 'split') {
+      if (split) return;
+      setSplit(true); setSide('summer'); setOtherTiming(currentTiming());
+      setDraft((d) => ({ ...d, season: undefined }));
+      return;
+    }
+    setSplit(false); setSide('summer'); setOtherTiming(undefined);
+    setDraft((d) => ({ ...d, season: key === 'all' ? undefined : key }));
+  }
+  function switchSide(next: 'summer' | 'winter') {
+    if (next === side) return;
+    const cur = currentTiming();
+    loadTiming(otherTiming ?? cur);
+    setOtherTiming(cur);
+    setSide(next);
+  }
 
   function toggleDay(day: number) {
     const days = draft.days ?? [];
@@ -173,27 +214,36 @@ function SlotEditModal({ visible, slot, prayerType: initialType, showTypeSelecto
       : { ...sl, dates: undefined };
   }
 
+  /** Checks one timing and turns it into what gets stored; null (after an alert) if unusable. */
+  function toTiming(t: SlotTimingDraft, name: string): SeasonTiming | null {
+    if (t.relative) {
+      if (!t.anchor) { Alert.alert('שגיאה', `יש לבחור עוגן זמן${name}`); return null; }
+      return { time: '', anchor: t.anchor, offsetMin: t.offset, proportional: t.proportional || undefined };
+    }
+    if (!isValidTime(t.time)) {
+      Alert.alert('שגיאה', name ? `יש להזין שעה תקינה${name}` : 'יש להזין שעה תקינה (לדוגמה: 07:30)');
+      return null;
+    }
+    const [h, m] = t.time.split(':');
+    return { time: `${h.padStart(2, '0')}:${m}` };
+  }
+
   function handleSave() {
     if (isDated && !(draft.dates ?? []).length) {
       Alert.alert('שגיאה', 'יש לבחור לפחות תאריך אחד');
       return;
     }
-    if (isRelative) {
-      if (!draftAnchor) {
-        Alert.alert('שגיאה', 'יש לבחור עוגן זמן');
-        return;
-      }
-      onSave(withRecurrence({ ...draft, time: '', anchor: draftAnchor, offsetMin: draftOffset, proportional: draftProportional || undefined }), draftType);
-      onClose();
-      return;
-    }
-    if (!isValidTime(draft.time)) {
-      Alert.alert('שגיאה', 'יש להזין שעה תקינה (לדוגמה: 07:30)');
-      return;
-    }
-    const [h, mPart] = draft.time.split(':');
-    const normalized = `${h.padStart(2, '0')}:${mPart}`;
-    onSave(withRecurrence({ ...draft, time: normalized, anchor: undefined, offsetMin: undefined }), draftType);
+    const cur = currentTiming();
+    const summerSide = side === 'summer' ? cur : (otherTiming ?? cur);
+    const winterSide = side === 'summer' ? (otherTiming ?? cur) : cur;
+    const summer = toTiming(split ? summerSide : cur, split ? ' לקיץ' : '');
+    if (!summer) return;
+    const winter = split ? toTiming(winterSide, ' לחורף') : undefined;
+    if (split && !winter) return;
+    onSave(withRecurrence({
+      ...draft, time: summer.time, anchor: summer.anchor, offsetMin: summer.offsetMin, proportional: summer.proportional,
+      winter: winter ?? undefined, season: split ? undefined : draft.season,
+    }), draftType);
     onClose();
   }
 
@@ -270,6 +320,34 @@ function SlotEditModal({ visible, slot, prayerType: initialType, showTypeSelecto
                     לתפילה שאחרי חצות — בחר את התאריך של הבוקר
                     שאחריה (למשל מוצ״ש 00:30 = יום ראשון).
                   </Text>
+          {/* Season — one entry holds a summer and a winter time, so a minyan that
+              moves with the clock change is entered once. */}
+          <Text style={sm.label}>באיזו עונה</Text>
+          <View style={sm.modeRow}>
+            {([
+              { key: 'all', label: 'כל השנה', active: !split && !draft.season },
+              { key: 'summer', label: 'קיץ בלבד', active: !split && draft.season === 'summer' },
+              { key: 'winter', label: 'חורף בלבד', active: !split && draft.season === 'winter' },
+              { key: 'split', label: 'שונה בקיץ ובחורף', active: split },
+            ] as const).map(({ key, label, active }) => (
+              <TouchableOpacity key={key} style={[sm.modeBtn, active && sm.modeBtnActive]} onPress={() => pickSeason(key)}>
+                <Text style={[sm.modeBtnTxt, active && sm.modeBtnTxtActive]}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {split && (
+            <>
+              <Text style={sm.hint}>מלאו את הזמן של כל עונה בנפרד — המעבר בין הלשוניות שומר את מה שהוזן.</Text>
+              <View style={sm.modeRow}>
+                {(['summer', 'winter'] as const).map((k) => (
+                  <TouchableOpacity key={k} style={[sm.modeBtn, side === k && sm.modeBtnActive]} onPress={() => switchSide(k)}>
+                    <Text style={[sm.modeBtnTxt, side === k && sm.modeBtnTxtActive]}>{k === 'summer' ? 'שעון קיץ' : 'שעון חורף'}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </>
+          )}
+
           {/* Mode toggle — fixed vs relative */}
           <View style={sm.modeRow}>
             <TouchableOpacity
@@ -431,29 +509,6 @@ function SlotEditModal({ visible, slot, prayerType: initialType, showTypeSelecto
             </>
           )}
 
-          {/* Clock season — a slot that only runs in summer or winter time, so a
-              gabbai sets it once instead of editing it at every clock change.
-              Applies to fixed and anchored slots alike. */}
-          <Text style={sm.label}>באיזו עונה</Text>
-          <View style={sm.modeRow}>
-            {([
-              { key: undefined, label: 'כל השנה' },
-              { key: 'summer', label: 'שעון קיץ' },
-              { key: 'winter', label: 'שעון חורף' },
-            ] as const).map(({ key, label }) => {
-              const active = draft.season === key;
-              return (
-                <TouchableOpacity
-                  key={label}
-                  style={[sm.modeBtn, active && sm.modeBtnActive]}
-                  onPress={() => setDraft({ ...draft, season: key })}
-                >
-                  <Text style={[sm.modeBtnTxt, active && sm.modeBtnTxtActive]}>{label}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
           {/* Note */}
           <Text style={sm.label}>הערה (אופציונלי)</Text>
           <TextInput scrollEnabled={false}
@@ -527,11 +582,11 @@ function SlotCard({ slot, onPress, hideDays = false }: {
   return (
     <TouchableOpacity style={sm.slotCard} onPress={onPress} activeOpacity={0.75}>
       <Text style={[sm.slotCardTime, !!slot.anchor && sm.slotCardTimeRelative]}>
-        {formatSlotLabel(slot)}
+        {slot.winter ? `${formatSlotLabel(slot)} · ${formatSlotLabel(slot.winter)}` : formatSlotLabel(slot)}
       </Text>
       <View style={{ flex: 1 }}>
         <Text style={sm.slotCardDays}>
-          {daysLabel}{slot.season ? `${daysLabel ? ' · ' : ''}${SEASON_LABEL[slot.season]}` : ''}
+          {daysLabel}{slot.winter ? `${daysLabel ? ' · ' : ''}קיץ / חורף` : slot.season ? `${daysLabel ? ' · ' : ''}${SEASON_LABEL[slot.season]}` : ''}
         </Text>
         {!!slot.notes && (
           <Text style={sm.slotCardNote} numberOfLines={1}>{slot.notes}</Text>
@@ -550,6 +605,10 @@ function shiurMissing(sh: Shiur): string[] {
   if (!sh.rabbi?.trim()) out.push('חסר שם מוסר השיעור');
   return out;
 }
+
+/** One side of a shiur's timing while it is being edited. */
+interface ShiurTimingDraft { time: string; endTime: string; relative: boolean; anchor?: ZmanimAnchor; offset: number; proportional: boolean }
+const padTime = (t: string) => { const [h, m] = t.split(':'); return `${h.padStart(2, '0')}:${m.padStart(2, '0')}`; };
 
 function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
   visible: boolean;
@@ -575,6 +634,11 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
   const [offset,      setOffset]      = useState(0);
   const [proportional, setProportional] = useState(false);
   const [anchorOpen,   setAnchorOpen]  = useState(false);
+  // One entry may hold a summer and a winter timing; the fields above edit the
+  // side `side` names, the other waits in `otherTiming`.
+  const [split,       setSplit]       = useState(false);
+  const [side,        setSide]        = useState<'summer' | 'winter'>('summer');
+  const [otherTiming, setOtherTiming] = useState<ShiurTimingDraft | undefined>(undefined);
 
   useEffect(() => {
     if (!visible) return;
@@ -585,6 +649,12 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
     setAnchorOpen(false);
     setTopic(shiur.topic);
     setSeason(shiur.season);
+    setSplit(!!shiur.winter);
+    setSide('summer');
+    setOtherTiming(shiur.winter ? {
+      time: shiur.winter.time ?? '', endTime: shiur.winter.endTime ?? '', relative: !!shiur.winter.anchor,
+      anchor: shiur.winter.anchor, offset: shiur.winter.offsetMin ?? 0, proportional: shiur.winter.proportional ?? false,
+    } : undefined);
     setAudience(shiur.audience ?? 'all');
     setTitle(shiur.title ?? '');
     setRabbi(shiur.rabbi ?? '');
@@ -600,43 +670,80 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
     setDays((prev) => prev.includes(num) ? prev.filter((d) => d !== num) : [...prev, num].sort((a, b) => a - b));
   }
 
+  const currentTiming = (): ShiurTimingDraft => ({ time, endTime, relative: isRelative, anchor, offset, proportional });
+  function loadTiming(t: ShiurTimingDraft) {
+    setTime(t.time); setEndTime(t.endTime); setIsRelative(t.relative); setAnchor(t.anchor);
+    setOffset(t.offset); setProportional(t.proportional); setAnchorOpen(false);
+  }
+  function pickSeason(key: 'all' | 'summer' | 'winter' | 'split') {
+    if (key === 'split') {
+      if (split) return;
+      setSplit(true); setSide('summer'); setOtherTiming(currentTiming()); setSeason(undefined);
+      return;
+    }
+    setSplit(false); setSide('summer'); setOtherTiming(undefined); setSeason(key === 'all' ? undefined : key);
+  }
+  function switchSide(next: 'summer' | 'winter') {
+    if (next === side) return;
+    const cur = currentTiming();
+    loadTiming(otherTiming ?? cur);
+    setOtherTiming(cur);
+    setSide(next);
+  }
+
+  /** Checks one timing and turns it into what gets stored; null (after an alert) if unusable. */
+  function toTiming(t: ShiurTimingDraft, name: string): SeasonTiming | null {
+    if (t.relative) {
+      if (!t.anchor) { Alert.alert('שגיאה', `יש לבחור עוגן זמן${name}`); return null; }
+      return { time: '', anchor: t.anchor, offsetMin: t.offset, proportional: t.proportional || undefined };
+    }
+    if (!isValidTime(t.time)) { Alert.alert('שגיאה', name ? `יש להזין שעה תקינה${name}` : 'יש להזין שעה תקינה (לדוגמה: 20:00)'); return null; }
+    if (t.endTime && !isValidTime(t.endTime)) { Alert.alert('שגיאה', `שעת הסיום אינה תקינה${name}`); return null; }
+    return { time: padTime(t.time), endTime: t.endTime ? padTime(t.endTime) : undefined };
+  }
+
   function handleSave() {
     if (!title.trim()) { Alert.alert('שגיאה', 'יש להזין שם שיעור'); return; }
     if (!rabbi.trim()) { Alert.alert('שגיאה', 'יש להזין שם מוסר השיעור'); return; }
-    if (isRelative && !anchor) { Alert.alert('שגיאה', 'יש לבחור עוגן זמן'); return; }
-    if (!isRelative && time.trim() && !isValidTime(time)) { Alert.alert('שגיאה', 'יש להזין שעה תקינה (לדוגמה: 20:00)'); return; }
-    if (!isRelative && time.trim() && endTime && !isValidTime(endTime)) { Alert.alert('שגיאה', 'שעת הסיום אינה תקינה'); return; }
+    const cur = currentTiming();
     // No time is allowed — the shiur still shows on the synagogue page — but the
-    // city-wide list needs one, so say so before saving.
-    if (!isRelative && !time.trim()) {
+    // city-wide list needs one, so say so before saving. (Not for a shiur with
+    // separate summer and winter times: there both are required.)
+    if (!split && !cur.relative && !cur.time.trim()) {
       Alert.alert(
         'השיעור יישמר בלי זמן',
         'בלי זמן, השיעור לא יוצג ברשימת השיעורים היומית שמוצגת לציבור, כי היא תלויה בזמן. הוא יוצג רק בדף בית הכנסת.\n\nאפשר לקבוע שעה קבועה, או זמן יחסי לזמן הלכתי (למשל "20 דקות אחרי השקיעה").',
         [
           { text: 'חזרה להוספת זמן', style: 'cancel' },
-          { text: 'שמור בלי זמן', onPress: () => commitSave(['', '']) },
+          { text: 'שמור בלי זמן', onPress: () => commitSave({ time: '' }, undefined) },
         ],
       );
       return;
     }
-    commitSave(isRelative ? ['', ''] : time.split(':'));
+    const summerSide = side === 'summer' ? cur : (otherTiming ?? cur);
+    const winterSide = side === 'summer' ? (otherTiming ?? cur) : cur;
+    const summer = toTiming(split ? summerSide : cur, split ? ' לקיץ' : '');
+    if (!summer) return;
+    const winter = split ? toTiming(winterSide, ' לחורף') : undefined;
+    if (split && !winter) return;
+    commitSave(summer, winter ?? undefined);
   }
 
-  function commitSave([h, m]: string[]) {
-    const [eh, em] = endTime && !isRelative && h ? endTime.split(':') : ['', ''];
+  function commitSave(summer: SeasonTiming, winter: SeasonTiming | undefined) {
     onSave({
       id:          shiur.id ?? `sh_${Date.now()}`,
       title:       title.trim(),
       rabbi:       rabbi.trim(),
-      time:        isRelative || !h ? '' : `${h.padStart(2, '0')}:${m.padStart(2, '0')}`,
-      endTime:     eh ? `${eh.padStart(2, '0')}:${em.padStart(2, '0')}` : undefined,
-      anchor:      isRelative ? anchor : undefined,
-      offsetMin:   isRelative ? offset : undefined,
-      proportional: isRelative && proportional ? true : undefined,
+      time:        summer.time,
+      endTime:     summer.endTime,
+      anchor:      summer.anchor,
+      offsetMin:   summer.offsetMin,
+      proportional: summer.proportional,
+      winter,
       days:        daily ? 'daily' : days,
       description: description.trim() || undefined,
       topic,
-      season,
+      season:      split ? undefined : season,
       audience,
     });
     onClose();
@@ -683,6 +790,33 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
             placeholder="שם הרב / המרצה"
             placeholderTextColor={Colors.textMuted} textAlign="right"
           />
+
+          {/* Season — one entry holds a summer and a winter time */}
+          <Text style={sm.label}>עונה</Text>
+          <View style={sm.modeRow}>
+            {([
+              { key: 'all', label: 'כל השנה', active: !split && !season },
+              { key: 'summer', label: 'קיץ בלבד', active: !split && season === 'summer' },
+              { key: 'winter', label: 'חורף בלבד', active: !split && season === 'winter' },
+              { key: 'split', label: 'שונה בקיץ ובחורף', active: split },
+            ] as const).map(({ key, label, active }) => (
+              <TouchableOpacity key={key} style={[sm.modeBtn, active && sm.modeBtnActive]} onPress={() => pickSeason(key)}>
+                <Text style={[sm.modeBtnTxt, active && sm.modeBtnTxtActive]}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {split && (
+            <>
+              <Text style={sm.hint}>מלאו את הזמן של כל עונה בנפרד — המעבר בין הלשוניות שומר את מה שהוזן.</Text>
+              <View style={sm.modeRow}>
+                {(['summer', 'winter'] as const).map((k) => (
+                  <TouchableOpacity key={k} style={[sm.modeBtn, side === k && sm.modeBtnActive]} onPress={() => switchSide(k)}>
+                    <Text style={[sm.modeBtnTxt, side === k && sm.modeBtnTxtActive]}>{k === 'summer' ? 'שעון קיץ' : 'שעון חורף'}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </>
+          )}
 
           {/* Time */}
           <Text style={sm.label}>שעה</Text>
@@ -775,16 +909,6 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
               })}
             </View>
           )}
-
-          {/* Season — a shiur whose time differs in summer and winter is entered twice */}
-          <Text style={sm.label}>עונה</Text>
-          <View style={sm.modeRow}>
-            {([[undefined, 'כל השנה'], ['summer', 'שעון קיץ'], ['winter', 'שעון חורף']] as const).map(([k, label]) => (
-              <TouchableOpacity key={label} style={[sm.modeBtn, season === k && sm.modeBtnActive]} onPress={() => setSeason(k)}>
-                <Text style={[sm.modeBtnTxt, season === k && sm.modeBtnTxtActive]}>{label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
 
           {/* Topic + audience — feed the city-wide Torah-classes filters */}
           <Text style={sm.label}>נושא</Text>
@@ -1996,7 +2120,7 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
                   >
                     <View style={{ flex: 1 }}>
                       <Text style={sm.slotCardTime}>{sh.title}</Text>
-                      <Text style={sm.slotCardDays}>{sh.rabbi} · {shiurRuleLabel(sh)}{sh.season ? ` · ${sh.season === 'summer' ? 'קיץ' : 'חורף'}` : ''}</Text>
+                      <Text style={sm.slotCardDays}>{sh.rabbi} · {shiurRuleLabel(sh)}{sh.winter ? ` / ${shiurRuleLabel({ ...sh, time: sh.winter.time, anchor: sh.winter.anchor, offsetMin: sh.winter.offsetMin, proportional: sh.winter.proportional })} (קיץ / חורף)` : sh.season ? ` · ${sh.season === 'summer' ? 'קיץ' : 'חורף'}` : ''}</Text>
                       {!!sh.description && <Text style={sm.slotCardNote} numberOfLines={1}>{sh.description}</Text>}
                       {shiurMissing(sh).map((m) => (
                         <Text key={m} style={sm.missingTag}>⚠ {m}</Text>
