@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useLayoutEffect, useMemo } from 'react';
+import { rawOf } from '../../i18n/localize';
 import {
   View, Text, ScrollView, StyleSheet,
   TextInput, TouchableOpacity, ActivityIndicator, Switch,
@@ -706,7 +707,9 @@ export default function ManageKosherScreen() {
   const { appUser } = useAuth();
   const navigation = useNavigation();
   const { city } = useCity(cityId);
-  const { businesses, loading } = useBusinessesFeed();
+  const { businesses: shownBusinesses, loading } = useBusinessesFeed();
+  // Edit from what is stored (Hebrew), never from the translated view.
+  const businesses = useMemo(() => shownBusinesses.map(rawOf), [shownBusinesses]);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Business | null>(null);
   // Deep-link from a content report ("פתח לתיקון") — preselect the reported

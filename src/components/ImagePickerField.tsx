@@ -25,6 +25,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius } from '../utils/theme';
 import { uploadImage } from '../utils/uploadImage';
+import { tr } from '../i18n/tr';
 
 interface Props {
   value:       string | undefined;
@@ -58,7 +59,7 @@ export default function ImagePickerField({
     // Request permission
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('הרשאת גלריה', 'כדי להעלות תמונה יש לאפשר גישה לגלריה בהגדרות המכשיר.');
+      Alert.alert(tr("הרשאת גלריה"), tr("כדי להעלות תמונה יש לאפשר גישה לגלריה בהגדרות המכשיר."));
       return;
     }
 
@@ -82,7 +83,7 @@ export default function ImagePickerField({
       onChange(downloadUrl);
       setUrlDraft(downloadUrl);
     } catch (e: any) {
-      Alert.alert('שגיאת העלאה', e.message ?? 'אנא נסה שוב');
+      Alert.alert(tr("שגיאת העלאה"), e.message ?? tr("אנא נסה שוב"));
     } finally {
       setProgress(null);
     }
@@ -110,7 +111,7 @@ export default function ImagePickerField({
       ) : (
         <View style={styles.placeholder}>
           <Ionicons name="image-outline" size={36} color={Colors.textMuted} />
-          <Text style={styles.placeholderTxt}>אין תמונה</Text>
+          <Text style={styles.placeholderTxt}>{tr("אין תמונה")}</Text>
         </View>
       )}
 
@@ -128,7 +129,7 @@ export default function ImagePickerField({
               color={mode === m ? Colors.primary : Colors.textSecondary}
             />
             <Text style={[styles.toggleTxt, mode === m && styles.toggleTxtActive]}>
-              {m === 'url' ? 'כתובת URL' : 'העלאת תמונה'}
+              {m === 'url' ? tr("כתובת URL") : tr("העלאת תמונה")}
             </Text>
           </TouchableOpacity>
         ))}
@@ -170,12 +171,12 @@ export default function ImagePickerField({
           {progress !== null ? (
             <>
               <ActivityIndicator size="small" color={Colors.primary} />
-              <Text style={styles.uploadTxt}>מעלה… {progress}%</Text>
+              <Text style={styles.uploadTxt}>{tr("מעלה…")}{' '}{progress}%</Text>
             </>
           ) : (
             <>
               <Ionicons name="cloud-upload-outline" size={18} color={Colors.primary} />
-              <Text style={styles.uploadTxt}>בחר מהגלריה והעלה</Text>
+              <Text style={styles.uploadTxt}>{tr("בחר מהגלריה והעלה")}</Text>
             </>
           )}
         </TouchableOpacity>

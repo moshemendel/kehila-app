@@ -7,6 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import { ReportEntityType } from '../types';
 import { Colors, Spacing } from '../utils/theme';
 import { usePermissions } from '../hooks/usePermissions';
+import { tr } from '../i18n/tr';
 
 interface Props {
   entityType: ReportEntityType;
@@ -57,9 +58,9 @@ export default function EditListingButton({
   const go = (route: string) => navigation.navigate(route, { focusId: entityId });
   const open = () => {
     if (routes.length === 1) { go(routes[0].route); return; }
-    Alert.alert('מה לערוך?', undefined, [
+    Alert.alert(tr("מה לערוך?"), undefined, [
       ...routes.map((r) => ({ text: r.label, onPress: () => go(r.route) })),
-      { text: 'ביטול', style: 'cancel' as const },
+      { text: tr("ביטול"), style: 'cancel' as const },
     ]);
   };
 
@@ -70,7 +71,7 @@ export default function EditListingButton({
         style={s.icon}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         accessibilityRole="button"
-        accessibilityLabel="עריכת הפריט"
+        accessibilityLabel={tr("עריכת הפריט")}
       >
         <Ionicons name="create-outline" size={22} color={iconColor} />
       </TouchableOpacity>
@@ -84,7 +85,7 @@ export default function EditListingButton({
         style={s.overlay}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         accessibilityRole="button"
-        accessibilityLabel="עריכת הפריט"
+        accessibilityLabel={tr("עריכת הפריט")}
       >
         <Ionicons name="create-outline" size={18} color={Colors.white} />
       </TouchableOpacity>
@@ -94,7 +95,7 @@ export default function EditListingButton({
   return (
     <TouchableOpacity onPress={open} style={s.link} activeOpacity={0.7} accessibilityRole="button">
       <Ionicons name="create-outline" size={13} color={color} />
-      <Text style={[s.linkTxt, { color }]}>עריכת הפריט</Text>
+      <Text style={[s.linkTxt, { color }]}>{tr("עריכת הפריט")}</Text>
     </TouchableOpacity>
   );
 }

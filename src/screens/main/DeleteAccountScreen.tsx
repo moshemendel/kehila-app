@@ -14,6 +14,7 @@ import { logout } from '../../services/auth';
 import { rolesOf, ROLE_SELF_LABELS } from '../../utils/roles';
 import { deleteMyAccount } from '../../services/deleteAccount';
 import { UserRole } from '../../types';
+import { tr } from '../../i18n/tr';
 
 /**
  * Deleting an account, said out loud before it happens.
@@ -36,7 +37,6 @@ import { UserRole } from '../../types';
  * "are you sure?" is a button people press without reading. Copying a word
  * takes deliberate attention, which is all the guard is for.
  */
-const CONFIRM_WORD = 'מחיקה';
 
 function Row({ icon, color, children }: {
   icon: string; color: string; children: React.ReactNode;
@@ -56,6 +56,7 @@ export default function DeleteAccountScreen() {
   const [busy, setBusy] = useState(false);
 
   const roles = rolesOf(appUser).filter((r) => r !== 'user') as UserRole[];
+  const CONFIRM_WORD = tr("מחיקה");
   const confirmed = typed.trim() === CONFIRM_WORD;
 
   async function handleDelete() {
@@ -66,59 +67,56 @@ export default function DeleteAccountScreen() {
       // The Auth record is gone, so the session is already void — signing out
       // locally is what clears it from this device and returns to guest mode.
       await logout();
-      Alert.alert('החשבון נמחק', 'החשבון והמידע האישי שלך הוסרו. אפשר להמשיך להשתמש באפליקציה כאורח.');
+      Alert.alert(tr("החשבון נמחק"), tr("החשבון והמידע האישי שלך הוסרו. אפשר להמשיך להשתמש באפליקציה כאורח."));
     } catch (e: any) {
       setBusy(false);
       Alert.alert(
-        'המחיקה נכשלה',
+        tr("המחיקה נכשלה"),
         String(e?.message ?? '').includes('unauthenticated')
-          ? 'ההתחברות פגה. יש להתחבר מחדש ולנסות שוב.'
-          : 'לא הצלחנו למחוק את החשבון כרגע. נסה שוב, ואם זה חוזר — פנה אלינו.',
+          ? tr("ההתחברות פגה. יש להתחבר מחדש ולנסות שוב.")
+          : tr("לא הצלחנו למחוק את החשבון כרגע. נסה שוב, ואם זה חוזר — פנה אלינו."),
       );
     }
   }
 
   return (
     <View style={s.screen}>
-      <ScreenHeader color={Colors.danger} title="מחיקת חשבון" onBack={() => navigation.goBack()} />
+      <ScreenHeader color={Colors.danger} title={tr("מחיקת חשבון")} onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
         <View style={s.card}>
-          <Text style={s.cardTitle}>מה יימחק</Text>
-          <Row icon="key-outline" color={Colors.danger}>ההתחברות עצמה — לא תוכל להיכנס עם החשבון הזה שוב</Row>
-          <Row icon="person-outline" color={Colors.danger}>הפרופיל שלך: שם, אימייל, עיר והרשאות</Row>
-          <Row icon="phone-portrait-outline" color={Colors.danger}>המכשירים שלך, כולל ההתראות שנשלחות אליהם</Row>
-          <Row icon="calendar-outline" color={Colors.danger}>תורים שקבעת למקווה — הם ישוחררו לאחרים</Row>
-          <Row icon="document-text-outline" color={Colors.danger}>בקשות שהגשת וטרם אושרו</Row>
+          <Text style={s.cardTitle}>{tr("מה יימחק")}</Text>
+          <Row icon="key-outline" color={Colors.danger}>{tr("ההתחברות עצמה — לא תוכל להיכנס עם החשבון הזה שוב")}</Row>
+          <Row icon="person-outline" color={Colors.danger}>{tr("הפרופיל שלך: שם, אימייל, עיר והרשאות")}</Row>
+          <Row icon="phone-portrait-outline" color={Colors.danger}>{tr("המכשירים שלך, כולל ההתראות שנשלחות אליהם")}</Row>
+          <Row icon="calendar-outline" color={Colors.danger}>{tr("תורים שקבעת למקווה — הם ישוחררו לאחרים")}</Row>
+          <Row icon="document-text-outline" color={Colors.danger}>{tr("בקשות שהגשת וטרם אושרו")}</Row>
         </View>
 
         <View style={s.card}>
-          <Text style={s.cardTitle}>מה יישאר, בלי השם שלך</Text>
+          <Text style={s.cardTitle}>{tr("מה יישאר, בלי השם שלך")}</Text>
           <Text style={s.cardNote}>
-            דברים שכבר פורסמו לקהילה ואנשים מסתמכים עליהם. הקשר אליך יינתק, אבל
-            הם לא יימחקו.
+            {tr("דברים שכבר פורסמו לקהילה ואנשים מסתמכים עליהם. הקשר אליך יינתק, אבל הם לא יימחקו.")}
           </Text>
-          <Row icon="gift-outline" color={Colors.textSecondary}>גמ״חים שהוספת</Row>
-          <Row icon="megaphone-outline" color={Colors.textSecondary}>אירועים שפרסמת</Row>
-          <Row icon="flag-outline" color={Colors.textSecondary}>דיווחים שהגשת — כולל כאלה שעדיין מטופלים</Row>
+          <Row icon="gift-outline" color={Colors.textSecondary}>{tr("גמ״חים שהוספת")}</Row>
+          <Row icon="megaphone-outline" color={Colors.textSecondary}>{tr("אירועים שפרסמת")}</Row>
+          <Row icon="flag-outline" color={Colors.textSecondary}>{tr("דיווחים שהגשת — כולל כאלה שעדיין מטופלים")}</Row>
         </View>
 
         {roles.length > 0 && (
           <View style={[s.card, s.warnCard]}>
             <View style={s.warnHead}>
               <Ionicons name="warning-outline" size={18} color={Colors.warning} />
-              <Text style={s.warnTitle}>יש לך תפקיד במערכת</Text>
+              <Text style={s.warnTitle}>{tr("יש לך תפקיד במערכת")}</Text>
             </View>
             <Text style={s.cardNote}>
-              {roles.map((r) => ROLE_SELF_LABELS[r] ?? r).join(', ')} — ההרשאה הזאת
-              תימחק יחד עם החשבון. אם אתה היחיד שמחזיק בה, לא יישאר מי שינהל את
-              התחום הזה עד שימונה מישהו אחר.
+              {roles.map((r) => ROLE_SELF_LABELS[r] ?? r).join(', ')}{' '}{tr("— ההרשאה הזאת תימחק יחד עם החשבון. אם אתה היחיד שמחזיק בה, לא יישאר מי שינהל את התחום הזה עד שימונה מישהו אחר.")}
             </Text>
           </View>
         )}
 
         <Text style={s.confirmLabel}>
-          כדי לאשר, הקלד <Text style={s.confirmWord}>{CONFIRM_WORD}</Text>
+          {tr("כדי לאשר, הקלד")}{' '}<Text style={s.confirmWord}>{CONFIRM_WORD}</Text>
         </Text>
         <TextInput
           value={typed}
@@ -136,12 +134,12 @@ export default function DeleteAccountScreen() {
           disabled={!confirmed || busy}
         >
           {busy ? <ActivityIndicator color="#fff" /> : (
-            <Text style={s.deleteText}>מחק את החשבון שלי לצמיתות</Text>
+            <Text style={s.deleteText}>{tr("מחק את החשבון שלי לצמיתות")}</Text>
           )}
         </TouchableOpacity>
 
         <TouchableOpacity style={s.cancelBtn} onPress={() => navigation.goBack()} disabled={busy}>
-          <Text style={s.cancelText}>ביטול</Text>
+          <Text style={s.cancelText}>{tr("ביטול")}</Text>
         </TouchableOpacity>
       </ScrollView>
     </View>
@@ -168,7 +166,7 @@ const s = StyleSheet.create({
   warnHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
   warnTitle: { fontSize: 14, fontWeight: '800', color: Colors.warning },
 
-  confirmLabel: { fontSize: 13.5, color: Colors.text, marginBottom: 6, textAlign: 'right' },
+  confirmLabel: { fontSize: 13.5, color: Colors.text, marginBottom: 6, textAlign: 'auto' },
   confirmWord: { fontWeight: '800', color: Colors.danger },
   input: {
     backgroundColor: Colors.cardBackground, borderWidth: 1.5, borderColor: Colors.border,

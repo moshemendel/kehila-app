@@ -5,6 +5,7 @@ import {
   getSelichotWindow, belongsToPreviousEvening,
   synagogueSelichotStart, isSelichotExcludedDay,
 } from './selichot';
+import { tr } from '../i18n/tr';
 
 /** How far ahead to list. A week is enough to plan around without being noise. */
 const LOOKAHEAD_DAYS = 7;
@@ -191,10 +192,10 @@ export function collectSelichot(
 
       const isToday = key === todayKey;
       const label = isMotzaeiShabbat
-        ? `מוצ״ש · ${dateTxt}`
+        ? tr("מוצ״ש · {{dateTxt}}", { dateTxt })
         : isToday
-          ? `היום · ${dateTxt}`
-          : `יום ${DAY_LABELS[d.getDay()]} · ${dateTxt}`;
+          ? tr("היום · {{dateTxt}}", { dateTxt })
+          : tr("יום {{p0}} · {{dateTxt}}", { p0: tr(DAY_LABELS[d.getDay()]), dateTxt });
       return { key, label, hebrewLabel, dateLabel: dateTxt, occurrences };
     });
 }

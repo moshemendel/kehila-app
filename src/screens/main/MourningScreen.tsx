@@ -31,13 +31,16 @@ import {
 import { liturgyFor, Liturgy, StudyNusach } from '../../utils/soulLetters';
 import { Colors, Spacing, Radius, CardShell } from '../../utils/theme';
 import { Cemetery, MourningService } from '../../types';
+import { fwdIcon, currentLang } from '../../i18n';
+import { transliterate } from '../../i18n/translit';
+import { tr } from '../../i18n/tr';
 
 const ACCENT = Colors.cemetery;
 
 const dmy = (d: Date) =>
   `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
 const WEEKDAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-const dayName = (d: Date) => `יום ${WEEKDAYS[d.getDay()]}`;
+const dayName = (d: Date) => tr("יום {{p0}}", { p0: tr(WEEKDAYS[d.getDay()]) });
 
 // ─── Collapsible section ──────────────────────────────────────────────────────
 
@@ -69,7 +72,7 @@ function Section({ icon, title, hint, children, open, onToggle, onLayout, closeA
           {closeAtEnd && (
             <TouchableOpacity style={s.closeEnd} onPress={onToggle} activeOpacity={0.75}>
               <Ionicons name="chevron-up" size={15} color={ACCENT} />
-              <Text style={s.closeEndTxt}>סגירה</Text>
+              <Text style={s.closeEndTxt}>{tr("סגירה")}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -106,13 +109,13 @@ function ServiceCard({ item }: { item: MourningService }) {
         {!!item.email && (
           <TouchableOpacity style={s.outlineBtn} onPress={() => open(`mailto:${item.email}`)} activeOpacity={0.75}>
             <Ionicons name="mail-outline" size={14} color={ACCENT} />
-            <Text style={s.outlineTxt}>שליחת מייל</Text>
+            <Text style={s.outlineTxt}>{tr("שליחת מייל")}</Text>
           </TouchableOpacity>
         )}
         {!!item.url && /^https:\/\//i.test(item.url) && (
           <TouchableOpacity style={s.outlineBtn} onPress={() => open(item.url!)} activeOpacity={0.75}>
             <Ionicons name="open-outline" size={14} color={ACCENT} />
-            <Text style={s.outlineTxt}>טופס / פרטים</Text>
+            <Text style={s.outlineTxt}>{tr("טופס / פרטים")}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -169,13 +172,13 @@ function DateSheet({ label, value, draft, onOpen, onConfirm, children }: {
             <View style={s.pickRow}>{children}</View>
             <View style={s.sheetBtns}>
               <TouchableOpacity style={s.sheetCancel} onPress={() => setOpen(false)} activeOpacity={0.75}>
-                <Text style={s.sheetCancelTxt}>ביטול</Text>
+                <Text style={s.sheetCancelTxt}>{tr("ביטול")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={s.sheetOk} activeOpacity={0.75}
                 onPress={() => { onConfirm(); setOpen(false); }}
               >
-                <Text style={s.sheetOkTxt}>אישור</Text>
+                <Text style={s.sheetOkTxt}>{tr("אישור")}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -238,7 +241,7 @@ function CivilDateField({ label, value, onChange, minYear }: {
 
   const years = [];
   for (let y = new Date().getFullYear(); y >= minYear; y--) years.push({ value: y, label: String(y) });
-  const months = CIVIL_MONTHS.map((name, i) => ({ value: i, label: name }));
+  const months = CIVIL_MONTHS.map((name, i) => ({ value: i, label: tr(name) }));
   const days = Array.from({ length: length(draft.year, draft.month) }, (_, i) =>
     ({ value: i + 1, label: String(i + 1) }));
 
@@ -298,8 +301,8 @@ interface DateEntry {
 
 /** Where the time of day can be looked up. */
 const FIND_THE_TIME: Record<EventName, string> = {
-  'פטירה': 'אפשר לברר את השעה בתעודת הפטירה או אצל החברה קדישא. על המצבה כתוב בדרך כלל התאריך העברי.',
-  'קבורה': 'אפשר לברר את השעה אצל החברה קדישא.',
+  get ['פטירה']() { return tr("אפשר לברר את השעה בתעודת הפטירה או אצל החברה קדישא. על המצבה כתוב בדרך כלל התאריך העברי."); },
+  get ['קבורה']() { return tr("אפשר לברר את השעה אצל החברה קדישא."); },
 };
 
 /**
@@ -315,14 +318,14 @@ function useDateEntry({ event, yearsBack }: { event: EventName; yearsBack: numbe
   const [civil, setCivil] = useState(() => new Date());
   const [time, setTime] = useState<TimeOfDay | null>(null);
 
-  const before = { date: civilToHDate(civil, false), when: 'לפני השקיעה' };
-  const after = { date: civilToHDate(civil, true), when: 'אחרי השקיעה' };
+  const before = { date: civilToHDate(civil, false), when: tr("לפני השקיעה") };
+  const after = { date: civilToHDate(civil, true), when: tr("אחרי השקיעה") };
   const outcomes: Outcome[] = calendar === 'hebrew' ? [{ date: hebrew }]
     : time === 'day' ? [{ date: before.date }]
     : time === 'night' ? [{ date: after.date }]
     : time === 'unknown' ? [before, after]
     : [];
-  const label = `תאריך ה${event}`;
+  const label = tr("תאריך ה{{event}}", { event: tr(event) });
 
   // The date already entered carries over to the other calendar, as far as it
   // is known: a civil date without its time does not settle a Hebrew one.
@@ -341,7 +344,7 @@ function useDateEntry({ event, yearsBack }: { event: EventName; yearsBack: numbe
   const fields = (
     <>
       <Chips
-        choices={[['hebrew', 'תאריך עברי'], ['civil', 'תאריך לועזי']]}
+        choices={[['hebrew', tr("תאריך עברי")], ['civil', tr("תאריך לועזי")]]}
         value={calendar} onPick={pickCalendar}
       />
       {calendar === 'hebrew' ? (
@@ -356,18 +359,18 @@ function useDateEntry({ event, yearsBack }: { event: EventName; yearsBack: numbe
             label={label} value={civil} onChange={setCivil}
             minYear={new Date().getFullYear() - yearsBack}
           />
-          <Text style={s.fieldLabel}>{`שעת ה${event}`}</Text>
+          <Text style={s.fieldLabel}>{tr("שעת ה{{event}}", { event: tr(event) })}</Text>
           <Chips<TimeOfDay | 'none'>
-            choices={[['day', 'לפני השקיעה'], ['night', 'אחרי השקיעה'], ['unknown', 'לא ידוע']]}
+            choices={[['day', tr("לפני השקיעה")], ['night', tr("אחרי השקיעה")], ['unknown', tr("לא ידוע")]]}
             value={time ?? 'none'} onPick={(v) => v !== 'none' && setTime(v)}
           />
           <Text style={s.resultNote}>
-            {`״אחרי השקיעה״ הוא עד חצות הלילה; אחרי חצות בוחרים ״לפני השקיעה״. ב${event} בין השקיעה לצאת הכוכבים יש לשאול רב.`}
+            {tr("״אחרי השקיעה״ הוא עד חצות הלילה; אחרי חצות בוחרים ״לפני השקיעה״. ב{{event}} בין השקיעה לצאת הכוכבים יש לשאול רב.", { event: tr(event) })}
           </Text>
-          {time === null && <Text style={s.askTime}>{`בחרו את שעת ה${event} כדי לראות את התוצאה.`}</Text>}
+          {time === null && <Text style={s.askTime}>{tr("בחרו את שעת ה{{event}} כדי לראות את התוצאה.", { event: tr(event) })}</Text>}
           {time === 'unknown' && (
             <Text style={s.askTime}>
-              {`מוצגות שתי האפשרויות. ${FIND_THE_TIME[event]} לקביעה יש לשאול רב.`}
+              {tr("מוצגות שתי האפשרויות. {{p0}} לקביעה יש לשאול רב.", { p0: FIND_THE_TIME[event] })}
             </Text>
           )}
         </>
@@ -386,7 +389,7 @@ function Outcomes({ entry, children }: { entry: DateEntry; children: (date: HDat
           {entry.calendar === 'civil' && (
             <View style={s.resultRow}>
               <Text style={s.resultLabel}>
-                {`תאריך ה${entry.event} העברי${when ? `, אם ${when}` : ''}`}
+                {tr("תאריך ה{{event}} העברי{{p1}}", { event: tr(entry.event), p1: when ? tr(", אם {{when}}", { when }) : '' })}
               </Text>
               <Text style={s.resultValue}>{formatHDate(date)}</Text>
             </View>
@@ -402,13 +405,13 @@ function Outcomes({ entry, children }: { entry: DateEntry; children: (date: HDat
 
 /** The date of death, and the next yahrzeit that follows from it. */
 function YahrzeitCalculator() {
-  const death = useDateEntry({ event: 'פטירה', yearsBack: 120 });
+  const death = useDateEntry({ event: "פטירה", yearsBack: 120 });
   return (
     <View>
       {death.fields}
       <Outcomes entry={death}>
         {(date) => nextYahrzeits(hdateToDate(date)).map((yz) => (
-          <DayRow key={yz.custom ?? 'all'} label={`יום השנה ה-${yz.years}`} date={yz.date} note={yz.custom} />
+          <DayRow key={yz.custom ?? 'all'} label={tr("יום השנה ה-{{years}}", { years: yz.years })} date={yz.date} note={yz.custom} />
         ))}
       </Outcomes>
     </View>
@@ -434,18 +437,18 @@ function AveilutDays({ burial }: { burial: HDate }) {
   const a = computeAveilut(hdateToDate(burial));
   return (
     <>
-      <DayRow label="סיום השבעה" date={a.shivaEnd} note="בבוקר היום השביעי, אחרי תפילת שחרית" />
-      <DayRow label="סיום השלושים" date={a.shloshimEnd} note="בבוקר היום השלושים" />
+      <DayRow label={tr("סיום השבעה")} date={a.shivaEnd} note={tr("בבוקר היום השביעי, אחרי תפילת שחרית")} />
+      <DayRow label={tr("סיום השלושים")} date={a.shloshimEnd} note={tr("בבוקר היום השלושים")} />
       <DayRow
-        label="י״ב חודש (לבנים על הורים)" date={a.twelveMonthEnd}
-        note={a.twelveMonthInLeapYear ? 'שנה מעוברת: האבלות היא י״ב חודשים, ומסתיימת לפני יום השנה' : undefined}
+        label={tr("י״ב חודש (לבנים על הורים)")} date={a.twelveMonthEnd}
+        note={a.twelveMonthInLeapYear ? tr("שנה מעוברת: האבלות היא י״ב חודשים, ומסתיימת לפני יום השנה") : undefined}
       />
     </>
   );
 }
 
 function AveilutCalculator() {
-  const burial = useDateEntry({ event: 'קבורה', yearsBack: 1 });
+  const burial = useDateEntry({ event: "קבורה", yearsBack: 1 });
 
   return (
     <View>
@@ -453,8 +456,7 @@ function AveilutCalculator() {
       <Outcomes entry={burial}>{(date) => <AveilutDays burial={date} />}</Outcomes>
 
       <Text style={s.disclaimer}>
-        החישוב כללי: יום הקבורה נחשב יום ראשון, וקבורה בלילה שייכת ליום שאחריו. חגים
-        משנים את הספירה — לשאלות הלכתיות יש לפנות לרב.
+        {tr("החישוב כללי: יום הקבורה נחשב יום ראשון, וקבורה בלילה שייכת ליום שאחריו. חגים משנים את הספירה — לשאלות הלכתיות יש לפנות לרב.")}
       </Text>
     </View>
   );
@@ -477,7 +479,7 @@ function CemeteryBlessing({ council }: { council?: Liturgy }) {
             key={k} style={[s.chip, nusach === k && s.chipOn]} onPress={() => setNusach(k)}
             activeOpacity={0.75} accessibilityRole="button" accessibilityState={{ selected: nusach === k }}
           >
-            <Text style={[s.chipTxt, nusach === k && s.chipTxtOn]}>{label}</Text>
+            <Text style={[s.chipTxt, nusach === k && s.chipTxtOn]}>{tr(label)}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -497,7 +499,7 @@ function PrayerLines({ lines, draft }: { lines: string[]; draft: boolean }) {
   const scale = useReadingScale();
   return (
     <>
-      {draft && <Text style={s.blessingRule}>הנוסח טרם אושר על ידי המועצה הדתית.</Text>}
+      {draft && <Text style={s.blessingRule}>{tr("הנוסח טרם אושר על ידי המועצה הדתית.")}</Text>}
       {lines.map((line, i) => (
         <Text
           key={i}
@@ -528,11 +530,11 @@ function EasternPrayer({ title, prayer, council, compose }: {
         style={s.readBtn} onPress={() => setReading(true)} activeOpacity={0.75} accessibilityRole="button"
       >
         <Ionicons name="play-circle-outline" size={18} color={ACCENT} />
-        <Text style={s.readBtnTxt}>קריאה עם גלילה</Text>
+        <Text style={s.readBtnTxt}>{tr("קריאה עם גלילה")}</Text>
       </TouchableOpacity>
       <PrayerLines lines={lines} draft={found.draft} />
       {reading && (
-        <ReadingModal accent={ACCENT} title={title} subtitle="נוסח עדות המזרח" onClose={() => setReading(false)}>
+        <ReadingModal accent={ACCENT} title={title} subtitle={tr("נוסח עדות המזרח")} onClose={() => setReading(false)}>
           <View style={s.card}>
             <PrayerLines lines={lines} draft={found.draft} />
           </View>
@@ -563,15 +565,15 @@ function BirkatAvelim({ cityId, council }: { cityId: string; council?: Liturgy }
       <View style={s.todayBox}>
         <Text style={s.todayTxt}>
           {formatHebrewDate(day)}
-          {today.length ? ` · היום ${names}, והתוספות מופיעות במקומן.` : ' · היום אין תוספות.'}
-          {' '}התאריך מתחלף בשקיעה.
+          {today.length ? tr(" · היום {{names}}, והתוספות מופיעות במקומן.", { names }) : tr(" · היום אין תוספות.")}
+          {' '}{tr("התאריך מתחלף בשקיעה.")}
         </Text>
         <TouchableOpacity onPress={() => setShowAll((v) => !v)} activeOpacity={0.75} accessibilityRole="button">
-          <Text style={s.todayBtn}>{showAll ? 'הצגה לפי היום בלבד' : 'הצגת כל התוספות'}</Text>
+          <Text style={s.todayBtn}>{showAll ? tr("הצגה לפי היום בלבד") : tr("הצגת כל התוספות")}</Text>
         </TouchableOpacity>
       </View>
       <EasternPrayer
-        title="ברכת המזון לאבלים" prayer="birkatAvelim" council={council}
+        title={tr("ברכת המזון לאבלים")} prayer="birkatAvelim" council={council}
         compose={(lines) => withAdditions(lines, showAll ? ALL_OCCASIONS : today)}
       />
     </View>
@@ -607,7 +609,7 @@ function CemeteryCard({ item, areaNames, navTarget, onNavigate }: {
       {hasNavTarget(navTarget) && (
         <TouchableOpacity style={s.directionsBtn} onPress={() => onNavigate(navTarget)} activeOpacity={0.75}>
           <Ionicons name="navigate-outline" size={14} color={ACCENT} />
-          <Text style={s.directionsTxt}>ניווט</Text>
+          <Text style={s.directionsTxt}>{tr("ניווט")}</Text>
         </TouchableOpacity>
       )}
 
@@ -640,7 +642,7 @@ export default function MourningScreen() {
 
   function areaNamesFor(c: Cemetery): string {
     return (c.areaIds ?? [])
-      .map((id) => areas.find((a) => a.id === id)?.name)
+      .map((id) => { const n = areas.find((a) => a.id === id)?.name; return n ? transliterate(n, currentLang()) : n; })
       .filter(Boolean)
       .join(' + ');
   }
@@ -670,19 +672,19 @@ export default function MourningScreen() {
       const at = shape.rows && shape.graves ? locateGrave(shape, row, grave, { rows: shape.rows, graves: shape.graves }) : null;
       const target = at ?? plotCentre(shape);
       return {
-        label: at ? 'ניווט לקבר (בקירוב)' : `ניווט לחלקה ${plot}`,
+        label: at ? tr("ניווט לקבר (בקירוב)") : tr("ניווט לחלקה {{plot}}", { plot }),
         go: () => navigateTo({ latitude: target.latitude, longitude: target.longitude, walking: true }),
       };
     }
     const pin = plot ? c.plots?.[key] : undefined;
     if (pin) {
       return {
-        label: `ניווט לחלקה ${plot}`,
+        label: tr("ניווט לחלקה {{plot}}", { plot }),
         go: () => navigateTo({ latitude: pin.latitude, longitude: pin.longitude }),
       };
     }
     const target = navTargetFor(c);
-    return hasNavTarget(target) ? { label: 'ניווט לבית העלמין', go: () => navigateTo(target) } : undefined;
+    return hasNavTarget(target) ? { label: tr("ניווט לבית העלמין"), go: () => navigateTo(target) } : undefined;
   }
 
   const services = city?.mourningServices ?? [];
@@ -712,8 +714,8 @@ export default function MourningScreen() {
     <View style={s.container}>
       <ScreenHeader
         color={ACCENT}
-        title="אבלות"
-        subtitle="מידע ושירותים למשפחות האבלות"
+        title={tr("אבלות")}
+        subtitle={tr("מידע ושירותים למשפחות האבלות")}
       />
 
       <ScrollView
@@ -722,11 +724,11 @@ export default function MourningScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <Section icon="flower-outline" title="בתי עלמין" hint="אנשי קשר, כתובות וניווט" {...section('cemeteries')}>
+        <Section icon="flower-outline" title={tr("בתי עלמין")} hint={tr("אנשי קשר, כתובות וניווט")} {...section('cemeteries')}>
           {loading ? (
             <ActivityIndicator color={ACCENT} style={{ marginVertical: 20 }} />
           ) : cemeteries.length === 0 ? (
-            <Text style={s.emptyText}>אין עדיין מידע על בתי עלמין</Text>
+            <Text style={s.emptyText}>{tr("אין עדיין מידע על בתי עלמין")}</Text>
           ) : (
             cemeteries.map((c) => (
               <CemeteryCard
@@ -741,11 +743,11 @@ export default function MourningScreen() {
 
         {city?.deceasedSearch && <DeceasedSearch cityId={cityId} onNavigate={navigateToGrave} />}
 
-        <Section {...section('calculator')} icon="calculator-outline" title="מחשבון אבלות" hint="שבעה, שלושים וי״ב חודש">
+        <Section {...section('calculator')} icon="calculator-outline" title={tr("מחשבון אבלות")} hint={tr("שבעה, שלושים וי״ב חודש")}>
           <AveilutCalculator />
         </Section>
 
-        <Section {...section('yahrzeit')} icon="calendar-outline" title="יום השנה (יארצייט)" hint="לפי תאריך פטירה עברי או לועזי">
+        <Section {...section('yahrzeit')} icon="calendar-outline" title={tr("יום השנה (יארצייט)")} hint={tr("לפי תאריך פטירה עברי או לועזי")}>
           <YahrzeitCalculator />
         </Section>
 
@@ -756,21 +758,21 @@ export default function MourningScreen() {
         >
           <Ionicons name="book-outline" size={20} color={ACCENT} />
           <View style={{ flex: 1 }}>
-            <Text style={s.sectionTitle}>לימוד לעילוי נשמה</Text>
-            <Text style={s.sectionHint}>תהילים, משניות ומזמורי בית העלמין לפי שם הנפטר/ת</Text>
+            <Text style={s.sectionTitle}>{tr("לימוד לעילוי נשמה")}</Text>
+            <Text style={s.sectionHint}>{tr("תהילים, משניות ומזמורי בית העלמין לפי שם הנפטר/ת")}</Text>
           </View>
-          <Ionicons name="chevron-back" size={18} color={Colors.textMuted} />
+          <Ionicons name={fwdIcon()} size={18} color={Colors.textMuted} />
         </TouchableOpacity>
 
-        <Section {...section('blessing')} icon="chatbubble-ellipses-outline" title="ברכת בית העלמין" hint="נאמרת בראיית קברי ישראל">
+        <Section {...section('blessing')} icon="chatbubble-ellipses-outline" title={tr("ברכת בית העלמין")} hint={tr("נאמרת בראיית קברי ישראל")}>
           <CemeteryBlessing council={city?.mourningLiturgy} />
         </Section>
 
-        <Section {...section('tziduk')} icon="reader-outline" title="צידוק הדין" hint="נוסח עדות המזרח" closeAtEnd>
-          <EasternPrayer title="צידוק הדין" prayer="tzidukHaDin" council={city?.mourningLiturgy} />
+        <Section {...section('tziduk')} icon="reader-outline" title={tr("צידוק הדין")} hint={tr("נוסח עדות המזרח")} closeAtEnd>
+          <EasternPrayer title={tr("צידוק הדין")} prayer="tzidukHaDin" council={city?.mourningLiturgy} />
         </Section>
 
-        <Section {...section('birkat')} icon="restaurant-outline" title="ברכת המזון לאבלים" hint="נוסח עדות המזרח" closeAtEnd>
+        <Section {...section('birkat')} icon="restaurant-outline" title={tr("ברכת המזון לאבלים")} hint={tr("נוסח עדות המזרח")} closeAtEnd>
           <BirkatAvelim cityId={cityId} council={city?.mourningLiturgy} />
         </Section>
       </ScrollView>

@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { hanukkahStatus, hanukkahHeadline, hanukkahShabbatNote } from '../utils/hanukkah';
 import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
+import { fwdIcon } from '../i18n';
+import { tr } from '../i18n/tr';
 
 /**
  * The way into the Hanukkah page: from a week before the first candle until the
@@ -19,12 +21,12 @@ export default function HanukkahCard({ now }: { now: Date }) {
     <TouchableOpacity style={st.card} onPress={() => navigation.navigate('Hanukkah')} activeOpacity={0.85}>
       <View style={st.left}><Text style={st.emoji}>🕎</Text></View>
       <View style={st.body}>
-        <Text style={st.heading}>חנוכה</Text>
+        <Text style={st.heading}>{tr("חנוכה")}</Text>
         <Text style={st.headline}>{hanukkahHeadline(status)}</Text>
         {!!shabbatNote && <Text style={st.note}>{shabbatNote}</Text>}
-        <Text style={st.hint}>סדר ההדלקה, תפילות ומנהגים</Text>
+        <Text style={st.hint}>{tr("סדר ההדלקה, תפילות ומנהגים")}</Text>
       </View>
-      <Ionicons name="chevron-back" size={18} color={Colors.gold} style={{ marginLeft: 12 }} />
+      <Ionicons name={fwdIcon()} size={18} color={Colors.gold} style={{ marginEnd: 12 }} />
     </TouchableOpacity>
   );
 }

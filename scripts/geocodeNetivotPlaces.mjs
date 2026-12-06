@@ -36,7 +36,7 @@ const lon0 = c.longitude ?? c.lng ?? c.lon ?? city?.longitude;
 console.log('city:', cityName, lat0, lon0);
 
 const targets = [];
-for (const col of ['synagogues', 'mikvaot']) {
+for (const col of (arg('--cols') ?? 'synagogues,mikvaot').split(',')) {
   const snap = await db.collection(col).where('cityId', '==', CITY).get();
   for (const d of snap.docs) {
     const x = d.data();

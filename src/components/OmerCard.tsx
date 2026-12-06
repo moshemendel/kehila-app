@@ -11,6 +11,8 @@ import {
   loadOmerNusach, saveOmerNusach,
   OmerReminder, OmerNusach, DEFAULT_OMER_TIME,
 } from '../utils/omer';
+import { fwdIcon } from '../i18n';
+import { tr } from '../i18n/tr';
 
 /**
  * Sefirat HaOmer, as a card of its own. Shown only on the evenings a count is
@@ -46,7 +48,7 @@ export default function OmerCard({ now }: { now: Date }) {
       const off = { ...next, enabled: false };
       setRem(off);
       await saveAndSyncOmerReminder(off);
-      Alert.alert('אין הרשאה להתראות', 'כדי לקבל תזכורת יש לאפשר התראות לאפליקציה בהגדרות המכשיר.');
+      Alert.alert(tr("אין הרשאה להתראות"), tr("כדי לקבל תזכורת יש לאפשר התראות לאפליקציה בהגדרות המכשיר."));
     }
   }
 
@@ -63,7 +65,7 @@ export default function OmerCard({ now }: { now: Date }) {
       <TouchableOpacity style={st.card} onPress={() => setOpen(true)} activeOpacity={0.85}>
         <View style={st.left}><Text style={st.emoji}>🌾</Text></View>
         <View style={st.body}>
-          <Text style={st.heading}>ספירת העומר · הערב</Text>
+          <Text style={st.heading}>{tr("ספירת העומר · הערב")}</Text>
           <Text style={st.count}>{omerCountLine(n)}</Text>
           {!!weeks && <Text style={st.weeks}>{weeks}</Text>}
           <View style={st.hintRow}>
@@ -73,21 +75,21 @@ export default function OmerCard({ now }: { now: Date }) {
               color={rem.enabled ? Colors.gold : Colors.textMuted}
             />
             <Text style={st.hint}>
-              {rem.enabled ? `תזכורת ב-${rem.time} · נוסח הברכה` : 'נוסח הברכה ותזכורת'}
+              {rem.enabled ? tr("תזכורת ב-{{time}} · נוסח הברכה", { time: rem.time }) : tr("נוסח הברכה ותזכורת")}
             </Text>
           </View>
         </View>
-        <Ionicons name="chevron-back" size={18} color={Colors.gold} style={{ marginLeft: 12 }} />
+        <Ionicons name={fwdIcon()} size={18} color={Colors.gold} style={{ marginEnd: 12 }} />
       </TouchableOpacity>
 
-      <BottomSheetModal visible={open} onClose={() => setOpen(false)} title="ספירת העומר" sheetStyle={st.sheet}>
+      <BottomSheetModal visible={open} onClose={() => setOpen(false)} title={tr("ספירת העומר")} sheetStyle={st.sheet}>
         <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
-          <Text style={st.sheetCount}>הערב · {omerCountLine(n)}</Text>
+          <Text style={st.sheetCount}>{tr("הערב ·")}{' '}{omerCountLine(n)}</Text>
           {!!weeks && <Text style={st.sheetWeeks}>{weeks}</Text>}
-          <Text style={st.note}>הספירה נאמרת בעמידה, לאחר צאת הכוכבים.</Text>
+          <Text style={st.note}>{tr("הספירה נאמרת בעמידה, לאחר צאת הכוכבים.")}</Text>
 
           <View style={st.nusachRow}>
-            {([['ashkenaz', 'אשכנזים'], ['sepharad', 'ספרדים']] as [OmerNusach, string][]).map(([k, label]) => (
+            {([['ashkenaz', tr("אשכנזים")], ['sepharad', tr("ספרדים")]] as [OmerNusach, string][]).map(([k, label]) => (
               <TouchableOpacity
                 key={k}
                 style={[st.nusachChip, nusach === k && st.nusachChipOn]}
@@ -106,7 +108,7 @@ export default function OmerCard({ now }: { now: Date }) {
           ))}
 
           <View style={st.remBox}>
-            <Text style={st.sectionTitle}>תזכורת</Text>
+            <Text style={st.sectionTitle}>{tr("תזכורת")}</Text>
             <View style={st.remRow}>
               <TouchableOpacity
                 style={[st.remBtn, rem.enabled && st.remBtnOn]}
@@ -119,7 +121,7 @@ export default function OmerCard({ now }: { now: Date }) {
                   color={rem.enabled ? Colors.white : Colors.gold}
                 />
                 <Text style={[st.remTxt, rem.enabled && st.remTxtOn]}>
-                  {rem.enabled ? 'תזכורת פעילה' : 'הזכר לי כל ערב'}
+                  {rem.enabled ? tr("תזכורת פעילה") : tr("הזכר לי כל ערב")}
                 </Text>
               </TouchableOpacity>
               {/* The time is always editable: picking one before switching the

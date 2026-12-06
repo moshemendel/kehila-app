@@ -12,6 +12,7 @@
  */
 
 import * as LocalAuthentication from 'expo-local-authentication';
+import { tr } from '../i18n/tr';
 
 // Once authenticated, stay unlocked briefly so navigating between management
 // screens (e.g. ManageMikveh → ManageAppointments) doesn't re-prompt.
@@ -38,8 +39,8 @@ export async function requireManagerAuth(): Promise<boolean> {
   }
 
   const result = await LocalAuthentication.authenticateAsync({
-    promptMessage: 'אימות זהות לכניסה לאזור הניהול',
-    cancelLabel: 'ביטול',
+    promptMessage: tr("אימות זהות לכניסה לאזור הניהול"),
+    cancelLabel: tr("ביטול"),
     disableDeviceFallback: false, // fall back to device PIN if biometrics fail
   });
 

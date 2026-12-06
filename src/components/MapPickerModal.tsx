@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { Colors, Spacing, Radius } from '../utils/theme';
 import { geocodeAddress, GeocodeUnavailable } from '../utils/geocodeAddress';
+import { tr } from '../i18n/tr';
 
 // Last-resort centre when neither an existing pin nor a city centre is known.
 const DEFAULT_REGION: Region = {
@@ -133,7 +134,7 @@ export default function MapPickerModal({
       if (hits.length === 0) {
         // Routine, not exceptional: newer streets are in no address database
         // yet. Say what to do instead of only reporting failure.
-        setSearchMsg('הכתובת לא נמצאה. אפשר ללחוץ ישירות על המפה — בתצוגת לוויין רואים את הבניינים.');
+        setSearchMsg(tr("הכתובת לא נמצאה. אפשר ללחוץ ישירות על המפה — בתצוגת לוויין רואים את הבניינים."));
         return;
       }
       const best = hits[0];
@@ -143,12 +144,12 @@ export default function MapPickerModal({
         latitudeDelta: 0.004, longitudeDelta: 0.004,
       }, 500);
       setSearchMsg(hits.length > 1
-        ? 'נמצאו כמה תוצאות — הוצגה הקרובה ביותר. אפשר לתקן בלחיצה על המפה.'
+        ? tr("נמצאו כמה תוצאות — הוצגה הקרובה ביותר. אפשר לתקן בלחיצה על המפה.")
         : null);
     } catch (e) {
       setSearchMsg(e instanceof GeocodeUnavailable
-        ? 'שירות איתור הכתובות אינו זמין במכשיר. יש לבחור מהמפה.'
-        : 'שגיאה באיתור הכתובת. יש לבחור מהמפה.');
+        ? tr("שירות איתור הכתובות אינו זמין במכשיר. יש לבחור מהמפה.")
+        : tr("שגיאה באיתור הכתובת. יש לבחור מהמפה."));
     } finally {
       setSeeking(false);
     }
@@ -166,7 +167,7 @@ export default function MapPickerModal({
           <TouchableOpacity style={s.closeBtn} onPress={onClose}>
             <Ionicons name="close" size={22} color={Colors.text} />
           </TouchableOpacity>
-          <Text style={s.title}>בחר מיקום</Text>
+          <Text style={s.title}>{tr("בחר מיקום")}</Text>
           <View style={{ width: 36 }} />
         </View>
 
@@ -176,7 +177,7 @@ export default function MapPickerModal({
             style={s.searchInput}
             value={search}
             onChangeText={(v) => { setSearch(v); setSearchMsg(null); }}
-            placeholder="כתובת לאיתור"
+            placeholder={tr("כתובת לאיתור")}
             placeholderTextColor={Colors.textMuted}
             textAlign="right"
             returnKeyType="search"
@@ -190,12 +191,12 @@ export default function MapPickerModal({
             {seeking
               ? <ActivityIndicator size="small" color={Colors.primary} />
               : <Ionicons name="search" size={16} color={Colors.primary} />}
-            <Text style={s.seekTxt}>אתר</Text>
+            <Text style={s.seekTxt}>{tr("אתר")}</Text>
           </TouchableOpacity>
         </View>
         {searchMsg
           ? <Text style={s.searchMsg}>{searchMsg}</Text>
-          : <Text style={s.hint}>לחץ על המפה להצבת סיכה</Text>}
+          : <Text style={s.hint}>{tr("לחץ על המפה להצבת סיכה")}</Text>}
 
         {/* Map */}
         <View style={s.mapContainer}>
@@ -236,7 +237,7 @@ export default function MapPickerModal({
             onPress={() => setMapType((t) => (t === 'hybrid' ? 'standard' : 'hybrid'))}
           >
             <Ionicons name="layers-outline" size={15} color={Colors.text} />
-            <Text style={s.layerTxt}>{mapType === 'hybrid' ? 'רחובות' : 'לוויין'}</Text>
+            <Text style={s.layerTxt}>{mapType === 'hybrid' ? tr("רחובות") : tr("לוויין")}</Text>
           </TouchableOpacity>
 
           {/* My location button */}
@@ -254,7 +255,7 @@ export default function MapPickerModal({
               {pin.lat.toFixed(6)},  {pin.lon.toFixed(6)}
             </Text>
           ) : (
-            <Text style={s.coordsEmpty}>לא נבחר מיקום</Text>
+            <Text style={s.coordsEmpty}>{tr("לא נבחר מיקום")}</Text>
           )}
           <TouchableOpacity
             style={[s.confirmBtn, !pin && s.confirmBtnDisabled]}
@@ -262,7 +263,7 @@ export default function MapPickerModal({
             disabled={!pin}
           >
             <Ionicons name="checkmark" size={18} color={Colors.white} />
-            <Text style={s.confirmText}>אשר מיקום</Text>
+            <Text style={s.confirmText}>{tr("אשר מיקום")}</Text>
           </TouchableOpacity>
         </View>
       </View>

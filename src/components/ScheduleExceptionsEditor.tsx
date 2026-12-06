@@ -6,13 +6,14 @@ import MultiDateCalendar from './MultiDateCalendar';
 import { Colors, Spacing, Radius } from '../utils/theme';
 import { PrayerKind, ScheduleException, WeeklySchedule } from '../types';
 import { civilDateKey, slotKeyOf, slotRuleLabel, formatDays } from '../utils/prayerUtils';
+import { tr } from '../i18n/tr';
 
 const PRAYERS: { key: PrayerKind; label: string }[] = [
-  { key: 'shacharit', label: 'שחרית' },
-  { key: 'mincha',    label: 'מנחה' },
-  { key: 'maariv',    label: 'ערבית' },
+  { key: 'shacharit', get label() { return tr("שחרית"); } },
+  { key: 'mincha',    get label() { return tr("מנחה"); } },
+  { key: 'maariv',    get label() { return tr("ערבית"); } },
 ];
-const PRAYER_LABEL: Record<PrayerKind, string> = { shacharit: 'שחרית', mincha: 'מנחה', maariv: 'ערבית' };
+const PRAYER_LABEL: Record<PrayerKind, string> = { get shacharit() { return tr("שחרית"); }, get mincha() { return tr("מנחה"); }, get maariv() { return tr("ערבית"); } };
 
 const dayMs = 86_400_000;
 const parseKey = (k: string) => new Date(`${k}T12:00:00`);
@@ -116,20 +117,20 @@ export default function ScheduleExceptionsEditor({ value, onChange, weeklySchedu
   return (
     <View>
       {upcoming.length === 0 ? (
-        <Text style={st.empty}>אין ביטולים קרובים</Text>
+        <Text style={st.empty}>{tr("אין ביטולים קרובים")}</Text>
       ) : (
         upcoming.map((e) => (
           <View key={e.id} style={st.row}>
             <View style={{ flex: 1 }}>
               <Text style={st.rowTitle}>
-                {PRAYER_LABEL[e.prayer]}{e.label ? ` ${e.label}` : e.time ? ` ${e.time}` : ' (הכול)'} · {rangeLabel(e)}
+                {PRAYER_LABEL[e.prayer]}{e.label ? ` ${e.label}` : e.time ? ` ${e.time}` : tr(" (הכול)")} · {rangeLabel(e)}
               </Text>
               {!!e.reason && <Text style={st.rowSub}>{e.reason}</Text>}
             </View>
             <TouchableOpacity
               onPress={() => onChange(value.filter((x) => x.id !== e.id))}
               hitSlop={10}
-              accessibilityLabel="החזר את המניין"
+              accessibilityLabel={tr("החזר את המניין")}
             >
               <Ionicons name="close-circle" size={22} color={Colors.textMuted} />
             </TouchableOpacity>
@@ -139,13 +140,13 @@ export default function ScheduleExceptionsEditor({ value, onChange, weeklySchedu
 
       <TouchableOpacity style={st.addBtn} onPress={() => setOpen(true)} activeOpacity={0.8}>
         <Ionicons name="close-circle-outline" size={18} color={Colors.primary} />
-        <Text style={st.addBtnTxt}>בטל מניין</Text>
+        <Text style={st.addBtnTxt}>{tr("בטל מניין")}</Text>
       </TouchableOpacity>
 
-      <BottomSheetModal visible={open} onClose={() => { setOpen(false); reset(); }} title="ביטול מניין" avoidKeyboard>
+      <BottomSheetModal visible={open} onClose={() => { setOpen(false); reset(); }} title={tr("ביטול מניין")} avoidKeyboard>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: Spacing.md, gap: Spacing.sm }}>
-          <Text style={st.label}>אילו מניינים (אפשר כמה)</Text>
-          {options.every((o) => o.items.length === 0) && <Text style={st.empty}>אין מניינים קבועים בלוח</Text>}
+          <Text style={st.label}>{tr("אילו מניינים (אפשר כמה)")}</Text>
+          {options.every((o) => o.items.length === 0) && <Text style={st.empty}>{tr("אין מניינים קבועים בלוח")}</Text>}
           {options.filter((o) => o.items.length > 0).map((o) => (
             <View key={o.key} style={{ gap: 6 }}>
               <Text style={st.group}>{o.label}</Text>
@@ -164,15 +165,15 @@ export default function ScheduleExceptionsEditor({ value, onChange, weeklySchedu
             </View>
           ))}
 
-          <Text style={st.label}>באילו תאריכים</Text>
+          <Text style={st.label}>{tr("באילו תאריכים")}</Text>
           <MultiDateCalendar value={dates} onChange={setDates} color={Colors.primary} initialMode="gregorian" />
 
-          <Text style={st.label}>סיבה (יוצג למתפללים)</Text>
+          <Text style={st.label}>{tr("סיבה (יוצג למתפללים)")}</Text>
           <TextInput
             style={st.input}
             value={reason}
             onChangeText={setReason}
-            placeholder="למשל: טיול בית הכנסת"
+            placeholder={tr("למשל: טיול בית הכנסת")}
             placeholderTextColor={Colors.textMuted}
             maxLength={60}
           />
@@ -182,7 +183,7 @@ export default function ScheduleExceptionsEditor({ value, onChange, weeklySchedu
             disabled={dates.length === 0 || picked.length === 0}
             onPress={save}
           >
-            <Text style={st.saveBtnTxt}>בטל</Text>
+            <Text style={st.saveBtnTxt}>{tr("בטל")}</Text>
           </TouchableOpacity>
         </ScrollView>
       </BottomSheetModal>
@@ -212,7 +213,7 @@ const st = StyleSheet.create({
   chipTxtOn: { color: '#fff' },
   input: {
     borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md,
-    paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, color: Colors.text, textAlign: 'right',
+    paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, color: Colors.text, textAlign: 'auto',
   },
   saveBtn: { backgroundColor: Colors.primary, borderRadius: Radius.md, paddingVertical: 12, alignItems: 'center', marginTop: Spacing.md },
   saveBtnTxt: { color: '#fff', fontSize: 15, fontWeight: '700' },

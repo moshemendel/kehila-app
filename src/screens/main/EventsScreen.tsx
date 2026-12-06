@@ -11,10 +11,12 @@ import { useEventsFeed } from '../../context/EventsContext';
 import { useSynagogueEventReminders } from '../../context/SynagogueEventRemindersContext';
 import { Colors, Spacing, Radius } from '../../utils/theme';
 import { EventCategory, CommunityEvent } from '../../types';
+import { fwdIcon } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 const CATEGORY_LABELS: Record<string, string> = {
-  alert: '🚨 התראות', shiur: '📚 שיעורים', community: '👥 קהילה',
-  holiday: '✡ חגים', charity: '❤️ צדקה', youth: '🧑 נוער', announcement: '📢 הודעות',
+  get alert() { return tr("🚨 התראות"); }, get shiur() { return tr("📚 שיעורים"); }, get community() { return tr("👥 קהילה"); },
+  get holiday() { return tr("✡ חגים"); }, get charity() { return tr("❤️ צדקה"); }, get youth() { return tr("🧑 נוער"); }, get announcement() { return tr("📢 הודעות"); },
 };
 
 /**
@@ -107,14 +109,14 @@ export default function EventsScreen() {
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <ScreenHeader
         color={Colors.events}
-        title="אירועים והודעות"
+        title={tr("אירועים והודעות")}
         actions={
           <>
             {/* Mark all read — shown only when there are unread events */}
             {unreadCount > 0 && !showFavoritesOnly && (
               <TouchableOpacity style={styles.markAllBtn} onPress={markAllRead} activeOpacity={0.8}>
                 <Ionicons name="checkmark-done-outline" size={15} color={Colors.white} />
-                <Text style={styles.markAllTxt}>סמן הכל כנקרא</Text>
+                <Text style={styles.markAllTxt}>{tr("סמן הכל כנקרא")}</Text>
               </TouchableOpacity>
             )}
             {favoriteEvents.length > 0 && (
@@ -128,7 +130,7 @@ export default function EventsScreen() {
                   color={showFavoritesOnly ? Colors.gold : Colors.white}
                 />
                 <Text style={[styles.favToggleText, showFavoritesOnly && styles.favToggleTextActive]}>
-                  מועדפים {favoriteEvents.length}
+                  {tr("מועדפים")}{' '}{favoriteEvents.length}
                 </Text>
               </TouchableOpacity>
             )}
@@ -138,7 +140,7 @@ export default function EventsScreen() {
         {unreadAlerts.length > 0 && !showFavoritesOnly && (
           <View style={styles.alertBadge}>
             <Ionicons name="warning" size={14} color={Colors.white} />
-            <Text style={styles.alertBadgeText}>{unreadAlerts.length} התראות לא נקראו</Text>
+            <Text style={styles.alertBadgeText}>{unreadAlerts.length}{' '}{tr("התראות לא נקראו")}</Text>
           </View>
         )}
       </ScreenHeader>
@@ -147,14 +149,14 @@ export default function EventsScreen() {
       <FilterBar
         values={filters}
         onChange={(key, val) => setFilters((p) => ({ ...p, [key]: val }))}
-        filters={[{ key: 'category', label: 'קטגוריה', options: categoryOptions, activeColor: Colors.events }]}
+        filters={[{ key: 'category', label: tr("קטגוריה"), options: categoryOptions, activeColor: Colors.events }]}
       />
 
       {/* ── Content ─────────────────────────────────────────────────────────── */}
       {loading ? (
         <ActivityIndicator color={Colors.white} style={{ marginTop: 40 }} size="large" />
       ) : error ? (
-        <Text style={styles.errorText}>שגיאה בטעינת הנתונים: {error}</Text>
+        <Text style={styles.errorText}>{tr("שגיאה בטעינת הנתונים:")}{' '}{error}</Text>
       ) : (
         <FlatList
           data={visible}
@@ -178,11 +180,11 @@ export default function EventsScreen() {
                 <Ionicons name="notifications" size={16} color={Colors.events} />
                 <Text style={styles.synBannerTxt}>
                   {remindedEvents.length === 1
-                    ? 'תזכורת אחת מבית כנסת'
-                    : `${remindedEvents.length} תזכורות מבתי כנסת`}
-                  {' · לצפייה בהכל'}
+                    ? tr("תזכורת אחת מבית כנסת")
+                    : tr("{{length}} תזכורות מבתי כנסת", { length: remindedEvents.length })}
+                  {tr(" · לצפייה בהכל")}
                 </Text>
-                <Ionicons name="chevron-back-outline" size={16} color={Colors.textMuted} />
+                <Ionicons name={fwdIcon(true)} size={16} color={Colors.textMuted} />
               </TouchableOpacity>
             ) : null
           }
@@ -194,10 +196,10 @@ export default function EventsScreen() {
                 color={Colors.textMuted}
               />
               <Text style={styles.emptyText}>
-                {showFavoritesOnly ? 'אין אירועים מועדפים' : 'אין אירועים להציג'}
+                {showFavoritesOnly ? tr("אין אירועים מועדפים") : tr("אין אירועים להציג")}
               </Text>
               {showFavoritesOnly && (
-                <Text style={styles.emptySub}>סמן אירוע עם ★ כדי לקבל תזכורת</Text>
+                <Text style={styles.emptySub}>{tr("סמן אירוע עם ★ כדי לקבל תזכורת")}</Text>
               )}
             </View>
           }
@@ -259,7 +261,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.events + '40',
     paddingHorizontal: Spacing.md, paddingVertical: 11, marginBottom: Spacing.md,
   },
-  synBannerTxt: { flex: 1, fontSize: 13, fontWeight: '600', color: Colors.text, textAlign: 'right' },
+  synBannerTxt: { flex: 1, fontSize: 13, fontWeight: '600', color: Colors.text, textAlign: 'auto' },
 
   cardWrap: { position: 'relative' },
   unreadDot: {

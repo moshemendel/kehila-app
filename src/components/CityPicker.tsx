@@ -9,6 +9,7 @@ import BottomSheetModal from './BottomSheetModal';
 import { useCities } from '../hooks/useCities';
 import { Colors, Spacing, Radius } from '../utils/theme';
 import { City } from '../types';
+import { tr } from '../i18n/tr';
 
 interface Props {
   visible: boolean;
@@ -38,13 +39,13 @@ export default function CityPicker({ visible, selectedCityId, onSelect, onClose 
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        setDetectHint('לא ניתן לגשת למיקום');
+        setDetectHint(tr("לא ניתן לגשת למיקום"));
         return;
       }
       const pos    = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const places = await Location.reverseGeocodeAsync(pos.coords);
       const p      = places[0];
-      if (!p) { setDetectHint('לא ניתן לזהות עיר'); return; }
+      if (!p) { setDetectHint(tr("לא ניתן לזהות עיר")); return; }
 
       const detectedName = (p.city ?? p.subregion ?? p.district ?? '').toLowerCase();
 
@@ -57,12 +58,12 @@ export default function CityPicker({ visible, selectedCityId, onSelect, onClose 
         onSelect(match);
         onClose();
       } else {
-        const displayName = p.city ?? p.subregion ?? 'עיר לא מזוהה';
-        setDetectHint(`זוהה: ${displayName} — העיר אינה ברשימה. בקש ממנהל המערכת להוסיפה.`);
+        const displayName = p.city ?? p.subregion ?? tr("עיר לא מזוהה");
+        setDetectHint(tr("זוהה: {{displayName}} — העיר אינה ברשימה. בקש ממנהל המערכת להוסיפה.", { displayName }));
         setQuery(displayName);
       }
     } catch {
-      setDetectHint('שגיאה בזיהוי המיקום');
+      setDetectHint(tr("שגיאה בזיהוי המיקום"));
     } finally {
       setDetecting(false);
     }
@@ -78,7 +79,7 @@ export default function CityPicker({ visible, selectedCityId, onSelect, onClose 
     <BottomSheetModal
       visible={visible}
       onClose={handleClose}
-      title="בחר עיר"
+      title={tr("בחר עיר")}
       avoidKeyboard
     >
       {/* Search */}
@@ -86,7 +87,7 @@ export default function CityPicker({ visible, selectedCityId, onSelect, onClose 
         <Ionicons name="search-outline" size={16} color={Colors.textMuted} style={s.searchIcon} />
         <TextInput scrollEnabled={false}
           style={s.searchInput}
-          placeholder="חיפוש עיר..."
+          placeholder={tr("חיפוש עיר...")}
           value={query}
           onChangeText={setQuery}
           placeholderTextColor={Colors.textMuted}
@@ -106,7 +107,7 @@ export default function CityPicker({ visible, selectedCityId, onSelect, onClose 
           ? <ActivityIndicator size="small" color={Colors.primary} />
           : <Ionicons name="navigate-outline" size={16} color={Colors.primary} />}
         <Text style={s.detectText}>
-          {detecting ? 'מזהה מיקום...' : 'זהה את מיקומי אוטומטית'}
+          {detecting ? tr("מזהה מיקום...") : tr("זהה את מיקומי אוטומטית")}
         </Text>
       </TouchableOpacity>
 
@@ -123,9 +124,9 @@ export default function CityPicker({ visible, selectedCityId, onSelect, onClose 
         <View style={s.empty}>
           <Ionicons name="location-outline" size={40} color={Colors.textMuted} />
           <Text style={s.emptyText}>
-            {query ? `לא נמצאה עיר בשם "${query}"` : 'לא נמצאו ערים במערכת'}
+            {query ? tr("לא נמצאה עיר בשם \"{{query}}\"", { query }) : tr("לא נמצאו ערים במערכת")}
           </Text>
-          {!query && <Text style={s.emptyHint}>פנה למנהל המערכת להוסיף ערים</Text>}
+          {!query && <Text style={s.emptyHint}>{tr("פנה למנהל המערכת להוסיף ערים")}</Text>}
         </View>
       ) : (
         <FlatList

@@ -22,6 +22,7 @@ import { AuthStackParamList } from '../../types';
 import GuestInfoModal from '../../components/GuestInfoModal';
 import CityPicker from '../../components/CityPicker';
 import { useCities } from '../../hooks/useCities';
+import { tr } from '../../i18n/tr';
 
 const googleAuthConfig = (Constants.expoConfig?.extra as any)?.googleAuth ?? {};
 
@@ -61,8 +62,8 @@ export default function LoginScreen({ navigation }: Props) {
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const hint =
     errorCode !== null ? loginErrorMessage(errorCode)
-      : badEmail ? EMAIL_HINT
-        : missingPassword ? 'נשאר רק להוסיף סיסמה'
+      : badEmail ? tr(EMAIL_HINT)
+        : missingPassword ? tr("נשאר רק להוסיף סיסמה")
           : null;
   const wrongDetails = errorCode !== null && WRONG_DETAILS.includes(errorCode);
   const markEmail = badEmail || wrongDetails || errorCode === RESET_BAD_EMAIL;
@@ -77,7 +78,7 @@ export default function LoginScreen({ navigation }: Props) {
   async function handleForgotPassword() {
     const target = email.trim();
     if (!target) {
-      Alert.alert('שכחתי סיסמה', 'יש להזין את כתובת האימייל בשדה למעלה, ואז ללחוץ שוב.');
+      Alert.alert(tr("שכחתי סיסמה"), tr("יש להזין את כתובת האימייל בשדה למעלה, ואז ללחוץ שוב."));
       return;
     }
     setResetting(true);
@@ -96,10 +97,8 @@ export default function LoginScreen({ navigation }: Props) {
       setResetting(false);
     }
     Alert.alert(
-      'נשלח מייל לאיפוס',
-      `אם קיים חשבון עבור ${target}, נשלח אליו קישור לבחירת סיסמה חדשה.
-
-הקישור תקף לשעה. בדוק/י גם בתיקיית הספאם.`,
+      tr("נשלח מייל לאיפוס"),
+      tr("אם קיים חשבון עבור {{target}}, נשלח אליו קישור לבחירת סיסמה חדשה.\n\nהקישור תקף לשעה. בדוק/י גם בתיקיית הספאם.", { target }),
     );
   }
 
@@ -121,7 +120,7 @@ export default function LoginScreen({ navigation }: Props) {
       const response = await GoogleSignin.signIn();
       console.log(`[signin] +${since()}ms google picker done`);
       if (isSuccessResponse(response)) {
-        if (!response.data.idToken) throw new Error('לא התקבל אסימון זיהוי מ-Google');
+        if (!response.data.idToken) throw new Error(tr("לא התקבל אסימון זיהוי מ-Google"));
         const { user, created } = await signInWithGoogleCredential(response.data.idToken);
         console.log(`[signin] +${since()}ms firebase credential exchanged (new account: ${created})`);
         // ONLY for an account created just now. AuthContext's onAuthStateChanged
@@ -142,7 +141,7 @@ export default function LoginScreen({ navigation }: Props) {
       if (isErrorWithCode(e) && e.code === statusCodes.IN_PROGRESS) {
         // A sign-in is already underway (e.g. double-tap) — ignore.
       } else {
-        Alert.alert('שגיאה בהתחברות', e?.message ?? 'ההתחברות עם Google נכשלה');
+        Alert.alert(tr("שגיאה בהתחברות"), e?.message ?? tr("ההתחברות עם Google נכשלה"));
       }
     } finally {
       setGoogleLoading(false);
@@ -227,9 +226,9 @@ export default function LoginScreen({ navigation }: Props) {
               height={logoHeight}
               width={Math.round(logoHeight * (360 / 370))}
               viewBox="50 28 360 370"
-              accessibilityLabel="קהילה"
+              accessibilityLabel={tr("קהילה")}
             />
-            <Text style={styles.tagline}>כל שירותי הדת במקום אחד</Text>
+            <Text style={styles.tagline}>{tr("כל שירותי הדת במקום אחד")}</Text>
           </View>
 
           <TouchableOpacity style={styles.googleBtn} onPress={handleGooglePress} disabled={googleLoading}>
@@ -240,14 +239,14 @@ export default function LoginScreen({ navigation }: Props) {
                 {/* Google's own artwork, cut from their sign-in asset bundle: its
                     gradient cannot be drawn with react-native-svg. */}
                 <Image source={require('../../../assets/images/google-g.png')} style={styles.googleIcon} />
-                <Text style={styles.googleBtnText}>המשך עם Google</Text>
+                <Text style={styles.googleBtnText}>{tr("המשך עם Google")}</Text>
               </>
             )}
           </TouchableOpacity>
 
           <View style={styles.divider}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>או עם אימייל</Text>
+            <Text style={styles.dividerText}>{tr("או עם אימייל")}</Text>
             <View style={styles.dividerLine} />
           </View>
 
@@ -255,8 +254,8 @@ export default function LoginScreen({ navigation }: Props) {
             <Ionicons name="mail-outline" size={18} color={Colors.textSecondary} />
             <TextInput scrollEnabled={false}
               style={styles.input}
-              placeholder="אימייל"
-              accessibilityLabel="אימייל"
+              placeholder={tr("אימייל")}
+              accessibilityLabel={tr("אימייל")}
               placeholderTextColor={Colors.textMuted}
               value={email}
               onChangeText={(text) => { setEmail(text); setErrorCode(null); }}
@@ -273,8 +272,8 @@ export default function LoginScreen({ navigation }: Props) {
             </TouchableOpacity>
             <TextInput scrollEnabled={false}
               style={styles.input}
-              placeholder="סיסמה"
-              accessibilityLabel="סיסמה"
+              placeholder={tr("סיסמה")}
+              accessibilityLabel={tr("סיסמה")}
               placeholderTextColor={Colors.textMuted}
               value={password}
               onChangeText={(text) => { setPassword(text); setErrorCode(null); }}
@@ -293,7 +292,7 @@ export default function LoginScreen({ navigation }: Props) {
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Text style={styles.forgotTxt}>
-              {resetting ? 'שולח…' : 'שכחתי סיסמה'}
+              {resetting ? tr("שולח…") : tr("שכחתי סיסמה")}
             </Text>
           </TouchableOpacity>
 
@@ -311,24 +310,24 @@ export default function LoginScreen({ navigation }: Props) {
             {loading ? (
               <ActivityIndicator color={Colors.primary} />
             ) : (
-              <Text style={styles.loginBtnText}>התחבר</Text>
+              <Text style={styles.loginBtnText}>{tr("התחבר")}</Text>
             )}
           </TouchableOpacity>
 
           <TouchableOpacity onPress={() => navigation.navigate('Register')} style={styles.registerLink}>
             <Text style={styles.registerText}>
-              אין לך חשבון? <Text style={styles.registerLinkText}>הרשם כאן</Text>
+              {tr("אין לך חשבון?")}{' '}<Text style={styles.registerLinkText}>{tr("הרשם כאן")}</Text>
             </Text>
           </TouchableOpacity>
 
           <View style={styles.guestRow}>
             <TouchableOpacity onPress={handleContinueAsGuest} style={styles.guestBtn}>
-              <Text style={styles.guestBtnText}>המשך כאורח</Text>
+              <Text style={styles.guestBtnText}>{tr("המשך כאורח")}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => setGuestInfoVisible(true)}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              accessibilityLabel="משמעות התחברות כאורח"
+              accessibilityLabel={tr("משמעות התחברות כאורח")}
             >
               <Ionicons name="information-circle-outline" size={20} color={Colors.textSecondary} />
             </TouchableOpacity>
@@ -336,7 +335,7 @@ export default function LoginScreen({ navigation }: Props) {
 
           {SHOW_DEV_TOOLS && (
             <TouchableOpacity style={styles.demoBtn} onPress={loginAsDemo}>
-              <Text style={styles.demoBtnText}>✡ כניסת הדגמה (פיתוח בלבד)</Text>
+              <Text style={styles.demoBtnText}>{tr("✡ כניסת הדגמה (פיתוח בלבד)")}</Text>
             </TouchableOpacity>
           )}
         </ScrollView>
@@ -380,14 +379,14 @@ const WRONG_DETAILS = [
 
 function loginErrorMessage(code: string): string {
   if (WRONG_DETAILS.includes(code)) {
-    return 'האימייל, הסיסמה או שניהם לא נכונים. כדאי לבדוק ולנסות שוב.';
+    return tr("האימייל, הסיסמה או שניהם לא נכונים. כדאי לבדוק ולנסות שוב.");
   }
   const map: Record<string, string> = {
-    [RESET_BAD_EMAIL]: EMAIL_HINT,
-    'auth/too-many-requests': 'היו כמה ניסיונות ברצף. אפשר לנסות שוב בעוד כמה דקות.',
-    'auth/network-request-failed': 'אין כרגע חיבור. כדאי לבדוק את הרשת ולנסות שוב.',
+    [RESET_BAD_EMAIL]: tr(EMAIL_HINT),
+    'auth/too-many-requests': tr("היו כמה ניסיונות ברצף. אפשר לנסות שוב בעוד כמה דקות."),
+    'auth/network-request-failed': tr("אין כרגע חיבור. כדאי לבדוק את הרשת ולנסות שוב."),
   };
-  return map[code] ?? 'משהו השתבש. אפשר לנסות שוב.';
+  return map[code] ?? tr("משהו השתבש. אפשר לנסות שוב.");
 }
 
 const styles = StyleSheet.create({

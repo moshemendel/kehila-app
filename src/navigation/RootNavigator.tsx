@@ -43,6 +43,7 @@ import AboutScreen           from '../screens/main/AboutScreen';
 import { Colors } from '../utils/theme';
 import { SHOW_DEV_TOOLS } from '../utils/devTools';
 import { mark } from '../utils/startupTrace';
+import { tr } from '../i18n/tr';
 
 const Root = createNativeStackNavigator();
 
@@ -63,7 +64,7 @@ const Root = createNativeStackNavigator();
 const HEADER = {
   headerTintColor: Colors.white,
   headerTitleStyle: { fontWeight: '700' as const },
-  headerBackTitle: 'חזור',
+  get headerBackTitle() { return tr("חזור"); },
   headerStyle: { backgroundColor: Colors.primary },
 };
 const header = (backgroundColor: string) => ({ ...HEADER, headerStyle: { backgroundColor } });
@@ -155,7 +156,7 @@ export default function RootNavigator() {
   if (isLocked) {
     return (
       <ShabbatClosedScreen
-        title={lock.locked ? (lock.title ?? 'שבת שלום') : 'שבת שלום (בדיקה)'}
+        title={lock.locked ? (lock.title ?? tr("שבת שלום")) : tr("שבת שלום (בדיקה)")}
         kind={lock.kind}
         parasha={lock.parasha}
         reopenAt={lock.reopenAt}
@@ -222,7 +223,7 @@ export default function RootNavigator() {
       <Root.Screen
         name="SynagogueDetail"
         component={SynagogueDetailScreen}
-        options={{ ...header(Colors.primary), title: 'בית הכנסת', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.primary), title: tr("בית הכנסת"), contentStyle: stackContentStyle }}
       />
 
       {/* These two ran without the stack header, floating their own report and
@@ -234,26 +235,26 @@ export default function RootNavigator() {
       <Root.Screen
         name="BusinessDetail"
         component={BusinessDetailScreen}
-        options={{ ...header(Colors.kosher), title: 'בית עסק', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.kosher), title: tr("בית עסק"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="MikvehDetail"
         component={MikvehDetailScreen}
-        options={{ ...header(Colors.mikveh), title: 'מקווה', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.mikveh), title: tr("מקווה"), contentStyle: stackContentStyle }}
       />
 
       {/* Appointment booking — user-facing slot picker */}
       <Root.Screen
         name="AppointmentBooking"
         component={AppointmentBookingScreen}
-        options={{ ...header(Colors.mikveh), title: 'קביעת תור', contentStyle: { paddingBottom: 0 } }}
+        options={{ ...header(Colors.mikveh), title: tr("קביעת תור"), contentStyle: { paddingBottom: 0 } }}
       />
 
       {/* Kashrut updates feed */}
       <Root.Screen
         name="KashrutUpdates"
         component={KashrutUpdatesScreen}
-        options={{ ...header(Colors.kosher), title: 'עדכוני כשרות', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.kosher), title: tr("עדכוני כשרות"), contentStyle: stackContentStyle }}
       />
 
       {/* Event detail */}
@@ -267,7 +268,7 @@ export default function RootNavigator() {
       <Root.Screen
         name="MyEvents"
         component={MyEventsScreen}
-        options={{ ...header(Colors.events), title: 'האירועים שלי', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.events), title: tr("האירועים שלי"), contentStyle: stackContentStyle }}
       />
 
       {/* Selichot lives in the tab navigator, not here: as a root-stack screen
@@ -280,62 +281,62 @@ export default function RootNavigator() {
       <Root.Screen
         name="ManageSynagogue"
         component={ManageSynagogueScreen}
-        options={{ ...header(Colors.primary), title: 'ניהול בית כנסת', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.primary), title: tr("ניהול בית כנסת"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageBusiness"
         component={ManageBusinessScreen}
-        options={{ ...header(Colors.kosher), title: 'ניהול בתי עסק', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.kosher), title: tr("ניהול בתי עסק"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageKosher"
         component={ManageKosherScreen}
-        options={{ ...header(Colors.kosher), title: 'ניהול כשרות', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.kosher), title: tr("ניהול כשרות"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageMikveh"
         component={ManageMikvehScreen}
-        options={{ ...header(Colors.mikveh), title: 'ניהול מקוואות', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.mikveh), title: tr("ניהול מקוואות"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageAppointments"
         component={ManageAppointmentsScreen}
-        options={{ ...header(Colors.mikveh), title: 'ניהול תורים', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.mikveh), title: tr("ניהול תורים"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageEvents"
         component={ManageEventsScreen}
-        options={{ ...header(Colors.events), title: 'ניהול אירועים', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.events), title: tr("ניהול אירועים"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="UserManagement"
         component={UserManagementScreen}
-        options={{ ...header(Colors.danger), title: 'ניהול משתמשים', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.danger), title: tr("ניהול משתמשים"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageEruv"
         component={ManageEruvScreen}
-        options={{ ...header(Colors.goldDeep), title: 'ניהול עירוב', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.goldDeep), title: tr("ניהול עירוב"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageCities"
         component={ManageCitiesScreen}
-        options={{ ...header(Colors.primary), title: 'ניהול ערים', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.primary), title: tr("ניהול ערים"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageZmanim"
         component={ManageZmanimScreen}
-        options={{ ...header(Colors.primary), title: 'ניהול זמני העיר', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.primary), title: tr("ניהול זמני העיר"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageReports"
         component={ManageReportsScreen}
-        options={{ ...header(Colors.danger), title: 'דיווחים על מידע שגוי', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.danger), title: tr("דיווחים על מידע שגוי"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageGemach"
         component={ManageGemachScreen}
-        options={{ ...header(Colors.gemachDeep), title: 'ניהול גמ"חים', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.gemachDeep), title: tr("ניהול גמ\"חים"), contentStyle: stackContentStyle }}
       />
 
       {/* Zmanim settings — city + method selection */}

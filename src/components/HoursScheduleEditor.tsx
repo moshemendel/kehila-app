@@ -7,6 +7,7 @@ import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
 import { DayKey, HoursBlock, ZmanimAnchor } from '../types';
 import { formatAnchorFormula } from '../utils/prayerUtils';
 import TimePicker from './TimePicker';
+import { tr } from '../i18n/tr';
 
 const DAY_CHIPS: [DayKey, string][] = [
   ['sunday',    "א'"], ['monday',   "ב'"], ['tuesday',  "ג'"], ['wednesday', "ד'"],
@@ -14,15 +15,15 @@ const DAY_CHIPS: [DayKey, string][] = [
 ];
 
 const ANCHOR_OPTIONS: { key: ZmanimAnchor; label: string }[] = [
-  { key: 'netz',         label: 'הנץ החמה' },
-  { key: 'shkia',        label: 'שקיעה' },
-  { key: 'tzeit',        label: 'צאת הכוכבים' },
-  { key: 'chatzot',      label: 'חצות היום' },
-  { key: 'plagHamincha', label: 'פלג המנחה (גר"א)' },
-  { key: 'plagHaminchaMga', label: 'פלג המנחה (מג"א)' },
-  { key: 'plagHaminchaBeforeTzet', label: 'פלג המנחה (אור החיים)' },
-  { key: 'minchaGedola', label: 'מנחה גדולה' },
-  { key: 'minchaKetana', label: 'מנחה קטנה' },
+  { key: 'netz',         get label() { return tr("הנץ החמה"); } },
+  { key: 'shkia',        get label() { return tr("שקיעה"); } },
+  { key: 'tzeit',        get label() { return tr("צאת הכוכבים"); } },
+  { key: 'chatzot',      get label() { return tr("חצות היום"); } },
+  { key: 'plagHamincha', get label() { return tr("פלג המנחה (גר\"א)"); } },
+  { key: 'plagHaminchaMga', get label() { return tr("פלג המנחה (מג\"א)"); } },
+  { key: 'plagHaminchaBeforeTzet', get label() { return tr("פלג המנחה (אור החיים)"); } },
+  { key: 'minchaGedola', get label() { return tr("מנחה גדולה"); } },
+  { key: 'minchaKetana', get label() { return tr("מנחה קטנה"); } },
 ];
 
 const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
@@ -65,13 +66,13 @@ function BoundaryEditor({
           style={[s.modeBtn, !isAnchor && s.modeBtnOn]}
           onPress={() => onSetFixed(time || '18:00')}
         >
-          <Text style={[s.modeBtnTxt, !isAnchor && s.modeBtnTxtOn]}>שעה קבועה</Text>
+          <Text style={[s.modeBtnTxt, !isAnchor && s.modeBtnTxtOn]}>{tr("שעה קבועה")}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[s.modeBtn, isAnchor && s.modeBtnOn]}
           onPress={() => onSetAnchor(anchor ?? 'shkia')}
         >
-          <Text style={[s.modeBtnTxt, isAnchor && s.modeBtnTxtOn]}>זמן יחסי</Text>
+          <Text style={[s.modeBtnTxt, isAnchor && s.modeBtnTxtOn]}>{tr("זמן יחסי")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -115,10 +116,10 @@ function BoundaryEditor({
 
           <View style={s.modeRow}>
             <TouchableOpacity style={[s.modeBtn, !proportional && s.modeBtnOn]} onPress={() => onSetProportional(false)}>
-              <Text style={[s.modeBtnTxt, !proportional && s.modeBtnTxtOn]}>דקות שוות</Text>
+              <Text style={[s.modeBtnTxt, !proportional && s.modeBtnTxtOn]}>{tr("דקות שוות")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[s.modeBtn, !!proportional && s.modeBtnOn]} onPress={() => onSetProportional(true)}>
-              <Text style={[s.modeBtnTxt, !!proportional && s.modeBtnTxtOn]}>דקות זמניות</Text>
+              <Text style={[s.modeBtnTxt, !!proportional && s.modeBtnTxtOn]}>{tr("דקות זמניות")}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -157,11 +158,11 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
 
   function saveDraft() {
     if (!draft) return;
-    if (draft.days.length === 0) { Alert.alert('שגיאה', 'יש לבחור לפחות יום אחד'); return; }
+    if (draft.days.length === 0) { Alert.alert(tr("שגיאה"), tr("יש לבחור לפחות יום אחד")); return; }
     // Can't compare unresolved anchor-relative times as strings — only
     // validate ordering when both boundaries are fixed clock times.
     if (!draft.startAnchor && !draft.endAnchor && draft.start >= draft.end) {
-      Alert.alert('שגיאה', 'שעת הפתיחה חייבת להיות לפני שעת הסגירה'); return;
+      Alert.alert(tr("שגיאה"), tr("שעת הפתיחה חייבת להיות לפני שעת הסגירה")); return;
     }
     const exists = value.some((b) => b.id === draft.id);
     onChange(exists ? value.map((b) => (b.id === draft.id ? draft : b)) : [...value, draft]);
@@ -169,16 +170,16 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
   }
 
   function deleteBlock(id: string) {
-    Alert.alert('מחיקת שעות פתיחה', 'למחוק את בלוק השעות הזה?', [
-      { text: 'ביטול', style: 'cancel' },
-      { text: 'מחק', style: 'destructive', onPress: () => onChange(value.filter((b) => b.id !== id)) },
+    Alert.alert(tr("מחיקת שעות פתיחה"), tr("למחוק את בלוק השעות הזה?"), [
+      { text: tr("ביטול"), style: 'cancel' },
+      { text: tr("מחק"), style: 'destructive', onPress: () => onChange(value.filter((b) => b.id !== id)) },
     ]);
   }
 
   return (
     <View>
       {value.length === 0 && !draft && (
-        <Text style={s.emptyTxt}>לא הוגדרו שעות פתיחה</Text>
+        <Text style={s.emptyTxt}>{tr("לא הוגדרו שעות פתיחה")}</Text>
       )}
 
       {value.map((block) => (
@@ -186,7 +187,7 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
           <View style={s.blockDays}>
             {DAY_CHIPS.map(([key, label]) => (
               <View key={key} style={[s.dayDot, block.days.includes(key) && s.dayDotOn]}>
-                <Text style={[s.dayDotTxt, block.days.includes(key) && s.dayDotTxtOn]}>{label}</Text>
+                <Text style={[s.dayDotTxt, block.days.includes(key) && s.dayDotTxtOn]}>{tr(label)}</Text>
               </View>
             ))}
           </View>
@@ -202,7 +203,7 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
 
       {draft ? (
         <View style={s.draftCard}>
-          <Text style={s.draftLabel}>ימים</Text>
+          <Text style={s.draftLabel}>{tr("ימים")}</Text>
           <View style={s.draftDaysRow}>
             {DAY_CHIPS.map(([key, label]) => {
               const active = draft.days.includes(key);
@@ -213,14 +214,14 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
                   onPress={() => toggleDay(key)}
                   activeOpacity={0.75}
                 >
-                  <Text style={[s.dayChipTxt, active && s.dayChipTxtOn]}>{label}</Text>
+                  <Text style={[s.dayChipTxt, active && s.dayChipTxtOn]}>{tr(label)}</Text>
                 </TouchableOpacity>
               );
             })}
           </View>
 
           <BoundaryEditor
-            label="פתיחה"
+            label={tr("פתיחה")}
             time={draft.start}
             anchor={draft.startAnchor}
             offsetMin={draft.startOffsetMin}
@@ -232,7 +233,7 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
           />
 
           <BoundaryEditor
-            label="סגירה"
+            label={tr("סגירה")}
             time={draft.end}
             anchor={draft.endAnchor}
             offsetMin={draft.endOffsetMin}
@@ -245,17 +246,17 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
 
           <View style={s.draftActions}>
             <TouchableOpacity style={s.draftCancelBtn} onPress={() => setDraft(null)}>
-              <Text style={s.draftCancelTxt}>ביטול</Text>
+              <Text style={s.draftCancelTxt}>{tr("ביטול")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.draftSaveBtn} onPress={saveDraft}>
-              <Text style={s.draftSaveTxt}>שמור</Text>
+              <Text style={s.draftSaveTxt}>{tr("שמור")}</Text>
             </TouchableOpacity>
           </View>
         </View>
       ) : (
         <TouchableOpacity style={s.addBtn} onPress={openNew}>
           <Ionicons name="add-circle-outline" size={18} color={Colors.primary} />
-          <Text style={s.addBtnTxt}>הוסף שעות פתיחה</Text>
+          <Text style={s.addBtnTxt}>{tr("הוסף שעות פתיחה")}</Text>
         </TouchableOpacity>
       )}
     </View>

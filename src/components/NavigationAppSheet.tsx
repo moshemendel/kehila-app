@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import BottomSheetModal from './BottomSheetModal';
 import { IOS_NAV_APPS, openInNavApp, type NavAppId, type NavTarget } from '../utils/navigationApps';
 import { Colors, Spacing, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 interface Props {
   visible: boolean;
@@ -26,7 +27,7 @@ export default function NavigationAppSheet({ visible, onClose, target }: Props) 
   };
 
   return (
-    <BottomSheetModal visible={visible} onClose={onClose} title="פתיחה באמצעות" sheetStyle={s.sheet}>
+    <BottomSheetModal visible={visible} onClose={onClose} title={tr("פתיחה באמצעות")} sheetStyle={s.sheet}>
       <View style={s.row}>
         {IOS_NAV_APPS.map((app) => (
           <TouchableOpacity key={app.id} style={s.item} onPress={() => pick(app.id)} activeOpacity={0.7}>

@@ -9,6 +9,7 @@ import BottomSheetModal from './BottomSheetModal';
 import AddressField from './AddressField';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 export interface AddFieldDef {
   key: string;
@@ -59,7 +60,7 @@ export default function AddItemModal({
   function handleSubmit() {
     for (const f of fields) {
       if (f.required && !values[f.key]?.trim()) {
-        Alert.alert('שדה חסר', `יש למלא: ${f.label}`);
+        Alert.alert(tr("שדה חסר"), tr("יש למלא: {{label}}", { label: f.label }));
         return;
       }
     }
@@ -117,7 +118,7 @@ export default function AddItemModal({
 
       <View style={s.btnRow}>
         <TouchableOpacity style={s.cancelBtn} onPress={handleClose} disabled={submitting}>
-          <Text style={s.cancelTxt}>ביטול</Text>
+          <Text style={s.cancelTxt}>{tr("ביטול")}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[s.createBtn, { backgroundColor: accentColor }, submitting && { opacity: 0.7 }]}
@@ -126,7 +127,7 @@ export default function AddItemModal({
         >
           {submitting
             ? <ActivityIndicator size="small" color="#fff" />
-            : <><Ionicons name="add" size={18} color="#fff" /><Text style={s.createTxt}>צור</Text></>}
+            : <><Ionicons name="add" size={18} color="#fff" /><Text style={s.createTxt}>{tr("צור")}</Text></>}
         </TouchableOpacity>
       </View>
     </>

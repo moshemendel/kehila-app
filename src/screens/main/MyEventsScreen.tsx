@@ -19,6 +19,7 @@ import { useEventsFeed } from '../../context/EventsContext';
 import { useSynagogueEventReminders } from '../../context/SynagogueEventRemindersContext';
 import { Colors, Spacing } from '../../utils/theme';
 import { CommunityEvent } from '../../types';
+import { tr } from '../../i18n/tr';
 
 type Item =
   | { kind: 'community'; startDate: string; event: CommunityEvent }
@@ -52,9 +53,9 @@ export default function MyEventsScreen() {
       ) : items.length === 0 ? (
         <View style={s.empty}>
           <Ionicons name="calendar-outline" size={48} color={Colors.textMuted} />
-          <Text style={s.emptyText}>אין לך אירועים קרובים</Text>
+          <Text style={s.emptyText}>{tr("אין לך אירועים קרובים")}</Text>
           <Text style={s.emptySub}>
-            סמן ★ באירוע, או הוסף תזכורת להודעה של בית כנסת, והוא יופיע כאן
+            {tr("סמן ★ באירוע, או הוסף תזכורת להודעה של בית כנסת, והוא יופיע כאן")}
           </Text>
         </View>
       ) : (

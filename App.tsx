@@ -1,9 +1,9 @@
-import React, { Component, ReactNode, useEffect } from 'react';
+import React, { Component, ReactNode, useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, I18nManager, LogBox } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, LogBox } from 'react-native';
 
 // TimerPicker uses FlatList internally; suppress the nested-scroll warning
 LogBox.ignoreLogs(['VirtualizedLists should never be nested']);
@@ -23,8 +23,8 @@ import RootNavigator from './src/navigation/RootNavigator';
 import { navigationRef, navigateFromNotification } from './src/navigation/navigationRef';
 import { AppAlertHost } from './src/components/AppAlert';
 import UpdateGate from './src/components/UpdateGate';
-
-I18nManager.forceRTL(true);
+import { initI18n } from './src/i18n';
+import { useTranslation } from 'react-i18next';
 
 // ── Error boundary — shows the real exception instead of the Expo crash screen ──
 interface EBState { error: Error | null }
@@ -66,11 +66,21 @@ function handleNotifResponse(response: Notifications.NotificationResponse) {
 }
 
 export default function App() {
+  // The language and layout direction are settled before anything renders.
+  // When the direction had to change the app is restarting: show nothing.
+  const { i18n: i18nInstance } = useTranslation();
+  const [langReady, setLangReady] = useState(false);
+  useEffect(() => {
+    initI18n().then((ok) => { if (ok) setLangReady(true); }).catch(() => setLangReady(true));
+  }, []);
+
   // Listen for notification taps while app is running (foreground / background)
   useEffect(() => {
     const sub = Notifications.addNotificationResponseReceivedListener(handleNotifResponse);
     return () => sub.remove();
   }, []);
+
+  if (!langReady) return <View style={{ flex: 1, backgroundColor: '#1B3A6B' }} />;
 
   return (
     <ErrorBoundary>
@@ -106,7 +116,8 @@ export default function App() {
                                 }}
                               >
                                 <StatusBar style="light" />
-                                <RootNavigator />
+                                {/* Remounted on a language change: screens read their text with tr() and would otherwise keep the old language. */}
+                                <RootNavigator key={i18nInstance.language} />
                               </NavigationContainer>
                             </ManagerAlertsProvider>
                           </SynagogueEventRemindersProvider>

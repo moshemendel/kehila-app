@@ -35,6 +35,9 @@ import {
   getTodaySchedule, getNextPrayerTodayOrTomorrow, formatPrayerLabel, formatDays,
   parseTimeToMinutes, nowInMinutes, hebrewDayOfWeek,
 } from '../../utils/prayerUtils';
+import { dateLocale } from '../../i18n';
+import { fwdIcon } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 // ─── Layout constants (identical to BusinessDetailScreen / MikvehDetailScreen) ──
 const MOOD_H        = 186;
@@ -45,8 +48,8 @@ const CIRCLE_OVERLAP = CIRCLE_OUTER / 2;
 
 // ─── Lookup tables ─────────────────────────────────────────────────────────────
 const NUSACH_LABELS: Record<string, string> = {
-  ashkenaz: 'אשכנז', sefard: 'ספרד', edot_hamizrach: 'עדות המזרח',
-  maroko: 'מרוקאי', other: 'אחר',
+  get ashkenaz() { return tr("אשכנז"); }, get sefard() { return tr("ספרד"); }, get edot_hamizrach() { return tr("עדות המזרח"); },
+  get maroko() { return tr("מרוקאי"); }, get other() { return tr("אחר"); },
 };
 
 const NUSACH_COLORS: Record<string, string> = {
@@ -66,7 +69,7 @@ const NUSACH_EMOJIS: Record<string, string> = {
 };
 
 const PRAYER_HE: Record<string, string> = {
-  shacharit: 'שחרית', mincha: 'מנחה', maariv: 'ערבית',
+  get shacharit() { return tr("שחרית"); }, get mincha() { return tr("מנחה"); }, get maariv() { return tr("ערבית"); },
 };
 
 const PRAYER_COLOR: Record<string, string> = {
@@ -154,7 +157,7 @@ function PrayerSection({ label, times, color, cancelled }: { label: string; time
               <View style={[st.timeChip, st.timeChipPast]}>
                 <Text style={[st.timeChipTxt, st.timeChipTxtPast, { textDecorationLine: 'line-through' }]}>{c.time}</Text>
               </View>
-              <Text style={st.slotChipNote}>{c.reason ? `מבוטל – ${c.reason}` : 'מבוטל היום'}</Text>
+              <Text style={st.slotChipNote}>{c.reason ? tr("מבוטל – {{reason}}", { reason: c.reason }) : tr("מבוטל היום")}</Text>
             </View>
           ))}
         </View>
@@ -205,8 +208,8 @@ function SlotPrayerSection({ label, slots, color, zmanim }: { label: string; slo
 }
 
 const CATEGORY_HE: Record<string, string> = {
-  shiur: 'שיעור', community: 'קהילה', holiday: 'חג',
-  announcement: 'הודעה', alert: 'התראה', youth: 'נוער', charity: 'צדקה',
+  get shiur() { return tr("שיעור"); }, get community() { return tr("קהילה"); }, get holiday() { return tr("חג"); },
+  get announcement() { return tr("הודעה"); }, get alert() { return tr("התראה"); }, get youth() { return tr("נוער"); }, get charity() { return tr("צדקה"); },
 };
 
 function AnnouncementRow({ ann, synagogueId }: { ann: SynagogueAnnouncement; synagogueId: string }) {
@@ -216,8 +219,8 @@ function AnnouncementRow({ ann, synagogueId }: { ann: SynagogueAnnouncement; syn
   const hasReminder = minutes.length > 0;
 
   const date = new Date(ann.startDate);
-  const dateStr = date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
-  const timeStr = date.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+  const dateStr = date.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const timeStr = date.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
   const accentColor = ann.isAlert ? Colors.danger : Colors.events;
   return (
     // The whole card opens the reminder sheet — not just the bell — since a
@@ -269,7 +272,7 @@ function ShiurRow({ sh: entry, hideDay = false, zmanim }: { sh: Shiur; hideDay?:
   const sh = currentShiur(entry);
   const baseDay = hideDay
     ? ''
-    : sh.days === 'daily' ? 'יומי' : formatDays(sh.days as number[]);
+    : sh.days === 'daily' ? tr("יומי") : formatDays(sh.days as number[]);
   // Anchored: the day's resolved time big, the rule beneath it.
   const timeLabel = sh.anchor
     ? (resolveShiurTime(sh, zmanim) || shiurRuleLabel(sh))
@@ -291,13 +294,10 @@ function ShiurRow({ sh: entry, hideDay = false, zmanim }: { sh: Shiur; hideDay?:
   );
 }
 
-// ─── Main screen ───────────────────────────────────────────────────────────────
-export default function SynagogueDetailScreen() {
-  const route               = useRoute<any>();
 /** A kollel or midrashia: same row shape as a shiur, but the audience is the point. */
 function FrameworkRow({ fw }: { fw: StudyFramework }) {
-  const days = fw.days === 'daily' ? "יומי" : formatDays(fw.days as number[]);
-  const who = fw.audience ? (fw.audience === 'all' ? 'פתוח לכולם' : `ל${FRAMEWORK_AUDIENCE_LABEL[fw.audience]}`) : '';
+  const days = fw.days === 'daily' ? tr("יומי") : formatDays(fw.days as number[]);
+  const who = fw.audience ? (fw.audience === 'all' ? tr("פתוח לכולם") : tr("ל{{p0}}", { p0: FRAMEWORK_AUDIENCE_LABEL[fw.audience] })) : '';
   return (
     <View style={st.shiurRow}>
       <View style={st.shiurLeft}>
@@ -313,6 +313,9 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
   );
 }
 
+// ─── Main screen ───────────────────────────────────────────────────────────────
+export default function SynagogueDetailScreen() {
+  const route               = useRoute<any>();
   const navigation          = useNavigation<any>();
   const { top, bottom }     = useSafeAreaInsets();
 
@@ -369,7 +372,7 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
       title:     sh.title,
       rabbi:     sh.rabbi,
       time:      shiurRuleLabel(sh),
-      daysLabel: sh.days === 'daily' ? 'יומי' : formatDays(sh.days as number[]),
+      daysLabel: sh.days === 'daily' ? tr("יומי") : formatDays(sh.days as number[]),
     }));
     return {
       shacharit: buildSlots('shacharit'),
@@ -435,7 +438,7 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
         <Ionicons name="business-outline" size={52} color={Colors.textMuted} />
         <Text style={{ fontSize: 17, color: Colors.textSecondary, fontWeight: '600' }}>
-          בית הכנסת לא נמצא
+          {tr("בית הכנסת לא נמצא")}
         </Text>
       </View>
     );
@@ -457,7 +460,7 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
   const nusachValues = Array.isArray(syn.nusach) ? syn.nusach.filter(Boolean) : (syn.nusach ? [syn.nusach as unknown as string] : []);
   const primaryNusach = nusachValues[0] ?? '';
   const nusachColor = NUSACH_COLORS[primaryNusach] ?? Colors.primary;
-  const nusachLabel = nusachValues.join(' / ');
+  const nusachLabel = nusachValues.map((n) => tr(n)).join(' / ');
   const nusachEmoji = NUSACH_EMOJIS[primaryNusach] ?? '🕍';
 
   // Images — same pattern as BusinessDetailScreen / MikvehDetailScreen
@@ -476,14 +479,14 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
   const nextPrayer = getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, todayZmanim, syn.scheduleExceptions);
   let   diffTxt    = '';
   if (nextPrayer?.tomorrow) {
-    diffTxt = 'מחר';
+    diffTxt = tr("מחר");
   } else if (nextPrayer) {
     const diff = parseTimeToMinutes(nextPrayer.nextTime) - nowInMinutes();
     const h    = Math.floor(diff / 60);
     const m    = diff % 60;
     diffTxt = h > 0
-      ? (h >= 2 ? `בעוד ${h} שעות${m > 0 ? ` ו${m} דקות` : ''}` : `בעוד 01:${String(m).padStart(2, '0')}`)
-      : `בעוד ${m} דקות`;
+      ? (h >= 2 ? tr("בעוד {{h}} שעות{{p1}}", { h, p1: m > 0 ? tr(" ו{{m}} דקות", { m }) : '' }) : tr("בעוד 01:{{p0}}", { p0: String(m).padStart(2, '0') }))
+      : tr("בעוד {{m}} דקות", { m });
   }
 
   /**
@@ -585,7 +588,7 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
             {nextPrayer && (
               <View style={[st.nextCard, { backgroundColor: nusachColor + '12', borderColor: nusachColor + '35' }]}>
                 <View style={st.nextLeft}>
-                  <Text style={[st.nextLabel, { color: nusachColor + 'AA' }]}>תפילה הבאה</Text>
+                  <Text style={[st.nextLabel, { color: nusachColor + 'AA' }]}>{tr("תפילה הבאה")}</Text>
                   <Text style={[st.nextName, { color: nusachColor }]}>{formatPrayerLabel(nextPrayer.type)}</Text>
                   <Text style={[st.nextDiff, { color: nusachColor + 'BB' }]}>{diffTxt}</Text>
                 </View>
@@ -602,7 +605,7 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
               >
                 <Ionicons name="location-outline" size={15} color={nusachColor} />
                 <Text style={st.metaText}>{synAddress(syn)}</Text>
-                {hasNav && <Ionicons name="chevron-back" size={13} color={Colors.textMuted} />}
+                {hasNav && <Ionicons name={fwdIcon()} size={13} color={Colors.textMuted} />}
               </TouchableOpacity>
             )}
 
@@ -624,8 +627,8 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
                 <Ionicons name="star" size={13} color={Colors.goldBright} />
                 <Text style={st.favNoticeTxt}>
                   {getFavoriteSetting(syn.id) === 'all'
-                    ? 'תזכורות פעילות לכל התפילות · לחץ לעריכה'
-                    : 'תזכורות לתפילות נבחרות · לחץ לעריכה'}
+                    ? tr("תזכורות פעילות לכל התפילות · לחץ לעריכה")
+                    : tr("תזכורות לתפילות נבחרות · לחץ לעריכה")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -639,7 +642,7 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
                     onPress={() => navigateTo(navTarget)}
                   >
                     <Ionicons name="navigate" size={18} color="#fff" />
-                    <Text style={[st.actionBtnTxt, { color: '#fff' }]}>ניווט</Text>
+                    <Text style={[st.actionBtnTxt, { color: '#fff' }]}>{tr("ניווט")}</Text>
                   </TouchableOpacity>
                 )}
                 {hasPhone && (
@@ -648,7 +651,7 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
                     onPress={() => Linking.openURL(`tel:${callPhone}`)}
                   >
                     <Ionicons name="call-outline" size={18} color={nusachColor} />
-                    <Text style={[st.actionBtnTxt, { color: nusachColor }]}>חייג</Text>
+                    <Text style={[st.actionBtnTxt, { color: nusachColor }]}>{tr("חייג")}</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -660,17 +663,17 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
         <View style={st.section}>
           <View style={st.sectionHdr}>
             <Ionicons name="information-circle-outline" size={18} color={nusachColor} />
-            <Text style={st.sectionTitle}>פרטים</Text>
+            <Text style={st.sectionTitle}>{tr("פרטים")}</Text>
           </View>
           <View style={st.sectionCard}>
             {!!nusachLabel && (
-              <InfoRow icon="layers" label="נוסח" value={nusachLabel} color={nusachColor} />
+              <InfoRow icon="layers" label={tr("נוסח")} value={nusachLabel} color={nusachColor} />
             )}
             {!!syn.neighborhood && (
-              <InfoRow icon="map" label="שכונה" value={syn.neighborhood} color={nusachColor} />
+              <InfoRow icon="map" label={tr("שכונה")} value={syn.neighborhood} color={nusachColor} />
             )}
             {!!(syn.rabbiName ?? syn.rabbi) && (
-              <InfoRow icon="person" label="רב" value={syn.rabbiName ?? syn.rabbi!} color={nusachColor}
+              <InfoRow icon="person" label={tr("רב")} value={syn.rabbiName ?? syn.rabbi!} color={nusachColor}
                 onPress={syn.rabbiPhone ? () => Linking.openURL(`tel:${syn.rabbiPhone}`) : undefined} />
             )}
             {/* One row per gabbai — a shul with three of them used to show the
@@ -678,20 +681,20 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
                 the row does not read as a list of one. */}
             {gabbaim.map((g, i) => (
               <InfoRow key={`${g.name}-${i}`} icon="people"
-                label={i === 0 ? (gabbaim.length > 1 ? 'גבאים' : 'גבאי') : ''}
+                label={i === 0 ? (gabbaim.length > 1 ? tr("גבאים") : tr("גבאי")) : ''}
                 value={g.phone ? `${g.name}  ${g.phone}` : g.name}
                 color={nusachColor}
                 onPress={g.phone ? () => Linking.openURL(`tel:${g.phone}`) : undefined} />
             ))}
             {!!syn.phone && (
-              <InfoRow icon="call" label="טלפון" value={syn.phone} color={nusachColor}
+              <InfoRow icon="call" label={tr("טלפון")} value={syn.phone} color={nusachColor}
                 onPress={() => Linking.openURL(`tel:${syn.phone}`)} />
             )}
             {!!syn.navigationNote && (
-              <InfoRow icon="compass" label="ניווט" value={syn.navigationNote} color={nusachColor} />
+              <InfoRow icon="compass" label={tr("ניווט")} value={syn.navigationNote} color={nusachColor} />
             )}
             {!!syn.notes && (
-              <InfoRow icon="document-text" label="הערות" value={syn.notes} color={nusachColor} />
+              <InfoRow icon="document-text" label={tr("הערות")} value={syn.notes} color={nusachColor} />
             )}
           </View>
         </View>
@@ -700,16 +703,16 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
         <View style={st.section}>
           <View style={st.sectionHdr}>
             <Ionicons name="time-outline" size={18} color={nusachColor} />
-            <Text style={st.sectionTitle}>היום — יום {hebrewDayOfWeek()}</Text>
+            <Text style={st.sectionTitle}>{tr("היום — יום")}{' '}{hebrewDayOfWeek()}</Text>
           </View>
           <View style={st.sectionCard}>
             {!sched
-              ? <Text style={st.noTimes}>אין מידע להיום</Text>
+              ? <Text style={st.noTimes}>{tr("אין מידע להיום")}</Text>
               : (
                 <>
-                  <PrayerSection label="שחרית" times={sched.shacharit} color={nusachColor} cancelled={sched.cancelled?.shacharit} />
-                  <PrayerSection label="מנחה"  times={sched.mincha}    color={nusachColor} cancelled={sched.cancelled?.mincha} />
-                  <PrayerSection label="ערבית" times={sched.maariv}    color={nusachColor} cancelled={sched.cancelled?.maariv} />
+                  <PrayerSection label={tr("שחרית")} times={sched.shacharit} color={nusachColor} cancelled={sched.cancelled?.shacharit} />
+                  <PrayerSection label={tr("מנחה")}  times={sched.mincha}    color={nusachColor} cancelled={sched.cancelled?.mincha} />
+                  <PrayerSection label={tr("ערבית")} times={sched.maariv}    color={nusachColor} cancelled={sched.cancelled?.maariv} />
                 </>
               )
             }
@@ -720,7 +723,7 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
         <View style={st.section}>
           <View style={st.sectionHdr}>
             <Ionicons name="calendar-outline" size={18} color={nusachColor} />
-            <Text style={st.sectionTitle}>לוח שבועי</Text>
+            <Text style={st.sectionTitle}>{tr("לוח שבועי")}</Text>
           </View>
           <View style={st.sectionCard}>
             {(['shacharit', 'mincha', 'maariv'] as const).map((type) => {
@@ -755,16 +758,16 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
           <View style={st.section}>
             <View style={st.sectionHdr}>
               <Ionicons name="moon-outline" size={18} color={nusachColor} />
-              <Text style={st.sectionTitle}>שבת</Text>
+              <Text style={st.sectionTitle}>{tr("שבת")}</Text>
             </View>
             <View style={st.sectionCard}>
-              <SlotPrayerSection label={'קבלת שבת / מנחה ע"ש'} slots={syn.shabbatSchedule.minchaFriday} color={nusachColor} zmanim={fridayZmanim} />
-              <SlotPrayerSection label="שחרית" slots={syn.shabbatSchedule.shacharit} color={nusachColor} zmanim={shabbatZmanim} />
-              <SlotPrayerSection label="מנחה"  slots={syn.shabbatSchedule.mincha}    color={nusachColor} zmanim={shabbatZmanim} />
-              <SlotPrayerSection label="ערבית" slots={syn.shabbatSchedule.maariv}    color={nusachColor} zmanim={shabbatZmanim} />
+              <SlotPrayerSection label={tr("קבלת שבת / מנחה ע\"ש")} slots={syn.shabbatSchedule.minchaFriday} color={nusachColor} zmanim={fridayZmanim} />
+              <SlotPrayerSection label={tr("שחרית")} slots={syn.shabbatSchedule.shacharit} color={nusachColor} zmanim={shabbatZmanim} />
+              <SlotPrayerSection label={tr("מנחה")}  slots={syn.shabbatSchedule.mincha}    color={nusachColor} zmanim={shabbatZmanim} />
+              <SlotPrayerSection label={tr("ערבית")} slots={syn.shabbatSchedule.maariv}    color={nusachColor} zmanim={shabbatZmanim} />
               {shabbatShiurim.length > 0 && (
                 <View style={st.prayerSection}>
-                  <Text style={st.prayerSectionLabel}>שיעורים</Text>
+                  <Text style={st.prayerSectionLabel}>{tr("שיעורים")}</Text>
                   {shabbatShiurim.map((sh) => <ShiurRow key={sh.id} sh={sh} hideDay zmanim={shabbatZmanim} />)}
                 </View>
               )}
@@ -782,10 +785,10 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
             <View style={st.section}>
               <View style={st.sectionHdr}>
                 <Ionicons name="moon-outline" size={18} color={Colors.gold} />
-                <Text style={st.sectionTitle}>סליחות</Text>
+                <Text style={st.sectionTitle}>{tr("סליחות")}</Text>
                 {daysAway > 0 && (
                   <Text style={st.selichotCountdown}>
-                    {daysAway === 1 ? 'מתחילות מחר' : `בעוד ${daysAway} ימים`}
+                    {daysAway === 1 ? tr("מתחילות מחר") : tr("בעוד {{daysAway}} ימים", { daysAway })}
                   </Text>
                 )}
               </View>
@@ -822,7 +825,7 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
                   size={18}
                   color={hasAlerts ? Colors.danger : Colors.events}
                 />
-                <Text style={st.sectionTitle}>אירועים והודעות</Text>
+                <Text style={st.sectionTitle}>{tr("אירועים והודעות")}</Text>
               </View>
               <View style={st.sectionCard}>
                 {upcoming.map((ann) => (
@@ -841,7 +844,7 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
               {/* Named only when a Shabbat list exists too — otherwise this one
                   holds everything and the qualifier would be a lie. */}
               <Text style={st.sectionTitle}>
-                {shabbatShiurim.length > 0 ? 'שיעורים בימות החול' : 'שיעורים'}
+                {shabbatShiurim.length > 0 ? tr("שיעורים בימות החול") : tr("שיעורים")}
               </Text>
             </View>
             <View style={st.sectionCard}>
@@ -850,15 +853,12 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
           </View>
         )}
 
-      </ScrollView>
-
-      {/* Favourite prayer picker */}
         {/* ── Kollelim and midrashiot — not shiurim, so a section of their own ── */}
         {(syn.studyFrameworks ?? []).length > 0 && (
           <View style={st.section}>
             <View style={st.sectionHdr}>
               <Ionicons name="school-outline" size={18} color={nusachColor} />
-              <Text style={st.sectionTitle}>{"כוללים ומדרשיות"}</Text>
+              <Text style={st.sectionTitle}>{tr("כוללים ומדרשיות")}</Text>
             </View>
             <View style={st.sectionCard}>
               {(syn.studyFrameworks ?? []).map((fw) => <FrameworkRow key={fw.id} fw={fw} />)}
@@ -866,6 +866,9 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
           </View>
         )}
 
+      </ScrollView>
+
+      {/* Favourite prayer picker */}
       <FavoritePrayerModal
         visible={modalVisible}
         synName={syn.name}

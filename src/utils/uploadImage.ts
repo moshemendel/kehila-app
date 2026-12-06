@@ -1,6 +1,7 @@
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { storage } from '../services/firebase';
+import { tr } from '../i18n/tr';
 
 /**
  * Longest edge, in pixels, of anything this app uploads. Every image here is
@@ -61,7 +62,7 @@ export async function uploadImage(
   const blob = await new Promise<Blob>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.onload  = () => resolve(xhr.response as Blob);
-    xhr.onerror = () => reject(new Error('לא ניתן לקרוא את הקובץ'));
+    xhr.onerror = () => reject(new Error(tr("לא ניתן לקרוא את הקובץ")));
     xhr.responseType = 'blob';
     xhr.open('GET', uri, true);
     xhr.send(null);

@@ -6,6 +6,7 @@ import { Colors, Spacing } from '../../utils/theme';
 import CityPicker from '../../components/CityPicker';
 import { City, Gender } from '../../types';
 import GenderPicker from '../../components/GenderPicker';
+import { tr } from '../../i18n/tr';
 
 // Shown once, immediately after a brand-new account is created without a
 // city — currently only reachable via Google sign-in, which (unlike email
@@ -39,11 +40,11 @@ export default function CompleteCityScreen() {
       <LinearGradient colors={[Colors.primaryDark, Colors.primary, Colors.primaryLight]} style={styles.gradient}>
         <View style={styles.header}>
           <Text style={styles.icon}>✡</Text>
-          <Text style={styles.title}>ברוכים הבאים לקהילה!</Text>
-          <Text style={styles.subtitle}>כדי להתאים לך שיעורים, התראות ופרסומים</Text>
+          <Text style={styles.title}>{tr("ברוכים הבאים לקהילה!")}</Text>
+          <Text style={styles.subtitle}>{tr("כדי להתאים לך שיעורים, התראות ופרסומים")}</Text>
         </View>
         <View style={styles.card}>
-          <Text style={styles.cardLabel}>אני</Text>
+          <Text style={styles.cardLabel}>{tr("אני")}</Text>
           <GenderPicker value={gender} onChange={setGender} />
           <TouchableOpacity
             style={[styles.btn, !gender && styles.btnOff]}
@@ -51,7 +52,7 @@ export default function CompleteCityScreen() {
             disabled={!gender}
             activeOpacity={0.85}
           >
-            <Text style={styles.btnTxt}>המשך</Text>
+            <Text style={styles.btnTxt}>{tr("המשך")}</Text>
           </TouchableOpacity>
         </View>
       </LinearGradient>
@@ -62,8 +63,8 @@ export default function CompleteCityScreen() {
     <LinearGradient colors={[Colors.primaryDark, Colors.primary, Colors.primaryLight]} style={styles.gradient}>
       <View style={styles.header}>
         <Text style={styles.icon}>✡</Text>
-        <Text style={styles.title}>ברוכים הבאים לקהילה!</Text>
-        <Text style={styles.subtitle}>נשאר רק לבחור את העיר שלך כדי להתחיל</Text>
+        <Text style={styles.title}>{tr("ברוכים הבאים לקהילה!")}</Text>
+        <Text style={styles.subtitle}>{tr("נשאר רק לבחור את העיר שלך כדי להתחיל")}</Text>
       </View>
       <CityPicker
         visible

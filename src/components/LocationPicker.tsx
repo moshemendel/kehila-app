@@ -9,6 +9,7 @@ import BottomSheetModal from './BottomSheetModal';
 import { Colors, Radius, Spacing } from '../utils/theme';
 import { useSynagoguesFeed } from '../context/SynagoguesContext';
 import { useBusinessesFeed } from '../context/BusinessesContext';
+import { tr } from '../i18n/tr';
 
 const STORAGE_KEY = 'kehila_saved_locations_v1';
 const MAX_SAVED = 12;
@@ -24,7 +25,7 @@ export interface LocationPickerProps {
 export default function LocationPicker({
   value,
   onChange,
-  placeholder = 'כתובת / שם המקום',
+  placeholder = tr("כתובת / שם המקום"),
   invalid = false,
 }: LocationPickerProps) {
   const { synagogues } = useSynagoguesFeed();
@@ -111,7 +112,7 @@ export default function LocationPicker({
       <BottomSheetModal
         visible={visible}
         onClose={() => setVisible(false)}
-        title="בחר מיקום"
+        title={tr("בחר מיקום")}
         dimOpacity={0.45}
         sheetStyle={lp.sheetPad}
         avoidKeyboard
@@ -124,7 +125,7 @@ export default function LocationPicker({
                 style={lp.searchInput}
                 value={query}
                 onChangeText={setQuery}
-                placeholder="חפש או הקלד מיקום חדש..."
+                placeholder={tr("חפש או הקלד מיקום חדש...")}
                 placeholderTextColor={Colors.textMuted}
                 textAlign="right"
                 autoCorrect={false}
@@ -158,7 +159,7 @@ export default function LocationPicker({
                   </View>
                   <View style={lp.rowBody}>
                     <Text style={lp.rowTxt} numberOfLines={1}>"{trimmedQuery}"</Text>
-                    <Text style={lp.rowHint}>השתמש כמות שהוא</Text>
+                    <Text style={lp.rowHint}>{tr("השתמש כמות שהוא")}</Text>
                   </View>
                 </TouchableOpacity>
               )}
@@ -166,7 +167,7 @@ export default function LocationPicker({
               {/* Saved locations */}
               {filteredSaved.length > 0 && (
                 <>
-                  <RowHeader label="מיקומים שמורים" icon="bookmark" color={Colors.primary} />
+                  <RowHeader label={tr("מיקומים שמורים")} icon="bookmark" color={Colors.primary} />
                   {filteredSaved.map(loc => (
                     <TouchableOpacity key={loc} style={lp.row} onPress={() => select(loc)}>
                       <View style={[lp.rowIcon, { backgroundColor: Colors.primary + '18' }]}>
@@ -187,7 +188,7 @@ export default function LocationPicker({
               {/* Synagogues */}
               {filteredSyns.length > 0 && (
                 <>
-                  <RowHeader label="בתי כנסת" icon="business-outline" color={Colors.primary} />
+                  <RowHeader label={tr("בתי כנסת")} icon="business-outline" color={Colors.primary} />
                   {filteredSyns.map(syn => (
                     <TouchableOpacity
                       key={syn.id}
@@ -209,7 +210,7 @@ export default function LocationPicker({
               {/* Businesses */}
               {filteredRests.length > 0 && (
                 <>
-                  <RowHeader label="בתי עסק" icon="storefront-outline" color={Colors.kosher} />
+                  <RowHeader label={tr("בתי עסק")} icon="storefront-outline" color={Colors.kosher} />
                   {filteredRests.map(r => (
                     <TouchableOpacity
                       key={r.id}
@@ -236,13 +237,13 @@ export default function LocationPicker({
               {!hasAnything && !showUseTyped && (
                 <View style={lp.empty}>
                   <Ionicons name="location-outline" size={40} color={Colors.border} />
-                  <Text style={lp.emptyTxt}>{'הקלד מיקום לחיפוש\nאו בחר מהרשימה'}</Text>
+                  <Text style={lp.emptyTxt}>{tr("הקלד מיקום לחיפוש\nאו בחר מהרשימה")}</Text>
                 </View>
               )}
 
               {!hasAnything && showUseTyped && filteredSaved.length === 0 && filteredSyns.length === 0 && filteredRests.length === 0 && q.length > 0 && (
                 <Text style={[lp.emptyTxt, { marginTop: 8 }]}>
-                  לא נמצאו תוצאות — ניתן להשתמש בטקסט שהוקלד
+                  {tr("לא נמצאו תוצאות — ניתן להשתמש בטקסט שהוקלד")}
                 </Text>
               )}
 

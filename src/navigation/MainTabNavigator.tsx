@@ -5,6 +5,7 @@ import {
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { BottomTabBarProps }   from '@react-navigation/bottom-tabs';
 import { Ionicons }                  from '@expo/vector-icons';
+import { useTranslation }            from 'react-i18next';
 import AsyncStorage                  from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets }         from 'react-native-safe-area-context';
 
@@ -59,20 +60,20 @@ type TabName = keyof MainTabParamList;
 interface TabInfo { icon: string; iconActive: string; label: string; color: string }
 
 const TAB_INFO: Record<TabName, TabInfo> = {
-  Home:        { icon: 'home-outline',       iconActive: 'home',       label: 'בית',      color: Colors.primary   },
-  Search:      { icon: 'search-outline',     iconActive: 'search',     label: 'חיפוש',    color: Colors.primary   },
-  Synagogues:  { icon: 'business-outline',   iconActive: 'business',   label: 'בתי כנסת', color: Colors.primary   },
-  PrayerTimes: { icon: 'time-outline',       iconActive: 'time',       label: 'מניינים',    color: Colors.shacharit },
-  Zmanim:      { icon: 'sunny-outline',      iconActive: 'sunny',      label: 'זמנים',     color: Colors.gold      },
-  Businesses: { icon: 'restaurant-outline', iconActive: 'restaurant', label: 'כשרות',    color: Colors.kosher    },
-  Mikveh:      { icon: 'water-outline',      iconActive: 'water',      label: 'מקווה',     color: Colors.mikveh    },
-  Events:      { icon: 'calendar-outline',   iconActive: 'calendar',   label: 'אירועים',   color: Colors.events    },
-  Eruv:        { icon: 'shield-outline',     iconActive: 'shield',     label: 'עירוב',     color: Colors.gold      },
-  Gemach:      { icon: 'gift-outline',       iconActive: 'gift',       label: 'גמ"ח',      color: '#B06B3A'        },
-  Cemeteries:  { icon: 'flower-outline',     iconActive: 'flower',     label: 'אבלות',    color: Colors.cemetery  },
-  Selichot:    { icon: 'moon-outline',       iconActive: 'moon',       label: 'סליחות',    color: Colors.gold      },
-  Shiurim:     { icon: 'book-outline',       iconActive: 'book',       label: 'שיעורים',   color: Colors.events    },
-  Profile:    { icon: 'person-outline',     iconActive: 'person',     label: 'פרופיל',   color: Colors.primary   },
+  Home:        { icon: 'home-outline',       iconActive: 'home',       label: 'nav.home',      color: Colors.primary   },
+  Search:      { icon: 'search-outline',     iconActive: 'search',     label: 'nav.search',    color: Colors.primary   },
+  Synagogues:  { icon: 'business-outline',   iconActive: 'business',   label: 'nav.synagogues', color: Colors.primary   },
+  PrayerTimes: { icon: 'time-outline',       iconActive: 'time',       label: 'nav.prayerTimes',    color: Colors.shacharit },
+  Zmanim:      { icon: 'sunny-outline',      iconActive: 'sunny',      label: 'nav.zmanim',     color: Colors.gold      },
+  Businesses: { icon: 'restaurant-outline', iconActive: 'restaurant', label: 'nav.kashrut',    color: Colors.kosher    },
+  Mikveh:      { icon: 'water-outline',      iconActive: 'water',      label: 'nav.mikveh',     color: Colors.mikveh    },
+  Events:      { icon: 'calendar-outline',   iconActive: 'calendar',   label: 'nav.events',   color: Colors.events    },
+  Eruv:        { icon: 'shield-outline',     iconActive: 'shield',     label: 'nav.eruv',     color: Colors.gold      },
+  Gemach:      { icon: 'gift-outline',       iconActive: 'gift',       label: 'nav.gemach',      color: '#B06B3A'        },
+  Cemeteries:  { icon: 'flower-outline',     iconActive: 'flower',     label: 'nav.mourning',    color: Colors.cemetery  },
+  Selichot:    { icon: 'moon-outline',       iconActive: 'moon',       label: 'nav.selichot',    color: Colors.gold      },
+  Shiurim:     { icon: 'book-outline',       iconActive: 'book',       label: 'nav.shiurim',   color: Colors.events    },
+  Profile:    { icon: 'person-outline',     iconActive: 'person',     label: 'nav.profile',   color: Colors.primary   },
 };
 
 /**
@@ -112,6 +113,7 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 function TabBtn({
   name, active, onPress, badge,
 }: { name: TabName; active: boolean; onPress: () => void; badge?: string }) {
+  const { t } = useTranslation();
   const { icon, iconActive, label, color } = TAB_INFO[name];
   return (
     <TouchableOpacity style={btn.wrap} onPress={onPress} activeOpacity={0.7}>
@@ -125,7 +127,7 @@ function TabBtn({
         <View style={btn.badge}><Text style={btn.badgeTxt}>{badge}</Text></View>
       )}
       <Text style={[btn.label, active && { color }]} numberOfLines={1}>
-        {label}
+        {t(label)}
       </Text>
     </TouchableOpacity>
   );
@@ -152,6 +154,7 @@ function EditModal({
   onSave: (t: [TabName,TabName,TabName,TabName]) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [sel, setSel] = useState<TabName[]>(barTabs);
   useEffect(() => { setSel(barTabs); }, [barTabs, visible]);
 
@@ -167,8 +170,8 @@ function EditModal({
   const modules = useModules();
 
   return (
-    <BottomSheetModal visible={visible} onClose={onClose} title="התאמה אישית" sheetStyle={ed.sheetPad}>
-      <Text style={ed.subtitle}>בחר 4 כפתורים לסרגל ({sel.length}/4)</Text>
+    <BottomSheetModal visible={visible} onClose={onClose} title={t('common.customize')} sheetStyle={ed.sheetPad}>
+      <Text style={ed.subtitle}>{t('nav.pickFour', { n: sel.length })}</Text>
 
       <View style={ed.grid}>
         {ALL_TABS.filter(n => isOffered(modules, n as ModuleKey))
@@ -190,7 +193,7 @@ function EditModal({
                 <Ionicons name={info.iconActive as any} size={22}
                   color={inBar ? Colors.white : Colors.textMuted} />
               </View>
-              <Text style={[ed.itemLabel, inBar && ed.itemLabelOn]}>{info.label}</Text>
+              <Text style={[ed.itemLabel, inBar && ed.itemLabelOn]}>{t(info.label)}</Text>
             </TouchableOpacity>
           );
         })}
@@ -201,7 +204,7 @@ function EditModal({
         onPress={() => sel.length === 4 && onSave(sel as [TabName,TabName,TabName,TabName])}
         activeOpacity={sel.length === 4 ? 0.8 : 1}
       >
-        <Text style={ed.saveTxt}>שמור</Text>
+        <Text style={ed.saveTxt}>{t('common.save')}</Text>
       </TouchableOpacity>
     </BottomSheetModal>
   );
@@ -223,6 +226,7 @@ const ed = StyleSheet.create({
 
 // ─── Custom tab bar ─────────────────────────────────────────────
 function KehilaTabBar({ state, navigation }: BottomTabBarProps) {
+  const { t } = useTranslation();
   const { bottom }    = useSafeAreaInsets();
   // Unread, not total: `events.filter(e => e.isAlert)` never shrinks, so the
   // badge sat there permanently once any alert event existed. useEventsFeed is
@@ -368,7 +372,7 @@ function KehilaTabBar({ state, navigation }: BottomTabBarProps) {
                           <View style={pp.badge}><Text style={pp.badgeTxt}>{badgeTxt}</Text></View>
                         )}
                       </View>
-                      <Text style={pp.itemLabel}>{info.label}</Text>
+                      <Text style={pp.itemLabel}>{t(info.label)}</Text>
                       {isComingSoon(modules, name as ModuleKey) && (
                         <ComingSoonBadge color={info.color} />
                       )}
@@ -385,7 +389,7 @@ function KehilaTabBar({ state, navigation }: BottomTabBarProps) {
                 activeOpacity={0.7}
               >
                 <Ionicons name="settings-outline" size={15} color={Colors.textSecondary} />
-                <Text style={pp.editRowTxt}>התאמה אישית</Text>
+                <Text style={pp.editRowTxt}>{t('common.customize')}</Text>
               </TouchableOpacity>
             </View>
           </TouchableOpacity>
@@ -407,7 +411,7 @@ function KehilaTabBar({ state, navigation }: BottomTabBarProps) {
               color={moreOpen ? Colors.white : Colors.primary}
             />
           </View>
-          <Text style={[btn.label, moreOpen && { color: Colors.primary }]}>עוד</Text>
+          <Text style={[btn.label, moreOpen && { color: Colors.primary }]}>{t('common.more')}</Text>
           {!moreOpen && (hiddenEventAlerts > 0 || hiddenProfileAlert) && (
             <View style={tb.moreBadge}>
               <Text style={tb.moreBadgeTxt}>

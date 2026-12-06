@@ -1,5 +1,6 @@
 import type { Ionicons } from '@expo/vector-icons';
 import { Colors } from './theme';
+import i18n from '../i18n';
 
 /**
  * The quick-access cards a resident can put on the home screen. Each is named
@@ -13,10 +14,10 @@ export const HOME_CARDS: Record<HomeCardId, {
   icon: keyof typeof Ionicons.glyphMap;
   color: string;
 }> = {
-  PrayerTimes: { title: 'התפילה הבאה',    icon: 'time',     color: Colors.shacharit },
-  Synagogues:  { title: 'בתי הכנסת שלי',  icon: 'business', color: Colors.primary   },
-  Shiurim:     { title: 'שיעורים היום',   icon: 'book',     color: Colors.events    },
-  Zmanim:      { title: 'הזמן הבא',       icon: 'sunny',    color: Colors.gold      },
+  PrayerTimes: { get title() { return i18n.t('zman.card_prayer'); },    icon: 'time',     color: Colors.shacharit },
+  Synagogues:  { get title() { return i18n.t('zman.card_synagogues'); },  icon: 'business', color: Colors.primary   },
+  Shiurim:     { get title() { return i18n.t('zman.card_shiurim'); },   icon: 'book',     color: Colors.events    },
+  Zmanim:      { get title() { return i18n.t('zman.card_zmanim'); },       icon: 'sunny',    color: Colors.gold      },
 };
 
 /** What the home screen shows until the resident changes it. */

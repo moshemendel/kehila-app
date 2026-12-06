@@ -24,6 +24,8 @@ import ScreenHeader from '../../components/ScreenHeader';
 import { uploadImage } from '../../utils/uploadImage';
 import { Colors, Spacing, Radius } from '../../utils/theme';
 import { EruvCoordinate } from '../../types';
+import { fwdIcon } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 const DEFAULT_REGION: Region = {
   latitude: 31.7767, longitude: 35.2988, latitudeDelta: 0.03, longitudeDelta: 0.03,
@@ -65,7 +67,7 @@ export default function EruvScreen() {
     if (!e) return '';
     if (e.label) return e.label;
     const names = e.areaIds.map((id) => areas.find((a) => a.id === id)?.name).filter(Boolean);
-    return names.join(' + ') || 'עירוב';
+    return names.join(' + ') || tr("עירוב");
   }
 
   // The picker list: the user's own settlement's eruv first, then by name.
@@ -209,11 +211,11 @@ export default function EruvScreen() {
     setLocLoading(true);
     try {
       const { status: perm } = await Location.requestForegroundPermissionsAsync();
-      if (perm !== 'granted') { Alert.alert('הרשאה נדחתה', 'יש לאפשר גישה למיקום'); return; }
+      if (perm !== 'granted') { Alert.alert(tr("הרשאה נדחתה"), tr("יש לאפשר גישה למיקום")); return; }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       setUserLocation({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
     } catch {
-      Alert.alert('שגיאה', 'לא ניתן לקבל מיקום');
+      Alert.alert(tr("שגיאה"), tr("לא ניתן לקבל מיקום"));
     } finally {
       setLocLoading(false);
     }
@@ -226,7 +228,7 @@ export default function EruvScreen() {
       ? await ImagePicker.requestCameraPermissionsAsync()
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (perm.status !== 'granted') {
-      Alert.alert('הרשאה נדחתה', source === 'camera' ? 'יש לאפשר גישה למצלמה' : 'יש לאפשר גישה לגלריה');
+      Alert.alert(tr("הרשאה נדחתה"), source === 'camera' ? tr("יש לאפשר גישה למצלמה") : tr("יש לאפשר גישה לגלריה"));
       return;
     }
     const result = source === 'camera'
@@ -238,8 +240,8 @@ export default function EruvScreen() {
 
   // ── Submit ────────────────────────────────────────────────────────
   async function handleSubmitReport() {
-    if (!description.trim()) { Alert.alert('שגיאה', 'אנא הכנס תיאור'); return; }
-    if (!appUser)             { Alert.alert('שגיאה', 'יש להתחבר כדי לדווח'); return; }
+    if (!description.trim()) { Alert.alert(tr("שגיאה"), tr("אנא הכנס תיאור")); return; }
+    if (!appUser)             { Alert.alert(tr("שגיאה"), tr("יש להתחבר כדי לדווח")); return; }
     setSubmitting(true);
     try {
       let imageUrl: string | undefined;
@@ -263,13 +265,13 @@ export default function EruvScreen() {
         ...(imageUrl     ? { imageUrl }     : {}),
       });
       closeReport();
-      Alert.alert('תודה', 'הדיווח נשלח למנהל העירוב');
+      Alert.alert(tr("תודה"), tr("הדיווח נשלח למנהל העירוב"));
       // Notifying the eruv managers is done by the onEruvReportCreated Cloud
       // Function, not here: sendPushToRoles reads pushTokens, which is
       // admin-read-only, so this call silently no-opped for every non-admin
       // reporter — i.e. almost everyone who actually files a report.
     } catch (e: any) {
-      Alert.alert('שגיאה', e.message);
+      Alert.alert(tr("שגיאה"), e.message);
     } finally {
       setSubmitting(false);
     }
@@ -279,7 +281,7 @@ export default function EruvScreen() {
   const isValid     = status?.status === 'valid';
   const isInvalid   = status?.status === 'invalid';
   const statusColor = isValid ? Colors.success : isInvalid ? Colors.danger : Colors.gold;
-  const statusLabel = isValid ? 'העירוב כשר'  : isInvalid ? 'העירוב פגום'  : 'מצב לא ידוע';
+  const statusLabel = isValid ? tr("העירוב כשר")  : isInvalid ? tr("העירוב פגום")  : tr("מצב לא ידוע");
   const statusIcon  = isValid ? 'checkmark-circle' : isInvalid ? 'alert-circle' : 'help-circle';
 
   // ─────────────────────────────────────────────────────────────────
@@ -289,8 +291,8 @@ export default function EruvScreen() {
       {/* ── Header ──────────────────────────────────────────────── */}
       <ScreenHeader
         color={statusColor}
-        title="עירוב"
-        actions={!loading && status?.updatedAt ? <Text style={s.updatedText}>עודכן לאחרונה</Text> : undefined}
+        title={tr("עירוב")}
+        actions={!loading && status?.updatedAt ? <Text style={s.updatedText}>{tr("עודכן לאחרונה")}</Text> : undefined}
       >
         {!loading && (
           <View style={s.statusRow}>
@@ -310,7 +312,7 @@ export default function EruvScreen() {
             onPress={() => setEruvPickerOpen(true)}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel={`בחירת עירוב, נבחר ${eruvLabel(activeEruv)}`}
+            accessibilityLabel={tr("בחירת עירוב, נבחר {{p0}}", { p0: eruvLabel(activeEruv) })}
           >
             <View style={[s.eruvDot, { backgroundColor: eruvDotColor(activeEruv.status) }]} />
             <Text style={s.eruvSelectText} numberOfLines={1}>{eruvLabel(activeEruv)}</Text>
@@ -351,7 +353,7 @@ export default function EruvScreen() {
           {eruvPolygons.every(p => p.length < 3) && !mapPinMode && !reportOpen && (
             <View style={s.noPolygon}>
               <Ionicons name="map-outline" size={36} color={Colors.textMuted} />
-              <Text style={s.noPolygonText}>גבולות העירוב טרם הוגדרו</Text>
+              <Text style={s.noPolygonText}>{tr("גבולות העירוב טרם הוגדרו")}</Text>
             </View>
           )}
 
@@ -359,7 +361,7 @@ export default function EruvScreen() {
           {mapPinMode && (
             <View style={[s.mapPinBanner, { top: 14 }]}>
               <Ionicons name="location-outline" size={17} color={Colors.white} />
-              <Text style={s.mapPinBannerText}>לחץ על המפה לסימון המיקום</Text>
+              <Text style={s.mapPinBannerText}>{tr("לחץ על המפה לסימון המיקום")}</Text>
             </View>
           )}
 
@@ -368,7 +370,7 @@ export default function EruvScreen() {
             <View style={[s.reportBtnWrap, { bottom: bottom + 24 }]}>
               <TouchableOpacity style={s.reportBtn} onPress={openReport} activeOpacity={0.85}>
                 <Ionicons name="flag-outline" size={20} color={Colors.white} />
-                <Text style={s.reportBtnText}>דווח על בעיה / שאלה</Text>
+                <Text style={s.reportBtnText}>{tr("דווח על בעיה / שאלה")}</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -393,11 +395,11 @@ export default function EruvScreen() {
                     activeOpacity={0.8}
                   >
                     <Text style={[s.mapPinConfirmText, !mapPinPreview && { opacity: 0.4 }]}>
-                      {mapPinPreview ? 'אשר מיקום' : 'לחץ על המפה...'}
+                      {mapPinPreview ? tr("אשר מיקום") : tr("לחץ על המפה...")}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={s.mapPinCancelBtn} onPress={() => exitMapPinMode()} activeOpacity={0.8}>
-                    <Text style={s.mapPinCancelText}>ביטול</Text>
+                    <Text style={s.mapPinCancelText}>{tr("ביטול")}</Text>
                   </TouchableOpacity>
                 </View>
               ) : (
@@ -406,7 +408,7 @@ export default function EruvScreen() {
                   {/* Drag handle — gesture lives here only */}
                   <View {...panResponder.panHandlers} style={s.dragArea}>
                     <View style={s.handle} />
-                    <Text style={s.cardTitle}>דיווח לממונה על העירוב</Text>
+                    <Text style={s.cardTitle}>{tr("דיווח לממונה על העירוב")}</Text>
                   </View>
 
                   {/* Scrollable: type selector + description + photo preview */}
@@ -425,7 +427,7 @@ export default function EruvScreen() {
                         <Ionicons name="warning-outline" size={15}
                           color={reportType === 'breach' ? Colors.white : Colors.danger} />
                         <Text style={[s.typeBtnText, reportType === 'breach' && s.typeBtnTextActive]}>
-                          דיווח על פרצה
+                          {tr("דיווח על פרצה")}
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
@@ -435,7 +437,7 @@ export default function EruvScreen() {
                         <Ionicons name="help-circle-outline" size={15}
                           color={reportType === 'question' ? Colors.white : Colors.gold} />
                         <Text style={[s.typeBtnText, reportType === 'question' && s.typeBtnTextActive]}>
-                          שאלה
+                          {tr("שאלה")}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -443,7 +445,7 @@ export default function EruvScreen() {
                     {/* Description */}
                     <TextInput scrollEnabled={false}
                       style={s.descInput}
-                      placeholder={reportType === 'breach' ? 'תאר את מיקום הפרצה או הבעיה...' : 'כתוב את שאלתך...'}
+                      placeholder={reportType === 'breach' ? tr("תאר את מיקום הפרצה או הבעיה...") : tr("כתוב את שאלתך...")}
                       value={description}
                       onChangeText={setDescription}
                       multiline
@@ -494,7 +496,7 @@ export default function EruvScreen() {
                               color={userLocation ? Colors.white : Colors.primary}
                             />}
                         <Text style={[s.attachBtnText, userLocation && s.attachBtnTextDone]}>
-                          {userLocation ? 'מיקום ✓' : 'הוסף מיקום'}
+                          {userLocation ? tr("מיקום ✓") : tr("הוסף מיקום")}
                         </Text>
                       </TouchableOpacity>
 
@@ -515,7 +517,7 @@ export default function EruvScreen() {
                           color={photoUri ? Colors.white : Colors.primary}
                         />
                         <Text style={[s.attachBtnText, photoUri && s.attachBtnTextDone]}>
-                          {photoUri ? 'תמונה ✓' : 'הוסף תמונה'}
+                          {photoUri ? tr("תמונה ✓") : tr("הוסף תמונה")}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -523,7 +525,7 @@ export default function EruvScreen() {
                     {/* Submit / cancel */}
                     <View style={s.actions}>
                       <TouchableOpacity style={s.cancelBtn} onPress={closeReport} activeOpacity={0.8}>
-                        <Text style={s.cancelBtnText}>ביטול</Text>
+                        <Text style={s.cancelBtnText}>{tr("ביטול")}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={[s.submitBtn, submitting && s.submitBtnOff]}
@@ -532,10 +534,10 @@ export default function EruvScreen() {
                         activeOpacity={0.85}
                       >
                         {submitting && photoProgress !== null
-                          ? <Text style={s.submitBtnText}>מעלה… {photoProgress}%</Text>
+                          ? <Text style={s.submitBtnText}>{tr("מעלה…")}{' '}{photoProgress}%</Text>
                           : submitting
                           ? <ActivityIndicator size="small" color={Colors.white} />
-                          : <Text style={s.submitBtnText}>שלח דיווח</Text>}
+                          : <Text style={s.submitBtnText}>{tr("שלח דיווח")}</Text>}
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -547,16 +549,16 @@ export default function EruvScreen() {
                         <View style={[s.optionIcon, { backgroundColor: Colors.primary + '18' }]}>
                           <Ionicons name="navigate-outline" size={17} color={Colors.primary} />
                         </View>
-                        <Text style={s.optionText}>מיקום נוכחי</Text>
-                        <Ionicons name="chevron-back-outline" size={14} color={Colors.textMuted} />
+                        <Text style={s.optionText}>{tr("מיקום נוכחי")}</Text>
+                        <Ionicons name={fwdIcon(true)} size={14} color={Colors.textMuted} />
                       </TouchableOpacity>
                       <View style={s.optionDivider} />
                       <TouchableOpacity style={s.optionRow} onPress={enterMapPinMode} activeOpacity={0.75}>
                         <View style={[s.optionIcon, { backgroundColor: Colors.gold + '18' }]}>
                           <Ionicons name="map-outline" size={17} color={Colors.gold} />
                         </View>
-                        <Text style={s.optionText}>סמן על המפה</Text>
-                        <Ionicons name="chevron-back-outline" size={14} color={Colors.textMuted} />
+                        <Text style={s.optionText}>{tr("סמן על המפה")}</Text>
+                        <Ionicons name={fwdIcon(true)} size={14} color={Colors.textMuted} />
                       </TouchableOpacity>
                     </View>
                   )}
@@ -567,16 +569,16 @@ export default function EruvScreen() {
                         <View style={[s.optionIcon, { backgroundColor: Colors.primary + '18' }]}>
                           <Ionicons name="camera-outline" size={17} color={Colors.primary} />
                         </View>
-                        <Text style={s.optionText}>מצלמה</Text>
-                        <Ionicons name="chevron-back-outline" size={14} color={Colors.textMuted} />
+                        <Text style={s.optionText}>{tr("מצלמה")}</Text>
+                        <Ionicons name={fwdIcon(true)} size={14} color={Colors.textMuted} />
                       </TouchableOpacity>
                       <View style={s.optionDivider} />
                       <TouchableOpacity style={s.optionRow} onPress={() => pickPhoto('gallery')} activeOpacity={0.75}>
                         <View style={[s.optionIcon, { backgroundColor: Colors.gold + '18' }]}>
                           <Ionicons name="images-outline" size={17} color={Colors.gold} />
                         </View>
-                        <Text style={s.optionText}>גלריה</Text>
-                        <Ionicons name="chevron-back-outline" size={14} color={Colors.textMuted} />
+                        <Text style={s.optionText}>{tr("גלריה")}</Text>
+                        <Ionicons name={fwdIcon(true)} size={14} color={Colors.textMuted} />
                       </TouchableOpacity>
                     </View>
                   )}
@@ -590,7 +592,7 @@ export default function EruvScreen() {
       <BottomSheetModal
         visible={eruvPickerOpen}
         onClose={() => setEruvPickerOpen(false)}
-        title="בחירת עירוב"
+        title={tr("בחירת עירוב")}
         maxHeight="70%"
       >
         <ScrollView contentContainerStyle={s.pickerList}>
@@ -608,7 +610,7 @@ export default function EruvScreen() {
                   <Text style={[s.pickerName, active && s.pickerNameActive]}>{eruvLabel(e)}</Text>
                   <Text style={s.pickerMeta}>
                     {ERUV_STATUS_TEXT[e.status] ?? ERUV_STATUS_TEXT.unknown}
-                    {e.id === ownEruv?.id ? ' · היישוב שלך' : ''}
+                    {e.id === ownEruv?.id ? tr(" · היישוב שלך") : ''}
                   </Text>
                 </View>
                 {active && <Ionicons name="checkmark" size={20} color={Colors.primary} />}
@@ -622,7 +624,7 @@ export default function EruvScreen() {
 }
 
 const ERUV_STATUS_TEXT: Record<string, string> = {
-  valid: 'כשר', invalid: 'פגום', unknown: 'מצב לא ידוע',
+  get valid() { return tr("כשר"); }, get invalid() { return tr("פגום"); }, get unknown() { return tr("מצב לא ידוע"); },
 };
 
 function eruvDotColor(status: string): string {

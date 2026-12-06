@@ -16,9 +16,10 @@ import { useResidentZmanim } from '../../hooks/useResidentZmanim';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useModule } from '../../utils/modules';
 import { comingSoonAlert } from '../../components/ComingSoon';
+import { useTranslation } from 'react-i18next';
 
-const GROUP_HEADER: Partial<Record<CatalogZman['group'], string>> = {
-  shma: 'סוף זמן קריאת שמע ותפילה', night: 'צאת הכוכבים', shabbat: 'שבת',
+const GROUP_HEADER_KEY: Partial<Record<CatalogZman['group'], string>> = {
+  shma: 'zman.g_shma', night: 'zman.tzetHakochavim', shabbat: 'zman.g_shabbat',
 };
 
 function nowInMinutes(): number {
@@ -62,6 +63,7 @@ function SectionRow({ label }: { label: string }) {
 
 // ── Screen ───────────────────────────────────────────────────────────────────
 export default function ZmanimScreen() {
+  const { t } = useTranslation();
   useAnalyticsTrack('zmanim');
   const navigation = useNavigation();
   const { zmanim, now, settings, city, locationName } = useResidentZmanim();
@@ -112,18 +114,18 @@ export default function ZmanimScreen() {
     <View style={s.root}>
       <ScreenHeader
         color={Colors.primary}
-        title="זמני היום"
+        title={t('zman.screenTitle')}
         subtitle={`📍 ${locationName}`}
         actions={
           /* While the method is locked the gear still shows, and explains why
               the method can't be changed yet. */
           <HeaderButton
             icon="settings-outline"
-            label="הגדרות זמנים"
+            label={t('zman.settingsBtn')}
             onPress={() => (methodLocked
               ? comingSoonAlert(
-                  'שינוי שיטת הזמנים',
-                  'בשלב הפיילוט הזמנים מחושבים לפי שיטה אחידה לכל העיר.\nבחירת שיטה אישית תיפתח בקרוב.',
+                  t('zman.methodLockTitle'),
+                  t('zman.methodLockBody'),
                 )
               : navigation.navigate('ZmanimSettings' as never))}
           />
@@ -149,7 +151,7 @@ export default function ZmanimScreen() {
             {visible.map((z, i, list) => {
               const key = z.key;
               // A header opens each group that has one, the first time it appears.
-              const header = i === 0 || list[i - 1].group !== z.group ? GROUP_HEADER[z.group] : undefined;
+              const header = i === 0 || list[i - 1].group !== z.group ? (GROUP_HEADER_KEY[z.group] ? t(GROUP_HEADER_KEY[z.group]!) : undefined) : undefined;
               const isNetz = key === 'netz';
               const row = zmanRowLabel(key, z.label, settings);
               const rowKey = isNetz && hasVatikin ? 'netzVatikin' : key;
@@ -157,7 +159,7 @@ export default function ZmanimScreen() {
                 <React.Fragment key={key}>
                   {header && <SectionRow label={header} />}
                   <TimeRow
-                    label={isNetz ? (hasVatikin ? 'הנץ החמה הנראה' : 'הנץ החמה') : row.label}
+                    label={isNetz ? (hasVatikin ? t('zman.netzVisible') : t('zman.netzLabel')) : row.label}
                     subLabel={row.subLabel}
                     time={isNetz && hasVatikin ? zmanim.netzVatikin : (zmanim[key] as number)}
                     isNext={isNext(rowKey)}

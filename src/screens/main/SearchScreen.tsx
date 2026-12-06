@@ -14,18 +14,21 @@ import { useEvents } from '../../hooks/useEvents';
 import { useGemachs } from '../../hooks/useGemachs';
 import { Synagogue, Business, CommunityEvent, Gemach, GemachCategory } from '../../types';
 import { useModules, isOffered, isComingSoon, ModuleKey } from '../../utils/modules';
+import { dateLocale } from '../../i18n';
+import { fwdIcon } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const GEMACH_LABEL: Record<GemachCategory, string> = {
-  clothing: 'ביגוד', baby: 'תינוקות', medical: 'ציוד רפואי',
-  food: 'מזון', books: 'ספרים', wedding: 'חתנות',
-  household: 'ציוד בית', tools: 'כלים', other: 'אחר',
+  get clothing() { return tr("ביגוד"); }, get baby() { return tr("תינוקות"); }, get medical() { return tr("ציוד רפואי"); },
+  get food() { return tr("מזון"); }, get books() { return tr("ספרים"); }, get wedding() { return tr("חתנות"); },
+  get household() { return tr("ציוד בית"); }, get tools() { return tr("כלים"); }, get other() { return tr("אחר"); },
 };
 
 const EVENT_LABEL: Record<string, string> = {
-  shiur: 'שיעור', community: 'קהילה', youth: 'נוער',
-  charity: 'צדקה', holiday: 'חג', announcement: 'הודעה', alert: 'התראה',
+  get shiur() { return tr("שיעור"); }, get community() { return tr("קהילה"); }, get youth() { return tr("נוער"); },
+  get charity() { return tr("צדקה"); }, get holiday() { return tr("חג"); }, get announcement() { return tr("הודעה"); }, get alert() { return tr("התראה"); },
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -48,11 +51,11 @@ type FilterCat = 'all' | 'synagogues' | 'businesses' | 'events' | 'gemachs';
  * the screen — this list is module scope, which has no city to ask.
  */
 const CHIPS: { key: FilterCat; label: string; icon: string; color: string; module?: ModuleKey }[] = [
-  { key: 'all',         label: 'הכל',      icon: 'apps-outline',       color: Colors.primary },
-  { key: 'synagogues',  label: 'בתי כנסת', icon: 'business-outline',   color: Colors.primary, module: 'Synagogues' },
-  { key: 'businesses',  label: 'כשרות',    icon: 'restaurant-outline', color: Colors.kosher,  module: 'Businesses' },
-  { key: 'events',      label: 'אירועים',  icon: 'calendar-outline',   color: Colors.events,  module: 'Events' },
-  { key: 'gemachs',     label: 'גמ"ח',     icon: 'gift-outline',       color: '#B06B3A',      module: 'Gemach' },
+  { key: 'all',         get label() { return tr("הכל"); },      icon: 'apps-outline',       color: Colors.primary },
+  { key: 'synagogues',  get label() { return tr("בתי כנסת"); }, icon: 'business-outline',   color: Colors.primary, module: 'Synagogues' },
+  { key: 'businesses',  get label() { return tr("כשרות"); },    icon: 'restaurant-outline', color: Colors.kosher,  module: 'Businesses' },
+  { key: 'events',      get label() { return tr("אירועים"); },  icon: 'calendar-outline',   color: Colors.events,  module: 'Events' },
+  { key: 'gemachs',     get label() { return tr("גמ\"ח"); },     icon: 'gift-outline',       color: '#B06B3A',      module: 'Gemach' },
 ];
 
 // ── Screen ────────────────────────────────────────────────────────────────────
@@ -124,14 +127,14 @@ export default function SearchScreen() {
     <View style={sc.root}>
 
       {/* ── Header ── */}
-      <ScreenHeader color={Colors.primary} title="חיפוש">
+      <ScreenHeader color={Colors.primary} title={tr("חיפוש")}>
         <View style={sc.searchBox}>
           <Ionicons name="search-outline" size={18} color={Colors.textMuted} />
           <TextInput
             style={sc.searchInput}
             value={query}
             onChangeText={setQuery}
-            placeholder='בתי כנסת, כשרות, אירועים, גמ"חים...'
+            placeholder={tr("בתי כנסת, כשרות, אירועים, גמ\"חים...")}
             placeholderTextColor={Colors.textMuted}
             textAlign="right"
             autoCapitalize="none"
@@ -188,21 +191,21 @@ export default function SearchScreen() {
         {!q ? (
           <EmptyState
             icon="search-outline"
-            title="חיפוש גלובלי"
-            sub={'חפש בבתי כנסת, מסעדות כשרות,\nאירועים קהילתיים וגמ"חים'}
+            title={tr("חיפוש גלובלי")}
+            sub={tr("חפש בבתי כנסת, מסעדות כשרות,\nאירועים קהילתיים וגמ\"חים")}
           />
         ) : loading ? (
           <ActivityIndicator color={Colors.primary} style={{ marginTop: 48 }} />
         ) : total === 0 ? (
           <EmptyState
             icon="search-outline"
-            title="לא נמצאו תוצאות"
-            sub={`לא נמצאו תוצאות עבור "${q}"`}
+            title={tr("לא נמצאו תוצאות")}
+            sub={tr("לא נמצאו תוצאות עבור \"{{q}}\"", { q })}
           />
         ) : (
           <>
             {synResults.length > 0 && (
-              <Section icon="business-outline" label="בתי כנסת" color={Colors.primary} count={synResults.length} shown={Math.min(synResults.length, MAX_PER_SECTION)}>
+              <Section icon="business-outline" label={tr("בתי כנסת")} color={Colors.primary} count={synResults.length} shown={Math.min(synResults.length, MAX_PER_SECTION)}>
                 {synResults.slice(0, MAX_PER_SECTION).map(syn => (
                   <TouchableOpacity
                     key={syn.id}
@@ -217,14 +220,14 @@ export default function SearchScreen() {
                         {[syn.neighborhood, syn.nusach?.join(' / ')].filter(Boolean).join(' · ')}
                       </Text>
                     </View>
-                    <Ionicons name="chevron-back" size={16} color={Colors.textMuted} />
+                    <Ionicons name={fwdIcon()} size={16} color={Colors.textMuted} />
                   </TouchableOpacity>
                 ))}
               </Section>
             )}
 
             {restResults.length > 0 && (
-              <Section icon="restaurant-outline" label="כשרות" color={Colors.kosher} count={restResults.length} shown={Math.min(restResults.length, MAX_PER_SECTION)}>
+              <Section icon="restaurant-outline" label={tr("כשרות")} color={Colors.kosher} count={restResults.length} shown={Math.min(restResults.length, MAX_PER_SECTION)}>
                 {restResults.slice(0, MAX_PER_SECTION).map(r => {
                   const cert  = r.kosherCertificates?.find(c => c.isActive);
                   const level = cert?.kosherLevel?.[0];
@@ -242,7 +245,7 @@ export default function SearchScreen() {
                           {[r.neighborhood, level].filter(Boolean).join(' · ')}
                         </Text>
                       </View>
-                      <Ionicons name="chevron-back" size={16} color={Colors.textMuted} />
+                      <Ionicons name={fwdIcon()} size={16} color={Colors.textMuted} />
                     </TouchableOpacity>
                   );
                 })}
@@ -250,9 +253,9 @@ export default function SearchScreen() {
             )}
 
             {evtResults.length > 0 && (
-              <Section icon="calendar-outline" label="אירועים" color={Colors.events} count={evtResults.length} shown={Math.min(evtResults.length, MAX_PER_SECTION)}>
+              <Section icon="calendar-outline" label={tr("אירועים")} color={Colors.events} count={evtResults.length} shown={Math.min(evtResults.length, MAX_PER_SECTION)}>
                 {evtResults.slice(0, MAX_PER_SECTION).map(ev => {
-                  const date = new Date(ev.startDate).toLocaleDateString('he-IL', {
+                  const date = new Date(ev.startDate).toLocaleDateString(dateLocale(), {
                     weekday: 'short', day: 'numeric', month: 'short',
                   });
                   return (
@@ -269,7 +272,7 @@ export default function SearchScreen() {
                           {[date, ev.location].filter(Boolean).join(' · ')}
                         </Text>
                       </View>
-                      <Ionicons name="chevron-back" size={16} color={Colors.textMuted} />
+                      <Ionicons name={fwdIcon()} size={16} color={Colors.textMuted} />
                     </TouchableOpacity>
                   );
                 })}
@@ -277,7 +280,7 @@ export default function SearchScreen() {
             )}
 
             {gemResults.length > 0 && (
-              <Section icon="gift-outline" label='גמ"ח' color="#B06B3A" count={gemResults.length} shown={Math.min(gemResults.length, MAX_PER_SECTION)}>
+              <Section icon="gift-outline" label={tr("גמ\"ח")} color="#B06B3A" count={gemResults.length} shown={Math.min(gemResults.length, MAX_PER_SECTION)}>
                 {gemResults.slice(0, MAX_PER_SECTION).map(g => (
                   <View key={g.id} style={sc.card}>
                     <CircleIcon name="gift" bg="#B06B3A18" color="#B06B3A" />
@@ -333,7 +336,7 @@ function Section({ icon, label, color, count, shown, children }: {
       </View>
       {children}
       {shown !== undefined && shown < count && (
-        <Text style={sc.moreHint}>{`מציג ${shown} מתוך ${count} — הוסיפו מילה כדי לצמצם`}</Text>
+        <Text style={sc.moreHint}>{tr("מציג {{shown}} מתוך {{count}} — הוסיפו מילה כדי לצמצם", { shown, count })}</Text>
       )}
     </View>
   );
@@ -382,7 +385,7 @@ const sc = StyleSheet.create({
 
   section:         { marginBottom: Spacing.lg },
   sectionHead:     { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: Spacing.sm },
-  moreHint:        { fontSize: 12, color: Colors.textMuted, textAlign: 'right', paddingTop: Spacing.xs },
+  moreHint:        { fontSize: 12, color: Colors.textMuted, textAlign: 'auto', paddingTop: Spacing.xs },
   sectionIconCircle: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   sectionLabel:    { flex: 1, fontSize: 13, fontWeight: '700' },
   sectionBadge:    { borderRadius: Radius.full, minWidth: 20, height: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },

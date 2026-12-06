@@ -1,3 +1,4 @@
+import { tr } from '../i18n/tr';
 export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371;
   const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -9,5 +10,5 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
 }
 
 export function formatDist(km: number): string {
-  return km < 1 ? `${Math.round(km * 1000)} מ'` : `${km.toFixed(1)} ק"מ`;
+  return km < 1 ? tr("{{p0}} מ'", { p0: Math.round(km * 1000) }) : tr("{{p0}} ק\"מ", { p0: km.toFixed(1) });
 }

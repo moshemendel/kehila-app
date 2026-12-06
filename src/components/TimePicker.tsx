@@ -3,6 +3,7 @@ import { View, TouchableOpacity, Text, StyleSheet, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Radius, Spacing } from '../utils/theme';
 import { DrumWheel, DRUM_H, DRUM_ITEM_H } from './DrumWheel';
+import { tr } from '../i18n/tr';
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 const HOURS   = Array.from({ length: 24 }, (_, i) => i);
@@ -82,7 +83,7 @@ export default function TimePicker({
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setVisible(false)} />
           <View style={tp.sheet}>
 
-            <Text style={tp.title}>שעה</Text>
+            <Text style={tp.title}>{tr("שעה")}</Text>
 
             <View style={tp.pickerWrap}>
               <View style={tp.lineTop} pointerEvents="none" />
@@ -107,10 +108,10 @@ export default function TimePicker({
 
             <View style={tp.actionRow}>
               <TouchableOpacity style={tp.cancelBtn} onPress={() => setVisible(false)}>
-                <Text style={tp.cancelTxt}>ביטול</Text>
+                <Text style={tp.cancelTxt}>{tr("ביטול")}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={tp.confirmBtn} onPress={handleConfirm}>
-                <Text style={tp.confirmTxt}>אישור</Text>
+                <Text style={tp.confirmTxt}>{tr("אישור")}</Text>
               </TouchableOpacity>
             </View>
 

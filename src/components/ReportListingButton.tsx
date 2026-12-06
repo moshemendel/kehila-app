@@ -7,6 +7,7 @@ import ReportContentModal from './ReportContentModal';
 import { ReportEntityType } from '../types';
 import { Colors, Spacing } from '../utils/theme';
 import { useAuth } from '../context/AuthContext';
+import { tr } from '../i18n/tr';
 
 interface Props {
   cityId: string;
@@ -48,17 +49,17 @@ export default function ReportListingButton({
       // The rules reject anonymous reports outright — say so here rather than
       // let the user write one and lose it to permission-denied on send.
       Alert.alert(
-        'נדרשת התחברות',
-        'כדי לדווח על מידע שגוי יש להתחבר עם חשבון, כדי שנוכל לחזור אליך במידת הצורך.',
-        [{ text: 'הבנתי' }],
+        tr("נדרשת התחברות"),
+        tr("כדי לדווח על מידע שגוי יש להתחבר עם חשבון, כדי שנוכל לחזור אליך במידת הצורך."),
+        [{ text: tr("הבנתי") }],
       );
       return;
     }
     if (needsEmailVerification) {
       Alert.alert(
-        'נדרש אימות אימייל',
-        'כדי לדווח על מידע שגוי יש לאמת את כתובת האימייל. הקישור נשלח אליך בהרשמה — ניתן לשלוח שוב ממסך הפרופיל.',
-        [{ text: 'הבנתי' }],
+        tr("נדרש אימות אימייל"),
+        tr("כדי לדווח על מידע שגוי יש לאמת את כתובת האימייל. הקישור נשלח אליך בהרשמה — ניתן לשלוח שוב ממסך הפרופיל."),
+        [{ text: tr("הבנתי") }],
       );
       return;
     }
@@ -71,7 +72,7 @@ export default function ReportListingButton({
         <TouchableOpacity
           onPress={openReport}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityLabel="דיווח על מידע שגוי"
+          accessibilityLabel={tr("דיווח על מידע שגוי")}
         >
           <Ionicons name="flag-outline" size={19} color={iconColor} />
         </TouchableOpacity>
@@ -80,14 +81,14 @@ export default function ReportListingButton({
           style={s.overlayBtn}
           onPress={openReport}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityLabel="דיווח על מידע שגוי"
+          accessibilityLabel={tr("דיווח על מידע שגוי")}
         >
           <Ionicons name="flag-outline" size={17} color="#fff" />
         </TouchableOpacity>
       ) : (
         <TouchableOpacity style={s.btn} onPress={openReport} activeOpacity={0.7}>
           <Ionicons name="flag-outline" size={14} color={Colors.textMuted} />
-          <Text style={s.txt}>דיווח על מידע שגוי</Text>
+          <Text style={s.txt}>{tr("דיווח על מידע שגוי")}</Text>
         </TouchableOpacity>
       )}
 

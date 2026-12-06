@@ -22,6 +22,8 @@ import {
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader from '../../components/ScreenHeader';
 import { reachInTime, formatMinutes } from '../../utils/travel';
+import { fwdIcon } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type PrayerType = 'shacharit' | 'mincha' | 'maariv';
@@ -39,7 +41,7 @@ interface PrayerSlot {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const PRAYER_HE: Record<PrayerType, string> = {
-  shacharit: 'שחרית', mincha: 'מנחה', maariv: 'ערבית',
+  get shacharit() { return tr("שחרית"); }, get mincha() { return tr("מנחה"); }, get maariv() { return tr("ערבית"); },
 };
 
 const PRAYER_COLOR: Record<PrayerType, string> = {
@@ -65,22 +67,22 @@ function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): nu
 }
 
 function formatDist(km: number): string {
-  return km < 1 ? `${Math.round(km * 1000)} מ'` : `${km.toFixed(1)} ק"מ`;
+  return km < 1 ? tr("{{p0}} מ'", { p0: Math.round(km * 1000) }) : tr("{{p0}} ק\"מ", { p0: km.toFixed(1) });
 }
 
 function formatCountdown(minutesLeft: number): string {
   if (minutesLeft <= 0) return '';
   if (minutesLeft < 60) {
-    return `עוד ${minutesLeft} דקות`;
+    return tr("עוד {{minutesLeft}} דקות", { minutesLeft });
   }
   const h = Math.floor(minutesLeft / 60);
   const m = minutesLeft % 60;
   if (h >= 2) {
-    return m > 0 ? `עוד ${h} שעות ו${m} דקות` : `עוד ${h} שעות`;
+    return m > 0 ? tr("עוד {{h}} שעות ו{{m}} דקות", { h, m }) : tr("עוד {{h}} שעות", { h });
   }
   // 1–2 hours: digital "עוד 01:MM"
   const mm = String(m).padStart(2, '0');
-  return `עוד 01:${mm}`;
+  return tr("עוד 01:{{mm}}", { mm });
 }
 
 function currentTimeString(): string {
@@ -132,7 +134,7 @@ const PrayerSlotRow = React.memo(function PrayerSlotRow({
         <View style={s.cardTop}>
           <Text style={s.synName} numberOfLines={1}>{slot.synagogue.name}</Text>
           <View style={[s.prayerChip, { backgroundColor: color + '20', borderColor: color + '50' }]}>
-            <Text style={[s.prayerChipTxt, { color }]}>{slot.erevShabbat ? 'מנחה ע״ש' : PRAYER_HE[slot.type]}</Text>
+            <Text style={[s.prayerChipTxt, { color }]}>{slot.erevShabbat ? tr("מנחה ע״ש") : PRAYER_HE[slot.type]}</Text>
           </View>
         </View>
 
@@ -187,25 +189,25 @@ const PrayerSlotRow = React.memo(function PrayerSlotRow({
           {reach.kind === 'late' && (
             <View style={s.reachLate}>
               <Ionicons name="alert-circle-outline" size={11} color={Colors.danger} />
-              <Text style={s.reachLateTxt}>לא תספיק</Text>
+              <Text style={s.reachLateTxt}>{tr("לא תספיק")}</Text>
             </View>
           )}
           {reach.kind === 'drive-only' && (
             <View style={s.reachTight}>
               <Ionicons name="car-outline" size={11} color={Colors.warning} />
-              <Text style={s.reachTightTxt}>ברכב בלבד</Text>
+              <Text style={s.reachTightTxt}>{tr("ברכב בלבד")}</Text>
             </View>
           )}
           {reach.kind === 'walk-tight' && (
             <View style={s.reachTight}>
               <Ionicons name="walk-outline" size={11} color={Colors.warning} />
-              <Text style={s.reachTightTxt}>בקושי תספיק</Text>
+              <Text style={s.reachTightTxt}>{tr("בקושי תספיק")}</Text>
             </View>
           )}
         </View>
       </View>
 
-      <Ionicons name="chevron-back-outline" size={16} color={Colors.textMuted}
+      <Ionicons name={fwdIcon(true)} size={16} color={Colors.textMuted}
         style={{ marginRight: 4 }} />
     </TouchableOpacity>
   );
@@ -219,14 +221,14 @@ const PrayerSlotRow = React.memo(function PrayerSlotRow({
  * handful of round numbers is faster to hit on a phone and says what it means.
  */
 const RADIUS_OPTIONS: { key: string; label: string; km: number | null }[] = [
-  { key: 'r500', label: '500 מ׳',  km: 0.5 },
-  { key: 'r1',   label: '1 ק״מ',   km: 1 },
-  { key: 'r2',   label: '2 ק״מ',   km: 2 },
+  { key: 'r500', get label() { return tr("500 מ׳"); },  km: 0.5 },
+  { key: 'r1',   get label() { return tr("1 ק״מ"); },   km: 1 },
+  { key: 'r2',   get label() { return tr("2 ק״מ"); },   km: 2 },
 ];
 
 const WINDOW_OPTIONS: { key: string; label: string; min: number | null }[] = [
-  { key: 'w60',  label: 'בשעה הקרובה',   min: 60 },
-  { key: 'w180', label: 'ב-3 השעות',     min: 180 },
+  { key: 'w60',  get label() { return tr("בשעה הקרובה"); },   min: 60 },
+  { key: 'w180', get label() { return tr("ב-3 השעות"); },     min: 180 },
 ];
 
 export default function PrayerTimesScreen() {
@@ -290,14 +292,14 @@ export default function PrayerTimesScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('הרשאת מיקום', 'כדי למיין לפי מרחק, יש לאפשר גישה למיקום בהגדרות');
+        Alert.alert(tr("הרשאת מיקום"), tr("כדי למיין לפי מרחק, יש לאפשר גישה למיקום בהגדרות"));
         setSort('earliest');
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       setUserLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
     } catch {
-      Alert.alert('שגיאה', 'לא ניתן לקבל מיקום');
+      Alert.alert(tr("שגיאה"), tr("לא ניתן לקבל מיקום"));
       setSort('earliest');
     } finally {
       setLocLoading(false);
@@ -458,10 +460,10 @@ export default function PrayerTimesScreen() {
       {/* Header */}
       <ScreenHeader
         color={Colors.primary}
-        title="תפילות"
+        title={tr("תפילות")}
         subtitle={viewDay === 'today'
-          ? `יום ${hebrewDayOfWeek()} · ${currentTimeString()}`
-          : `מחר · יום ${tomorrowDayOfWeek()}`}
+          ? tr("יום {{p0}} · {{p1}}", { p0: hebrewDayOfWeek(), p1: currentTimeString() })
+          : tr("מחר · יום {{p0}}", { p0: tomorrowDayOfWeek() })}
       />
 
       <FilterBar
@@ -472,13 +474,13 @@ export default function PrayerTimesScreen() {
               style={[s.dayBtn, viewDay === 'today' && s.dayBtnActive]}
               onPress={() => { setViewDay('today'); setManualFilter(null); }}
             >
-              <Text style={[s.dayBtnTxt, viewDay === 'today' && s.dayBtnTxtActive]}>היום</Text>
+              <Text style={[s.dayBtnTxt, viewDay === 'today' && s.dayBtnTxtActive]}>{tr("היום")}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[s.dayBtn, viewDay === 'tomorrow' && s.dayBtnActive]}
               onPress={() => { setViewDay('tomorrow'); setManualFilter(null); }}
             >
-              <Text style={[s.dayBtnTxt, viewDay === 'tomorrow' && s.dayBtnTxtActive]}>מחר</Text>
+              <Text style={[s.dayBtnTxt, viewDay === 'tomorrow' && s.dayBtnTxtActive]}>{tr("מחר")}</Text>
             </TouchableOpacity>
           </View>
         }
@@ -498,20 +500,20 @@ export default function PrayerTimesScreen() {
         filters={[
           {
             key: 'prayer',
-            label: 'תפילה',
+            label: tr("תפילה"),
             options: availablePrayerTypes.map((t) => ({ key: t, label: PRAYER_HE[t] })),
             multiSelect: false,
             activeColor: filter !== 'all' ? PRAYER_COLOR[filter as PrayerType] : Colors.primary,
           },
           {
             key: 'nusach',
-            label: 'נוסח',
+            label: tr("נוסח"),
             options: availableNusachim.map((n) => ({ key: n, label: n })),
             activeColor: Colors.primary,
           },
           ...(availableNeighborhoods.length > 0 ? [{
             key: 'neighborhood',
-            label: 'שכונה',
+            label: tr("שכונה"),
             options: availableNeighborhoods.map((n) => ({ key: n, label: n })),
             activeColor: Colors.kosher,
           }] : []),
@@ -520,13 +522,13 @@ export default function PrayerTimesScreen() {
           <View style={s.sortGroup}>
             <TouchableOpacity style={[s.sortBtn, sort === 'earliest' && s.sortBtnActive]} onPress={() => handleSort('earliest')}>
               <Ionicons name="timer-outline" size={14} color={sort === 'earliest' ? Colors.white : Colors.primary} />
-              <Text style={[s.sortTxt, sort === 'earliest' && s.sortTxtActive]}>מוקדם</Text>
+              <Text style={[s.sortTxt, sort === 'earliest' && s.sortTxtActive]}>{tr("מוקדם")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[s.sortBtn, sort === 'closest' && s.sortBtnActive]} onPress={() => handleSort('closest')}>
               {locLoading
                 ? <ActivityIndicator size="small" color={sort === 'closest' ? Colors.white : Colors.primary} />
                 : <Ionicons name="navigate-outline" size={14} color={sort === 'closest' ? Colors.white : Colors.primary} />}
-              <Text style={[s.sortTxt, sort === 'closest' && s.sortTxtActive]}>קרוב</Text>
+              <Text style={[s.sortTxt, sort === 'closest' && s.sortTxtActive]}>{tr("קרוב")}</Text>
             </TouchableOpacity>
           </View>
         }
@@ -546,7 +548,7 @@ export default function PrayerTimesScreen() {
         <Ionicons name="options-outline" size={14}
           color={narrowActive ? Colors.primary : Colors.textSecondary} />
         <Text style={[s.narrowToggleTxt, narrowActive && s.narrowToggleTxtOn]}>
-          {narrowActive ? `${sorted.length} מתוך ${matching.length}` : 'צמצום'}
+          {narrowActive ? tr("{{length}} מתוך {{length_}}", { length: sorted.length, length_: matching.length }) : tr("צמצום")}
         </Text>
         <Ionicons name={narrowOpen ? 'chevron-up' : 'chevron-down'} size={13}
           color={narrowActive ? Colors.primary : Colors.textMuted} />
@@ -590,7 +592,7 @@ export default function PrayerTimesScreen() {
         {narrowActive && (
           <TouchableOpacity style={s.narrowClear} onPress={() => { setRadiusKm(null); setWindowMin(null); }}>
             <Ionicons name="close" size={12} color={Colors.textSecondary} />
-            <Text style={s.narrowClearTxt}>נקה</Text>
+            <Text style={s.narrowClearTxt}>{tr("נקה")}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -607,26 +609,26 @@ export default function PrayerTimesScreen() {
           {matching.length > 0 ? (
             <>
               <Ionicons name="funnel-outline" size={52} color={Colors.textMuted} />
-              <Text style={s.emptyTitle}>אין תפילות בטווח שנבחר</Text>
+              <Text style={s.emptyTitle}>{tr("אין תפילות בטווח שנבחר")}</Text>
               <Text style={s.emptySubtitle}>
-                {`${matching.length} תפילות נמצאו מחוץ לטווח`}
+                {tr("{{length}} תפילות נמצאו מחוץ לטווח", { length: matching.length })}
               </Text>
               <TouchableOpacity
                 style={s.clearNarrowBtn}
                 onPress={() => { setRadiusKm(null); setWindowMin(null); }}
               >
                 <Ionicons name="close-circle-outline" size={15} color={Colors.primary} />
-                <Text style={s.clearNarrowTxt}>הצג הכל</Text>
+                <Text style={s.clearNarrowTxt}>{tr("הצג הכל")}</Text>
               </TouchableOpacity>
             </>
           ) : (
             <>
               <Ionicons name="moon-outline" size={52} color={Colors.textMuted} />
               <Text style={s.emptyTitle}>
-                {viewDay === 'today' ? 'כל התפילות הסתיימו' : 'אין תפילות למחר'}
+                {viewDay === 'today' ? tr("כל התפילות הסתיימו") : tr("אין תפילות למחר")}
               </Text>
               <Text style={s.emptySubtitle}>
-                {viewDay === 'today' ? 'לא נותרו תפילות להיום' : 'לא נמצאו זמני תפילה ליום זה'}
+                {viewDay === 'today' ? tr("לא נותרו תפילות להיום") : tr("לא נמצאו זמני תפילה ליום זה")}
               </Text>
             </>
           )}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 interface Props {
   value?: string;
@@ -20,7 +21,7 @@ interface Props {
 
 /** Compact dropdown: a field that opens a modal list (with optional "add"). */
 export default function Dropdown({
-  value, placeholder, options, onSelect, values, onAddNew, addLabel = 'הוסף לרשימה',
+  value, placeholder, options, onSelect, values, onAddNew, addLabel = tr("הוסף לרשימה"),
   accentColor = Colors.kosher, plain = false,
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -60,7 +61,7 @@ export default function Dropdown({
             </ScrollView>
             {multi && (
               <TouchableOpacity style={[s.done, { backgroundColor: accentColor }]} onPress={() => setOpen(false)}>
-                <Text style={s.doneTxt}>סיום</Text>
+                <Text style={s.doneTxt}>{tr("סיום")}</Text>
               </TouchableOpacity>
             )}
           </View>

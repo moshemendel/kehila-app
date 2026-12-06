@@ -1,16 +1,18 @@
 import { CancelledMinyan, PrayerKind, PrayerTimes, PrayerTimeSlot, ScheduleException, SeasonTiming, ShabbatSchedule, WeeklySchedule, ZmanimAnchor } from '../types';
 import { ZmanimResult } from './zmanim';
+import i18n from '../i18n';
+import { tr } from '../i18n/tr';
 
 const ANCHOR_SHORT: Record<string, string> = {
-  netz:         'הנץ',
-  shkia:        'שקיעה',
-  chatzot:      'חצות',
-  plagHamincha: 'פלג',
-  plagHaminchaMga: 'פלג מג"א',
-  plagHaminchaBeforeTzet: 'פלג א"ח',
-  minchaGedola: 'מנחה גד׳',
-  minchaKetana: 'מנחה קט׳',
-  tzeit:        'צאת הכוכבים',
+  get netz() { return tr("הנץ"); },
+  get shkia() { return tr("שקיעה"); },
+  get chatzot() { return tr("חצות"); },
+  get plagHamincha() { return tr("פלג"); },
+  get plagHaminchaMga() { return tr("פלג מג\"א"); },
+  get plagHaminchaBeforeTzet() { return tr("פלג א\"ח"); },
+  get minchaGedola() { return tr("מנחה גד׳"); },
+  get minchaKetana() { return tr("מנחה קט׳"); },
+  get tzeit() { return tr("צאת הכוכבים"); },
 };
 
 // The only anchor whose ZmanimAnchor key doesn't match its ZmanimResult field
@@ -23,7 +25,7 @@ const ZMANIM_FIELD: Partial<Record<ZmanimAnchor, keyof ZmanimResult>> = {
 /** Formula string for an anchor-relative time, e.g. "שקיעה +30" or "פלג -5ז׳". */
 export function formatAnchorFormula(anchor: ZmanimAnchor, offsetMin = 0, proportional = false): string {
   const base = ANCHOR_SHORT[anchor] ?? anchor;
-  const minSuffix = proportional ? 'ז׳' : '׳';
+  const minSuffix = proportional ? tr("ז׳") : '׳';
   if (offsetMin === 0) return base;
   return offsetMin > 0 ? `${base} +${offsetMin}${minSuffix}` : `${base} ${offsetMin}${minSuffix}`;
 }
@@ -31,15 +33,15 @@ export function formatAnchorFormula(anchor: ZmanimAnchor, offsetMin = 0, proport
 // Full names, with the definite article where Hebrew takes one, for reading
 // inside a sentence: "20 דקות לפני השקיעה".
 const ANCHOR_PHRASE: Record<ZmanimAnchor, string> = {
-  netz:         'הנץ החמה',
-  shkia:        'השקיעה',
-  chatzot:      'חצות',
-  plagHamincha: 'פלג המנחה',
-  plagHaminchaMga: 'פלג המנחה (מג"א)',
-  plagHaminchaBeforeTzet: 'פלג המנחה (אור החיים)',
-  minchaGedola: 'מנחה גדולה',
-  minchaKetana: 'מנחה קטנה',
-  tzeit:        'צאת הכוכבים',
+  get netz() { return tr("הנץ החמה"); },
+  get shkia() { return tr("השקיעה"); },
+  get chatzot() { return tr("חצות"); },
+  get plagHamincha() { return tr("פלג המנחה"); },
+  get plagHaminchaMga() { return tr("פלג המנחה (מג\"א)"); },
+  get plagHaminchaBeforeTzet() { return tr("פלג המנחה (אור החיים)"); },
+  get minchaGedola() { return tr("מנחה גדולה"); },
+  get minchaKetana() { return tr("מנחה קטנה"); },
+  get tzeit() { return tr("צאת הכוכבים"); },
 };
 
 /**
@@ -53,12 +55,12 @@ export function describeAnchor(anchor: ZmanimAnchor, offsetMin = 0, proportional
   const target = ANCHOR_PHRASE[anchor] ?? anchor;
   // ב absorbs the article: "בשקיעה", not "בהשקיעה". (הנץ keeps its ה — it is
   // part of the word, not the article.)
-  if (offsetMin === 0) return anchor === 'shkia' ? 'בשקיעה' : `ב${target}`;
+  if (offsetMin === 0) return anchor === 'shkia' ? tr("בשקיעה") : tr("ב{{target}}", { target });
   const n = Math.abs(offsetMin);
   const amount = n === 1
-    ? (proportional ? 'דקה זמנית אחת' : 'דקה אחת')
-    : `${n} ${proportional ? 'דקות זמניות' : 'דקות'}`;
-  return `${amount} ${offsetMin < 0 ? 'לפני' : 'אחרי'} ${target}`;
+    ? (proportional ? tr("דקה זמנית אחת") : tr("דקה אחת"))
+    : `${n} ${proportional ? tr("דקות זמניות") : tr("דקות")}`;
+  return `${amount} ${offsetMin < 0 ? tr("לפני") : tr("אחרי")} ${target}`;
 }
 
 /** A recurring slot as the rule it follows: the clock time for a fixed slot,
@@ -119,7 +121,7 @@ export function activeTiming<T extends { time: string; winter?: SeasonTiming }>(
   return { ...item, time: w.time, endTime: w.endTime, anchor: w.anchor, offsetMin: w.offsetMin, proportional: w.proportional } as T;
 }
 
-export const SEASON_LABEL = { summer: 'שעון קיץ', winter: 'שעון חורף' } as const;
+export const SEASON_LABEL = { get summer() { return tr("שעון קיץ"); }, get winter() { return tr("שעון חורף"); } } as const;
 
 // 1=Sunday, 2=Monday, ..., 6=Friday, 7=Saturday
 export function todayDayNumber(): number {
@@ -384,17 +386,11 @@ export function getNextPrayer(times: PrayerTimes): {
 }
 
 export function formatPrayerLabel(type: string): string {
-  const labels: Record<string, string> = {
-    shacharit: 'שחרית',
-    mincha: 'מנחה',
-    maariv: 'ערבית',
-  };
-  return labels[type] ?? type;
+  return ['shacharit', 'mincha', 'maariv'].includes(type) ? i18n.t('profile.' + type) : type;
 }
 
 export function hebrewDayOfWeek(): string {
-  const days = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-  return days[israelNow().getDay()];
+  return i18n.t('zman.d' + israelNow().getDay());
 }
 
 // 1=Sunday … 7=Saturday, wrapping around after Shabbat
@@ -404,8 +400,7 @@ export function tomorrowDayNumber(): number {
 }
 
 export function tomorrowDayOfWeek(): string {
-  const days = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-  return days[(israelNow().getDay() + 1) % 7];
+  return i18n.t('zman.d' + ((israelNow().getDay() + 1) % 7));
 }
 
 /**
@@ -429,7 +424,7 @@ export function getSlotLabel(slot: PrayerTimeSlot, zmanim?: ZmanimResult | null)
 
 // ─── Day formatting ────────────────────────────────────────────────────────────
 const DAY_ABBREV: Record<number, string> = {
-  1: 'א', 2: 'ב', 3: 'ג', 4: 'ד', 5: 'ה', 6: 'ו', 7: 'ש',
+  get [1]() { return tr("א"); }, get [2]() { return tr("ב"); }, get [3]() { return tr("ג"); }, get [4]() { return tr("ד"); }, get [5]() { return tr("ה"); }, get [6]() { return tr("ו"); }, get [7]() { return tr("ש"); },
 };
 
 // Formats a days array:
@@ -439,6 +434,14 @@ export function formatDays(days: number[]): string {
   const sorted = [...days].sort((a, b) => a - b);
   const isConsecutive = sorted.every((d, i) => i === 0 || d === sorted[i - 1] + 1);
 
+  // Other languages use the short weekday names (Di, Lu, Ma, Me ...): the
+  // single Hebrew letters would collapse Tuesday and Wednesday into "M".
+  if (i18n.language !== 'he') {
+    const name = (d: number) => tr(`${'אבגדהוש'[d - 1]}'`);
+    return isConsecutive && sorted.length >= 3
+      ? `${name(sorted[0])}–${name(sorted[sorted.length - 1])}`
+      : sorted.map(name).join(', ');
+  }
   if (isConsecutive && sorted.length >= 3) {
     return `${DAY_ABBREV[sorted[0]]}-${DAY_ABBREV[sorted[sorted.length - 1]]}`;
   }

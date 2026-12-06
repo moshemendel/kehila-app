@@ -10,6 +10,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Image, StyleSheet, Animated, ActivityIndicator, Easing } from 'react-native';
+import { tr } from '../i18n/tr';
 
 // Same colour as `expo.splash.backgroundColor` in app.json — if that changes,
 // change this too, or the seam becomes visible again.
@@ -82,14 +83,14 @@ export default function AppLoadingScreen() {
           style={styles.icon}
           resizeMode="contain"
         />
-        <Text style={styles.title}>קהילה</Text>
+        <Text style={styles.title}>{tr("קהילה")}</Text>
         {/* One tagline, in the app's own language, at the end of the reading
             order. A splash that clears in under a second is not a reading
             surface — a second line above the wordmark would be a fifth thing
             competing for attention on a screen nobody has time to read. The
             line earns its keep on the store listing and the pitch reel, where
             someone is actually deciding whether to use this. */}
-        <Text style={styles.subtitle}>כל מה שיהודי צריך</Text>
+        <Text style={styles.subtitle}>{tr("כל מה שיהודי צריך")}</Text>
       </Animated.View>
 
       <Animated.View style={[styles.spinnerWrap, { opacity: spinnerOpacity }]}>

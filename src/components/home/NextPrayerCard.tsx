@@ -9,6 +9,7 @@ import {
 } from '../../utils/prayerUtils';
 import { Colors, Spacing } from '../../utils/theme';
 import HomeCardShell, { HomeCardProps, homeCardText } from './HomeCardShell';
+import { tr } from '../../i18n/tr';
 
 function prayerAccent(type: string): string {
   if (type === 'shacharit') return Colors.shacharit;
@@ -63,7 +64,7 @@ export default function NextPrayerCard({ tick, onLongPress }: HomeCardProps & { 
   return (
     <HomeCardShell
       color={accent}
-      caption={nextPrayer.tomorrow ? 'התפילה הבאה · מחר' : 'התפילה הבאה'}
+      caption={nextPrayer.tomorrow ? tr("התפילה הבאה · מחר") : tr("התפילה הבאה")}
       onPress={() => navigation.navigate('PrayerTimes')}
       onLongPress={onLongPress}
     >

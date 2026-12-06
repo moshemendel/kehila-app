@@ -19,6 +19,7 @@ import GenderPicker from '../../components/GenderPicker';
 import CityPicker from '../../components/CityPicker';
 import PasswordStrength from '../../components/PasswordStrength';
 import { checkPassword, MIN_LENGTH } from '../../utils/passwordPolicy';
+import { tr } from '../../i18n/tr';
 
 type Props = { navigation: NativeStackNavigationProp<AuthStackParamList, 'Register'> };
 
@@ -46,11 +47,11 @@ export default function RegisterScreen({ navigation }: Props) {
     setDetectingCity(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') { Alert.alert('הרשאה נדחתה', 'יש לאפשר גישה למיקום'); return; }
+      if (status !== 'granted') { Alert.alert(tr("הרשאה נדחתה"), tr("יש לאפשר גישה למיקום")); return; }
       const pos    = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const places = await Location.reverseGeocodeAsync(pos.coords);
       const p      = places[0];
-      if (!p) { Alert.alert('שגיאה', 'לא ניתן לזהות עיר'); return; }
+      if (!p) { Alert.alert(tr("שגיאה"), tr("לא ניתן לזהות עיר")); return; }
       const detectedName = (p.city ?? p.subregion ?? p.district ?? '').toLowerCase();
       // Nobody registering is staff yet, so a city still being set up is never a match.
       const allCities    = (await getAllCities()).filter((c) => !c.hidden);
@@ -60,7 +61,7 @@ export default function RegisterScreen({ navigation }: Props) {
       if (match) {
         setSelectedCity(match);
       } else {
-        Alert.alert('עיר לא נמצאה', `זוהה: ${p.city ?? detectedName}\n\nהעיר אינה ברשימה. בחר מהרשימה או פנה למנהל המערכת.`);
+        Alert.alert(tr("עיר לא נמצאה"), tr("זוהה: {{p0}}\n\nהעיר אינה ברשימה. בחר מהרשימה או פנה למנהל המערכת.", { p0: p.city ?? detectedName }));
         setCityPickerOpen(true);
       }
     } catch {
@@ -68,7 +69,7 @@ export default function RegisterScreen({ navigation }: Props) {
       // (e.g. a known Android Geocoder NullPointerException on devices/emulators
       // with incomplete locale data) — never surface that raw error to the user,
       // just fall back to manual city selection like the "not found" case above.
-      Alert.alert('שגיאה בזיהוי המיקום', 'לא ניתן לזהות את המיקום כרגע. בחר עיר מהרשימה.');
+      Alert.alert(tr("שגיאה בזיהוי המיקום"), tr("לא ניתן לזהות את המיקום כרגע. בחר עיר מהרשימה."));
       setCityPickerOpen(true);
     } finally {
       setDetectingCity(false);
@@ -77,19 +78,19 @@ export default function RegisterScreen({ navigation }: Props) {
 
   async function handleRegister() {
     if (!name || !email || !password) {
-      Alert.alert('שגיאה', 'יש למלא את כל השדות');
+      Alert.alert(tr("שגיאה"), tr("יש למלא את כל השדות"));
       return;
     }
     if (!selectedCity) {
-      Alert.alert('שגיאה', 'יש לבחור עיר');
+      Alert.alert(tr("שגיאה"), tr("יש לבחור עיר"));
       return;
     }
     if (!gender) {
-      Alert.alert('שגיאה', 'יש לבחור גבר / אישה / לא משנה');
+      Alert.alert(tr("שגיאה"), tr("יש לבחור גבר / אישה / לא משנה"));
       return;
     }
     if (password !== confirmPass) {
-      Alert.alert('שגיאה', 'הסיסמאות אינן תואמות');
+      Alert.alert(tr("שגיאה"), tr("הסיסמאות אינן תואמות"));
       return;
     }
     if (!pwCheck.ok) {
@@ -97,8 +98,8 @@ export default function RegisterScreen({ navigation }: Props) {
       // first unmet one anyway for anyone who submitted without looking down.
       const missing = pwCheck.rules.find((r) => !r.met);
       Alert.alert(
-        'הסיסמה אינה עומדת בדרישות',
-        pwCheck.error ?? `חסר: ${missing?.label ?? 'אחד מהתנאים'}`,
+        tr("הסיסמה אינה עומדת בדרישות"),
+        pwCheck.error ?? tr("חסר: {{p0}}", { p0: missing?.label ?? tr("אחד מהתנאים") }),
       );
       return;
     }
@@ -115,17 +116,16 @@ export default function RegisterScreen({ navigation }: Props) {
       // registerWithEmail already sent the link; this is the only moment the
       // user is definitely looking, so say it here as well as in the banner.
       Alert.alert(
-        'ברוך הבא!',
-        `שלחנו קישור אימות ל-${email.trim()}.
-יש לאשר את הכתובת כדי שנוכל לשחזר עבורך סיסמה במקרה הצורך.`,
+        tr("ברוך הבא!"),
+        tr("שלחנו קישור אימות ל-{{p0}}.\nיש לאשר את הכתובת כדי שנוכל לשחזר עבורך סיסמה במקרה הצורך.", { p0: email.trim() }),
       );
     } catch (e: any) {
       const msg: Record<string, string> = {
-        'auth/email-already-in-use': 'כתובת האימייל כבר רשומה במערכת',
-        'auth/invalid-email': 'כתובת אימייל לא תקינה',
-        'auth/weak-password': 'הסיסמה חלשה מדי',
+        'auth/email-already-in-use': tr("כתובת האימייל כבר רשומה במערכת"),
+        'auth/invalid-email': tr("כתובת אימייל לא תקינה"),
+        'auth/weak-password': tr("הסיסמה חלשה מדי"),
       };
-      Alert.alert('שגיאה בהרשמה', msg[e.code] ?? 'אירעה שגיאה. נסה שוב.');
+      Alert.alert(tr("שגיאה בהרשמה"), msg[e.code] ?? tr("אירעה שגיאה. נסה שוב."));
     } finally {
       setLoading(false);
     }
@@ -137,15 +137,15 @@ export default function RegisterScreen({ navigation }: Props) {
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.logoArea}>
             <Text style={styles.logoIcon}>✡</Text>
-            <Text style={styles.appName}>קהילה</Text>
+            <Text style={styles.appName}>{tr("קהילה")}</Text>
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.title}>הרשמה</Text>
+            <Text style={styles.title}>{tr("הרשמה")}</Text>
 
             {[
-              { label: 'שם מלא', value: name, setter: setName, icon: 'person-outline', placeholder: 'ישראל ישראלי', type: 'default' },
-              { label: 'אימייל', value: email, setter: setEmail, icon: 'mail-outline', placeholder: 'your@email.com', type: 'email-address' },
+              { label: tr("שם מלא"), value: name, setter: setName, icon: 'person-outline', placeholder: tr("ישראל ישראלי"), type: 'default' },
+              { label: tr("אימייל"), value: email, setter: setEmail, icon: 'mail-outline', placeholder: 'your@email.com', type: 'email-address' },
             ].map(({ label, value, setter, icon, placeholder, type }) => (
               <View style={styles.inputGroup} key={label}>
                 <Text style={styles.label}>{label}</Text>
@@ -169,14 +169,14 @@ export default function RegisterScreen({ navigation }: Props) {
                 (a men's-mikveh notice means nothing to a woman). "לא משנה"
                 opts out of tailoring. */}
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>אני</Text>
+              <Text style={styles.label}>{tr("אני")}</Text>
               <GenderPicker value={gender} onChange={setGender} />
-              <Text style={styles.hint}>כדי להתאים לך שיעורים, התראות ופרסומים</Text>
+              <Text style={styles.hint}>{tr("כדי להתאים לך שיעורים, התראות ופרסומים")}</Text>
             </View>
 
             {/* City picker */}
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>עיר</Text>
+              <Text style={styles.label}>{tr("עיר")}</Text>
 
               {selectedCity ? (
                 /* Selected — show chip + change button */
@@ -187,7 +187,7 @@ export default function RegisterScreen({ navigation }: Props) {
                     {selectedCity.country ? <Text style={styles.citySelectedCountry}>{selectedCity.country}</Text> : null}
                   </View>
                   <TouchableOpacity onPress={() => setCityPickerOpen(true)}>
-                    <Text style={styles.cityChangeLink}>שנה</Text>
+                    <Text style={styles.cityChangeLink}>{tr("שנה")}</Text>
                   </TouchableOpacity>
                 </View>
               ) : (
@@ -202,7 +202,7 @@ export default function RegisterScreen({ navigation }: Props) {
                     {detectingCity
                       ? <ActivityIndicator size="small" color={Colors.primary} />
                       : <Ionicons name="navigate-outline" size={16} color={Colors.primary} />}
-                    <Text style={styles.cityBtnDetectText}>זהה מיקום</Text>
+                    <Text style={styles.cityBtnDetectText}>{tr("זהה מיקום")}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.cityBtn, styles.cityBtnPick]}
@@ -210,7 +210,7 @@ export default function RegisterScreen({ navigation }: Props) {
                     activeOpacity={0.8}
                   >
                     <Ionicons name="list-outline" size={16} color={Colors.white} />
-                    <Text style={styles.cityBtnPickText}>בחר מרשימה</Text>
+                    <Text style={styles.cityBtnPickText}>{tr("בחר מרשימה")}</Text>
                   </TouchableOpacity>
                 </View>
               )}
@@ -224,7 +224,7 @@ export default function RegisterScreen({ navigation }: Props) {
             />
 
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>סיסמה</Text>
+              <Text style={styles.label}>{tr("סיסמה")}</Text>
               <View style={[
                 styles.inputWrapper,
                 password.length > 0 && !pwCheck.ok && styles.inputError,
@@ -234,7 +234,7 @@ export default function RegisterScreen({ navigation }: Props) {
                 </TouchableOpacity>
                 <TextInput scrollEnabled={false}
                   style={styles.input}
-                  placeholder={`לפחות ${MIN_LENGTH} תווים`}
+                  placeholder={tr("לפחות {{MIN_LENGTH}} תווים", { MIN_LENGTH })}
                   placeholderTextColor={Colors.textMuted}
                   value={password}
                   onChangeText={setPassword}
@@ -253,12 +253,12 @@ export default function RegisterScreen({ navigation }: Props) {
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>אימות סיסמה</Text>
+              <Text style={styles.label}>{tr("אימות סיסמה")}</Text>
               <View style={[styles.inputWrapper, confirmPass && confirmPass !== password && styles.inputError]}>
                 <Ionicons name="lock-closed-outline" size={18} color={Colors.textSecondary} />
                 <TextInput scrollEnabled={false}
                   style={styles.input}
-                  placeholder="חזור על הסיסמה"
+                  placeholder={tr("חזור על הסיסמה")}
                   placeholderTextColor={Colors.textMuted}
                   value={confirmPass}
                   onChangeText={setConfirmPass}
@@ -272,17 +272,17 @@ export default function RegisterScreen({ navigation }: Props) {
                 />
               </View>
               {!!confirmPass && confirmPass !== password && (
-                <Text style={styles.mismatchTxt}>הסיסמאות אינן תואמות</Text>
+                <Text style={styles.mismatchTxt}>{tr("הסיסמאות אינן תואמות")}</Text>
               )}
             </View>
 
             <TouchableOpacity style={styles.registerBtn} onPress={handleRegister} disabled={loading}>
-              {loading ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.registerBtnText}>צור חשבון</Text>}
+              {loading ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.registerBtnText}>{tr("צור חשבון")}</Text>}
             </TouchableOpacity>
 
             <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backLink}>
               <Text style={styles.backText}>
-                יש לך חשבון? <Text style={styles.backLinkText}>התחבר</Text>
+                {tr("יש לך חשבון?")}{' '}<Text style={styles.backLinkText}>{tr("התחבר")}</Text>
               </Text>
             </TouchableOpacity>
           </View>

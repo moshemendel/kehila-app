@@ -21,6 +21,7 @@ import {
 import { db } from './firebase';
 import { MikvehAppointment } from '../types';
 import { todayString, addMinutesToTime } from '../utils/appointmentSlots';
+import { tr } from '../i18n/tr';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -122,7 +123,7 @@ export async function bookAppointment(
       const id = slotDocId(date, coveredTime, t);
       if (!existingSlotIds.has(id) && !slotIds.includes(id)) { picked = id; break; }
     }
-    if (!picked) throw new Error('התור הרגע נתפס. רענן/י ובחר/י שעה אחרת.');
+    if (!picked) throw new Error(tr("התור הרגע נתפס. רענן/י ובחר/י שעה אחרת."));
     slotIds.push(picked);
     batch.set(doc(slotCol(mikvehId), picked), { date, time: coveredTime, apptId: apptRef.id });
   }

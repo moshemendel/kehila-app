@@ -1,3 +1,4 @@
+import { tr } from '../i18n/tr';
 import {
   collection, doc, getDocs, getDoc, addDoc, updateDoc, deleteDoc, query, where, serverTimestamp,
 } from 'firebase/firestore';
@@ -16,39 +17,40 @@ function sanitize(value: any): any {
 
 // ── Kashrut category metadata (shared across screens) ───────────────────────
 export const CATEGORY_META: { key: string; label: string; icon: string }[] = [
-  { key: 'meat',     label: 'בשרי',          icon: '🥩' },
-  { key: 'dairy',    label: 'חלבי',          icon: '🧀' },
-  { key: 'pareve',   label: 'פרווה',         icon: '🌿' },
-  { key: 'vegan',    label: 'טבעוני',        icon: '🌱' },
-  { key: 'fish',     label: 'דגים',          icon: '🐟' },
-  { key: 'produce',  label: 'פירות וירקות',  icon: '🥬' },
-  { key: 'deli',     label: 'מעדנייה',       icon: '🧈' },
-  { key: 'butcher',  label: 'אטליז',          icon: '🍖' },
-  { key: 'prepared', label: 'אוכל מוכן',     icon: '🍱' },
-  { key: 'grocery',  label: 'סופר ומכולת',   icon: '🛒' },
-  { key: 'nuts',     label: 'פיצוחים',       icon: '🥜' },
-  { key: 'cafe',     label: 'קפה',           icon: '☕' },
-  { key: 'bakery',   label: 'מאפייה',        icon: '🥐' },
-  { key: 'pizza',    label: 'פיצה',          icon: '🍕' },
-  { key: 'fastfood', label: 'מזון מהיר',     icon: '🍔' },
-  { key: 'icecream', label: 'גלידה וקינוחים', icon: '🍦' },
-  { key: 'wine',     label: 'יין',           icon: '🍷' },
+  { key: 'meat',     get label() { return tr('בשרי'); },          icon: '🥩' },
+  { key: 'dairy',    get label() { return tr('חלבי'); },          icon: '🧀' },
+  { key: 'pareve',   get label() { return tr('פרווה'); },         icon: '🌿' },
+  { key: 'vegan',    get label() { return tr('טבעוני'); },        icon: '🌱' },
+  { key: 'fish',     get label() { return tr('דגים'); },          icon: '🐟' },
+  { key: 'produce',  get label() { return tr('פירות וירקות'); },  icon: '🥬' },
+  { key: 'deli',     get label() { return tr('מעדנייה'); },       icon: '🧈' },
+  { key: 'butcher',  get label() { return tr('אטליז'); },          icon: '🍖' },
+  { key: 'prepared', get label() { return tr('אוכל מוכן'); },     icon: '🍱' },
+  { key: 'grocery',  get label() { return tr('סופר ומכולת'); },   icon: '🛒' },
+  { key: 'nuts',     get label() { return tr('פיצוחים'); },       icon: '🥜' },
+  { key: 'cafe',     get label() { return tr('קפה'); },           icon: '☕' },
+  { key: 'bakery',   get label() { return tr('מאפייה'); },        icon: '🥐' },
+  { key: 'pizza',    get label() { return tr('פיצה'); },          icon: '🍕' },
+  { key: 'fastfood', get label() { return tr('מזון מהיר'); },     icon: '🍔' },
+  { key: 'icecream', get label() { return tr('גלידה וקינוחים'); }, icon: '🍦' },
+  { key: 'wine',     get label() { return tr('יין'); },           icon: '🍷' },
 ];
 
 /** What kind of place it is — drives the main filter and the badge on the card. */
 export const BUSINESS_TYPE_META: { key: BusinessType; label: string; plural: string; icon: string }[] = [
-  { key: 'serving',  label: 'מסעדה / מזון מהיר', plural: 'מסעדות ומזון מהיר', icon: '🍴' },
-  { key: 'store',    label: 'חנות מזון',          plural: 'חנויות מזון',        icon: '🛒' },
-  { key: 'catering', label: 'קייטרינג',           plural: 'קייטרינג',           icon: '🍱' },
-  { key: 'hall',     label: 'אולם אירועים',       plural: 'אולמות אירועים',     icon: '🎉' },
-  { key: 'factory',  label: 'מפעל',               plural: 'מפעלים',             icon: '🏭' },
-  { key: 'other',    label: 'אחר (מלון, בילוי, מוסדות)', plural: 'אחר',        icon: '🏨' },
+  { key: 'serving',  get label() { return tr('מסעדה / מזון מהיר'); }, get plural() { return tr('מסעדות ומזון מהיר'); }, icon: '🍴' },
+  { key: 'store',    get label() { return tr('חנות מזון'); },          get plural() { return tr('חנויות מזון'); },        icon: '🛒' },
+  { key: 'catering', get label() { return tr('קייטרינג'); },           get plural() { return tr('קייטרינג'); },           icon: '🍱' },
+  { key: 'hall',     get label() { return tr('אולם אירועים'); },       get plural() { return tr('אולמות אירועים'); },     icon: '🎉' },
+  { key: 'factory',  get label() { return tr('מפעל'); },               get plural() { return tr('מפעלים'); },             icon: '🏭' },
+  { key: 'other',    get label() { return tr('אחר (מלון, בילוי, מוסדות)'); }, get plural() { return tr('אחר'); },        icon: '🏨' },
 ];
 export function businessTypeLabel(t?: BusinessType): string {
   const m = BUSINESS_TYPE_META.find((x) => x.key === (t ?? 'serving')) ?? BUSINESS_TYPE_META[0];
   return `${m.icon} ${m.label}`;
 }
-export const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(CATEGORY_META.map((c) => [c.key, c.label]));
+// Getters, so the label follows the language in use rather than the one at load.
+export const CATEGORY_LABELS: Record<string, string> = Object.defineProperties({}, Object.fromEntries(CATEGORY_META.map((c) => [c.key, { get: () => c.label, enumerable: true }])));
 export const CATEGORY_ICONS:  Record<string, string> = Object.fromEntries(CATEGORY_META.map((c) => [c.key, c.icon]));
 
 /** Multi-choice categories, falling back to the legacy single `category`. */

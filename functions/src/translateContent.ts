@@ -1,0 +1,171 @@
+/**
+ * Automatic translation of the Hebrew text managers type in the console.
+ *
+ * Synagogue and business names, event titles and the like are data, not app
+ * strings, so they cannot live in the locale files. When one of these
+ * documents is written, this fills `translations` on it:
+ *
+ *   translations: {
+ *     en: { name: "Or HaLevana", ... },
+ *     fr: { ... },
+ *     es: { ... },
+ *     _src: { name: "<hash of the Hebrew it was made from>", ... },
+ *   }
+ *
+ * The app overlays `translations[<language>]` onto the document (see
+ * src/i18n/localize.ts) and falls back to the Hebrew where a field is missing.
+ *
+ * A manager can correct any translation by hand in the console. A field is
+ * only translated again when its Hebrew text changed since `_src` was taken,
+ * so a hand-made correction survives until the Hebrew itself is edited.
+ *
+ * Needs the secret ANTHROPIC_API_KEY:
+ *   firebase functions:secrets:set ANTHROPIC_API_KEY
+ */
+import { onDocumentWritten } from 'firebase-functions/v2/firestore';
+import { defineSecret } from 'firebase-functions/params';
+import { logger } from 'firebase-functions';
+import { createHash } from 'crypto';
+
+const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
+const FIRESTORE_REGION = 'me-west1';
+const MODEL = 'claude-haiku-5-5';
+const LANGS = ['en', 'fr', 'es'] as const;
+type Lang = (typeof LANGS)[number];
+
+/** The top-level text fields of each collection that are worth translating. */
+const FIELDS: Record<string, string[]> = {
+  synagogues: ['name', 'neighborhood', 'rabbi', 'rabbiName', 'gabbaiName', 'notes', 'navigationNote'],
+  businesses: ['name', 'description', 'neighborhood', 'address'],
+  events: ['title', 'description', 'location', 'organizer'],
+  kashrutUpdates: ['businessName', 'note'],
+};
+
+/**
+ * Text inside lists and maps on a document (gabbaim, shiurim, ...) has no field
+ * of its own, so it is translated by its Hebrew wording and stored once per
+ * phrase: translations.phrases["<Hebrew>"] = { en, fr, es }. The app looks a
+ * value up there (src/i18n/localize.ts); the console lets managers correct it.
+ * A phrase already in the map is never translated again, so a hand-made
+ * correction stays.
+ */
+const NESTED: Record<string, { list: string; fields: string[] }[]> = {
+  synagogues: [
+    { list: 'gabbaim', fields: ['name'] },
+    { list: 'shiurim', fields: ['title', 'rabbi', 'description'] },
+    { list: 'studyFrameworks', fields: ['title', 'rabbi', 'notes'] },
+    { list: 'synagogueEvents', fields: ['title', 'description', 'location'] },
+  ],
+};
+
+function nestedPhrases(collection: string, data: Record<string, unknown>): string[] {
+  const out = new Set<string>();
+  const add = (v: unknown) => { if (typeof v === 'string' && /[א-ת]/.test(v) && v.trim()) out.add(v.trim()); };
+  if (collection === 'synagogues') add((data.address as { he?: string } | undefined)?.he);
+  for (const { list, fields } of NESTED[collection] ?? []) {
+    const arr = data[list];
+    if (!Array.isArray(arr)) continue;
+    for (const item of arr) for (const f of fields) add((item as Record<string, unknown> | null)?.[f]);
+  }
+  return [...out];
+}
+
+const hash = (s: string) => createHash('sha1').update(s).digest('hex').slice(0, 12);
+
+type Translations = Partial<Record<Lang, Record<string, string>>> & {
+  _src?: Record<string, string>;
+  phrases?: Record<string, Partial<Record<Lang, string>>>;
+};
+
+async function translate(texts: Record<string, string>, apiKey: string): Promise<Record<Lang, Record<string, string>> | null> {
+  const prompt =
+    'You translate short texts from the Hebrew-language app of a Jewish community (synagogues, kosher businesses, ' +
+    'events, shiurim) into English (en), French (fr) and Spanish (es).\n' +
+    '- Names of synagogues, people and places: transliterate the way the community would write them in that language ' +
+    '(e.g. "אור הלבנה" -> "Or HaLevana"); translate only if the name is an ordinary phrase.\n' +
+    '- Keep halachic and community terms in their usual transliteration (minyan, shiur, mikveh, eruv, Chabad).\n' +
+    '- Keep numbers, times and phone numbers unchanged. Do not add or drop information.\n' +
+    'Return ONLY JSON of the form {"en":{key:text},"fr":{key:text},"es":{key:text}} using exactly the input keys.\n\n' +
+    JSON.stringify(texts);
+
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: MODEL, max_tokens: 8000, messages: [{ role: 'user', content: prompt }] }),
+  });
+  if (!res.ok) throw new Error(`Anthropic API ${res.status}: ${await res.text()}`);
+  const body = (await res.json()) as { content?: { type: string; text?: string }[] };
+  const text = body.content?.find((c) => c.type === 'text')?.text ?? '';
+  const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+  const parsed = JSON.parse(json) as Record<Lang, Record<string, string>>;
+  return LANGS.every((l) => parsed[l] && typeof parsed[l] === 'object') ? parsed : null;
+}
+
+function translator(collection: string) {
+  const fields = FIELDS[collection];
+  return onDocumentWritten(
+    { document: `${collection}/{docId}`, region: FIRESTORE_REGION, secrets: [ANTHROPIC_API_KEY], retry: false },
+    async (event) => {
+      const after = event.data?.after.exists ? event.data.after.data() : undefined;
+      if (!after) return;
+
+      const current = (after.translations ?? {}) as Translations;
+      const src = current._src ?? {};
+
+      // Only the fields whose Hebrew changed (or that were never translated).
+      const todo: Record<string, string> = {};
+      const nextSrc: Record<string, string> = { ...src };
+      for (const f of fields) {
+        const v = after[f];
+        if (typeof v !== 'string' || !v.trim()) { delete nextSrc[f]; continue; }
+        const h = hash(v);
+        const missing = LANGS.some((l) => !current[l]?.[f]);
+        if (src[f] !== h || missing) { todo[f] = v; nextSrc[f] = h; }
+      }
+      const phrases = { ...(current.phrases ?? {}) };
+      const newPhrases = nestedPhrases(collection, after).filter((p) => !LANGS.every((l) => phrases[p]?.[l]));
+      if (Object.keys(todo).length === 0 && newPhrases.length === 0) return;
+
+      const apiKey = ANTHROPIC_API_KEY.value();
+      let out: Record<Lang, Record<string, string>> | null = null;
+      try {
+        if (Object.keys(todo).length) out = await translate(todo, apiKey);
+        // Phrases go in batches so a long schedule of shiurim fits one answer.
+        for (let i = 0; i < newPhrases.length; i += 40) {
+          const batch: Record<string, string> = {};
+          newPhrases.slice(i, i + 40).forEach((p, j) => { batch[`p${j}`] = p; });
+          const got = await translate(batch, apiKey);
+          if (!got) continue;
+          newPhrases.slice(i, i + 40).forEach((p, j) => {
+            phrases[p] = { ...(phrases[p] ?? {}) };
+            for (const l of LANGS) {
+              const t = got[l][`p${j}`];
+              if (!phrases[p][l] && typeof t === 'string' && t.trim()) phrases[p][l] = t.trim();
+            }
+          });
+        }
+      } catch (e) {
+        logger.error('translateContent failed', { collection, id: event.params.docId, error: String(e) });
+        return;
+      }
+
+      const next: Translations = { ...current, _src: nextSrc, phrases };
+      for (const l of LANGS) {
+        next[l] = { ...(current[l] ?? {}) };
+        for (const f of Object.keys(todo)) {
+          const t = out?.[l][f];
+          if (typeof t === 'string' && t.trim()) next[l]![f] = t.trim();
+        }
+      }
+      // Our own write triggers this function again: stop when nothing changed
+      // (a translation that came back empty would otherwise loop).
+      if (JSON.stringify(next) === JSON.stringify(current)) return;
+      await event.data!.after.ref.update({ translations: next });
+    },
+  );
+}
+
+export const translateSynagogues = translator('synagogues');
+export const translateBusinesses = translator('businesses');
+export const translateEvents = translator('events');
+export const translateKashrutUpdates = translator('kashrutUpdates');

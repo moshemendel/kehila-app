@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
+import { fwdIcon } from '../../i18n';
 
 /** What every quick-access card receives from the home screen. */
 export interface HomeCardProps {
@@ -28,7 +29,7 @@ export default function HomeCardShell({
         <Text style={s.caption}>{caption}</Text>
         {children}
       </View>
-      <Ionicons name="chevron-back" size={20} color={Colors.textMuted} style={{ marginRight: 12 }} />
+      <Ionicons name={fwdIcon()} size={20} color={Colors.textMuted} style={{ marginEnd: 12 }} />
     </TouchableOpacity>
   );
 }

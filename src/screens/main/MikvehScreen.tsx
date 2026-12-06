@@ -20,9 +20,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCity } from '../../hooks/useCity';
 import { Colors, Spacing, Radius } from '../../utils/theme';
 import { haversineKm, formatDist } from '../../utils/location';
+import { tr } from '../../i18n/tr';
 
 const TYPE_LABELS: Record<string, string> = {
-  women: '👩 נשים', men: '👨 גברים', both: '♾ שניהם',
+  get women() { return tr("👩 נשים"); }, get men() { return tr("👨 גברים"); }, get both() { return tr("♾ שניהם"); },
 };
 
 const DEFAULT_REGION: Region = {
@@ -116,10 +117,10 @@ export default function MikvehScreen() {
     setLocLoading(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') { Alert.alert('הרשאת מיקום', 'כדי למיין לפי מרחק, יש לאפשר גישה למיקום בהגדרות'); setSort('alpha'); return; }
+      if (status !== 'granted') { Alert.alert(tr("הרשאת מיקום"), tr("כדי למיין לפי מרחק, יש לאפשר גישה למיקום בהגדרות")); setSort('alpha'); return; }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       setUserLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-    } catch { Alert.alert('שגיאה', 'לא ניתן לקבל מיקום'); setSort('alpha'); }
+    } catch { Alert.alert(tr("שגיאה"), tr("לא ניתן לקבל מיקום")); setSort('alpha'); }
     finally { setLocLoading(false); }
   }
 
@@ -166,7 +167,7 @@ export default function MikvehScreen() {
       {/* ── Header ────────────────────────────────────────────────────────── */}
       <ScreenHeader
         color={Colors.mikveh}
-        title="מקוואות"
+        title={tr("מקוואות")}
         titleSuffix={loading ? undefined : `(${visible.length})`}
         actions={
           <>
@@ -190,7 +191,7 @@ export default function MikvehScreen() {
         <View style={s.searchBar}>
           <Ionicons name="search-outline" size={18} color={Colors.textSecondary} />
           <TextInput scrollEnabled={false}
-            style={s.searchInput} placeholder="חפש מקווה..." value={search}
+            style={s.searchInput} placeholder={tr("חפש מקווה...")} value={search}
             onChangeText={setSearch} textAlign="right" autoFocus
           />
           {search.length > 0 && (
@@ -206,22 +207,22 @@ export default function MikvehScreen() {
         values={filters}
         onChange={(key, val) => setFilters((p) => ({ ...p, [key]: val }))}
         filters={[
-          { key: 'type', label: 'סוג', options: typeOptions, multiSelect: false, activeColor: Colors.mikveh },
+          { key: 'type', label: tr("סוג"), options: typeOptions, multiSelect: false, activeColor: Colors.mikveh },
           ...(neighborhoodOptions.length > 0
-            ? [{ key: 'neighborhood', label: 'שכונה', options: neighborhoodOptions, activeColor: Colors.mikveh }]
+            ? [{ key: 'neighborhood', label: tr("שכונה"), options: neighborhoodOptions, activeColor: Colors.mikveh }]
             : []),
         ]}
         sortSlot={
           <View style={s.sortGroup}>
             <TouchableOpacity style={[s.sortBtn, sort === 'alpha' && s.sortBtnActive]} onPress={() => handleSort('alpha')}>
               <Ionicons name="text-outline" size={13} color={sort === 'alpha' ? Colors.white : Colors.mikveh} />
-              <Text style={[s.sortTxt, sort === 'alpha' && s.sortTxtActive]}>א–ת</Text>
+              <Text style={[s.sortTxt, sort === 'alpha' && s.sortTxtActive]}>{tr("א–ת")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[s.sortBtn, sort === 'distance' && s.sortBtnActive]} onPress={() => handleSort('distance')}>
               {locLoading
                 ? <ActivityIndicator size="small" color={sort === 'distance' ? Colors.white : Colors.mikveh} />
                 : <Ionicons name="navigate-outline" size={13} color={sort === 'distance' ? Colors.white : Colors.mikveh} />}
-              <Text style={[s.sortTxt, sort === 'distance' && s.sortTxtActive]}>מרחק</Text>
+              <Text style={[s.sortTxt, sort === 'distance' && s.sortTxtActive]}>{tr("מרחק")}</Text>
             </TouchableOpacity>
           </View>
         }
@@ -231,7 +232,7 @@ export default function MikvehScreen() {
       {loading ? (
         <ActivityIndicator color={Colors.mikveh} style={{ marginTop: 60 }} size="large" />
       ) : error ? (
-        <Text style={s.errorText}>שגיאה בטעינת הנתונים: {error}</Text>
+        <Text style={s.errorText}>{tr("שגיאה בטעינת הנתונים:")}{' '}{error}</Text>
       ) : viewMode === 'list' ? (
 
         /* ── LIST MODE ── */
@@ -247,7 +248,7 @@ export default function MikvehScreen() {
           {visible.length === 0 && (
             <View style={s.empty}>
               <Ionicons name="water-outline" size={48} color={Colors.textMuted} />
-              <Text style={s.emptyText}>לא נמצאו מקוואות</Text>
+              <Text style={s.emptyText}>{tr("לא נמצאו מקוואות")}</Text>
             </View>
           )}
           {visible.map((m) => {
@@ -264,9 +265,9 @@ export default function MikvehScreen() {
           })}
 
           <View style={s.infoBox}>
-            <Text style={s.infoTitle}>💡 שימו לב</Text>
+            <Text style={s.infoTitle}>{tr("💡 שימו לב")}</Text>
             <Text style={s.infoText}>
-              שעות הפתיחה עשויות להשתנות בחגים ובשבתות. מומלץ לאמת טלפונית לפני ביקור.
+              {tr("שעות הפתיחה עשויות להשתנות בחגים ובשבתות. מומלץ לאמת טלפונית לפני ביקור.")}
             </Text>
           </View>
         </ScrollView>

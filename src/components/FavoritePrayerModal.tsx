@@ -8,6 +8,7 @@ import { Colors, Spacing, Radius } from '../utils/theme';
 import {
   FavoriteSetting, FavoriteCustom, PrayerType, SlotIndices,
 } from '../context/FavoritesContext';
+import { tr } from '../i18n/tr';
 
 // ─── Public option types (built by parent screens) ────────────────────────────
 
@@ -62,9 +63,9 @@ interface Draft {
 }
 
 const PRAYERS: { key: PrayerType; label: string; icon: string }[] = [
-  { key: 'shacharit', label: 'שחרית', icon: 'sunny-outline' },
-  { key: 'mincha',    label: 'מנחה',  icon: 'partly-sunny-outline' },
-  { key: 'maariv',   label: 'ערבית', icon: 'moon-outline' },
+  { key: 'shacharit', get label() { return tr("שחרית"); }, icon: 'sunny-outline' },
+  { key: 'mincha',    get label() { return tr("מנחה"); },  icon: 'partly-sunny-outline' },
+  { key: 'maariv',   get label() { return tr("ערבית"); }, icon: 'moon-outline' },
 ];
 
 function allSlotIndices(opts: SlotOption[]): number[] {
@@ -227,9 +228,9 @@ export default function FavoritePrayerModal({
           <RadioDot active={draft.mode === 'all'} />
           <View style={st.modeText}>
             <Text style={[st.modeTitle, draft.mode === 'all' && st.modeTitleActive]}>
-              כל התפילות והפעילות
+              {tr("כל התפילות והפעילות")}
             </Text>
-            <Text style={st.modeDesc}>תזכורת לכל זמני התפילה והשיעורים</Text>
+            <Text style={st.modeDesc}>{tr("תזכורת לכל זמני התפילה והשיעורים")}</Text>
           </View>
         </TouchableOpacity>
 
@@ -242,9 +243,9 @@ export default function FavoritePrayerModal({
           <RadioDot active={draft.mode === 'custom'} />
           <View style={st.modeText}>
             <Text style={[st.modeTitle, draft.mode === 'custom' && st.modeTitleActive]}>
-              בחירה מותאמת אישית
+              {tr("בחירה מותאמת אישית")}
             </Text>
-            <Text style={st.modeDesc}>בחר שיעורים, תפילות וזמנים ספציפיים</Text>
+            <Text style={st.modeDesc}>{tr("בחר שיעורים, תפילות וזמנים ספציפיים")}</Text>
           </View>
         </TouchableOpacity>
 
@@ -265,10 +266,10 @@ export default function FavoritePrayerModal({
                   color={draft.allShiurim ? Colors.white : Colors.textSecondary}
                 />
                 <Text style={[st.allEventsTxt, draft.allShiurim && st.allEventsTxtOn]}>
-                  כל השיעורים
+                  {tr("כל השיעורים")}
                 </Text>
                 <Text style={[st.allEventsCount, draft.allShiurim && { color: 'rgba(255,255,255,0.75)' }]}>
-                  {options.shiurim.length} שיעורים
+                  {options.shiurim.length}{' '}{tr("שיעורים")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -308,7 +309,7 @@ export default function FavoritePrayerModal({
         {current !== null && (
           <TouchableOpacity style={st.removeBtn} onPress={onRemove}>
             <Ionicons name="star-outline" size={16} color={Colors.danger} />
-            <Text style={st.removeBtnTxt}>הסר</Text>
+            <Text style={st.removeBtnTxt}>{tr("הסר")}</Text>
           </TouchableOpacity>
         )}
         <TouchableOpacity
@@ -317,7 +318,7 @@ export default function FavoritePrayerModal({
           disabled={!anySelected}
         >
           <Ionicons name="star" size={16} color={Colors.white} />
-          <Text style={st.saveBtnTxt}>שמור</Text>
+          <Text style={st.saveBtnTxt}>{tr("שמור")}</Text>
         </TouchableOpacity>
   </View>
     </BottomSheetModal>
@@ -342,7 +343,7 @@ function ShiurBlock({
       {/* Header */}
       <View style={st.sectionHeader}>
         <Ionicons name="book-outline" size={16} color={Colors.primary} />
-        <Text style={st.sectionHeaderTxt}>שיעורים</Text>
+        <Text style={st.sectionHeaderTxt}>{tr("שיעורים")}</Text>
       </View>
       {/* Shiur chips */}
       <View style={st.slotWrap}>
@@ -430,7 +431,7 @@ function PrayerBlock({
 
       {draft.on && slots.length === 0 && (
         <View style={st.slotWrap}>
-          <Text style={st.noSlotsTxt}>אין זמנים מוגדרים</Text>
+          <Text style={st.noSlotsTxt}>{tr("אין זמנים מוגדרים")}</Text>
         </View>
       )}
     </View>

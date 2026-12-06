@@ -1,7 +1,12 @@
 import { JewishCalendar, HebrewDateFormatter } from 'kosher-zmanim';
 
-const fmt = new HebrewDateFormatter();
-fmt.setHebrewFormat(true);
+import i18n, { currentLang } from '../i18n';
+import { formatterFor } from '../i18n/jewishNames';
+
+// Each language has its own spellings of parshiyot, holidays and months; see
+// i18n/jewishNames.ts for where they come from.
+/** The formatter for the language in use now. */
+const formatter = () => formatterFor(currentLang());
 
 export interface JewishDayInfo {
   /** Parasha of the upcoming Shabbat (this week). Empty string on Shabbat Chol Hamoed / special Shabbatot. */
@@ -19,6 +24,7 @@ export interface JewishDayInfo {
  * Uses Israel holiday schedule.
  */
 export function getJewishDayInfo(date: Date): JewishDayInfo {
+  const fmt = formatter();
   const cal = new JewishCalendar(date);
   cal.setInIsrael(true);
 
@@ -73,6 +79,7 @@ export interface UpcomingYomTovInfo {
  * or null if none. Skips Shabbat days — the Shabbat card handles those.
  */
 export function getUpcomingYomTov(date: Date = new Date(), maxLookAheadDays = 30): UpcomingYomTovInfo | null {
+  const fmt = formatter();
   for (let d = 0; d <= maxLookAheadDays; d++) {
     const checkDate = new Date(date);
     checkDate.setDate(date.getDate() + d);
@@ -95,7 +102,9 @@ export function getUpcomingYomTov(date: Date = new Date(), maxLookAheadDays = 30
     try { name = fmt.formatYomTov(cal) ?? ''; } catch {}
     // The formatter gives both the first and the seventh day the one name
     // "פסח", so "פסח · בעוד 3 ימים" on Chol Hamoed pointed at the wrong day.
-    if (name === 'פסח' && cal.getJewishDayOfMonth() === 21) name = 'שביעי של פסח';
+    if (yomTovIdx === JewishCalendar.PESACH && cal.getJewishDayOfMonth() === 21) {
+      name = i18n.t('zman.seventhPesach');
+    }
 
     // Find the last consecutive assur-bemelacha Yom Tov day (skip Shabbat in the middle)
     let lastDay = new Date(checkDate);
@@ -135,6 +144,7 @@ export interface UpcomingFastInfo {
  * correct Gregorian date when Shabbat falls on the fast).
  */
 export function getUpcomingFast(date: Date = new Date(), maxLookAheadDays = 1): UpcomingFastInfo | null {
+  const fmt = formatter();
   for (let d = 0; d <= maxLookAheadDays; d++) {
     const checkDate = new Date(date);
     checkDate.setDate(date.getDate() + d);
@@ -147,9 +157,9 @@ export function getUpcomingFast(date: Date = new Date(), maxLookAheadDays = 1): 
 
     let name = '';
     try { name = fmt.formatYomTov(cal) ?? ''; } catch {}
-    if (name === 'שבעה עשר בתמוז') {
-      name = 'צום י"ז בתמוז'; // clarify that it's a public fast
-    };
+    if (cal.getYomTovIndex() === JewishCalendar.SEVENTEEN_OF_TAMMUZ) {
+      name = i18n.t('zman.fast17Tammuz'); // clarify that it's a public fast
+    }
     let isMajorFast = false;
     try { isMajorFast = cal.isYomKippur(); } catch {}
     if (!isMajorFast) {

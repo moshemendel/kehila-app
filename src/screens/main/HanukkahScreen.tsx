@@ -17,6 +17,7 @@ import { hanukkahStatus, hanukkahHeadline, hanukkahShabbatNote } from '../../uti
 import { HANUKKAH_CUSTOMS, HANUKKAH_CUSTOMS_SOURCE, HanukkahNusach } from '../../data/hanukkahCustoms';
 import TEXTS from '../../data/hanukkah.json';
 import { Colors, Spacing, Radius, CardShell } from '../../utils/theme';
+import { tr } from '../../i18n/tr';
 
 const ACCENT = Colors.goldDeep;
 /** How many times ויהי נועם and Psalm 91 are said, by those who do. */
@@ -50,7 +51,7 @@ function Psalm({ n }: { n: keyof typeof TEXTS.psalms }) {
   const scale = useReadingScale();
   return (
     <View style={s.block}>
-      <Text style={s.blockText}>תהילים {hebrewDayLabel(Number(n))}</Text>
+      <Text style={s.blockText}>{tr("תהילים")}{' '}{hebrewDayLabel(Number(n))}</Text>
       {TEXTS.psalms[n].verses.map((verse, i) => (
         <View key={i} style={s.verseRow}>
           <Text style={s.verseNum}>{hebrewDayLabel(i + 1)}</Text>
@@ -75,7 +76,7 @@ function Customs({ nusach }: { nusach: HanukkahNusach }) {
         </View>
       ))}
       <Instruction>
-        {`סיכום מתוך ${HANUKKAH_CUSTOMS_SOURCE[nusach]}, לצורך התמצאות בלבד ואינו פסק הלכה. בשאלה למעשה פנו לרב.`}
+        {tr("סיכום מתוך {{p0}}, לצורך התמצאות בלבד ואינו פסק הלכה. בשאלה למעשה פנו לרב.", { p0: HANUKKAH_CUSTOMS_SOURCE[nusach] })}
       </Instruction>
     </>
   );
@@ -95,12 +96,12 @@ function EdotYichud({ value, onChange }: YichudChoice) {
             key={k} style={[s.chip, value === k && s.chipOn]} onPress={() => onChange(k)}
             activeOpacity={0.75} accessibilityRole="button" accessibilityState={{ selected: value === k }}
           >
-            <Text style={[s.chipTxt, value === k && s.chipTxtOn]} numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
+            <Text style={[s.chipTxt, value === k && s.chipTxtOn]} numberOfLines={1} adjustsFontSizeToFit>{tr(label)}</Text>
           </TouchableOpacity>
         ))}
       </View>
       <Instruction>
-        {value === 'short' ? 'כנוסח סידור כוונת הלב.' : 'מתוך "לשון חכמים" לבן איש חי, חלק א׳, סימן ל״ה.'}
+        {value === 'short' ? tr("כנוסח סידור כוונת הלב.") : tr("מתוך \"לשון חכמים\" לבן איש חי, חלק א׳, סימן ל״ה.")}
       </Instruction>
       <Paragraphs lines={value === 'short' ? TEXTS.edot.leShemYichud : TEXTS.edot.leShemYichudBenIshChai} />
     </>
@@ -147,24 +148,24 @@ function partsFor(
   const ashkenaz = nusach === 'ashkenaz';
   return {
     leShemYichud: {
-      title: 'לשם ייחוד', icon: 'chatbubble-ellipses-outline',
-      hint: ashkenaz ? 'יש נוהגים · תפילת בעל "בני יששכר"' : 'לפני הברכות · נוסח קצר או לשון חכמים',
+      title: tr("לשם ייחוד"), icon: 'chatbubble-ellipses-outline',
+      hint: ashkenaz ? tr("יש נוהגים · תפילת בעל \"בני יששכר\"") : tr("לפני הברכות · נוסח קצר או לשון חכמים"),
       body: () => (ashkenaz ? (
         <>
-          <Instruction>יש נוהגים לומר לפני ההדלקה:</Instruction>
+          <Instruction>{tr("יש נוהגים לומר לפני ההדלקה:")}</Instruction>
           <Paragraphs lines={t.leShemYichud} />
         </>
       ) : <EdotYichud {...yichud} />),
     },
     blessings: {
-      title: 'ברכות ההדלקה', icon: 'flame-outline',
-      hint: tonight === 1 ? 'הערב שלוש ברכות' : 'בלילה הראשון שלוש, ואחר כך שתיים',
+      title: tr("ברכות ההדלקה"), icon: 'flame-outline',
+      hint: tonight === 1 ? tr("הערב שלוש ברכות") : tr("בלילה הראשון שלוש, ואחר כך שתיים"),
       body: () => (
         <>
           <Paragraphs lines={t.blessings} />
           {(tonight === null || tonight === 1) && (
             <>
-              <Instruction>בלילה הראשון בלבד:</Instruction>
+              <Instruction>{tr("בלילה הראשון בלבד:")}</Instruction>
               <Prose>{t.shehecheyanu}</Prose>
             </>
           )}
@@ -172,12 +173,12 @@ function partsFor(
       ),
     },
     hanerot: {
-      title: 'הנרות הללו', icon: 'sparkles-outline', hint: 'אחר הדלקת הנר הראשון',
+      title: tr("הנרות הללו"), icon: 'sparkles-outline', hint: tr("אחר הדלקת הנר הראשון"),
       body: () => (
         <>
           {!ashkenaz && (
             <Instruction>
-              אחר שהדליק נר אחד אומר "הנרות הללו" ובתוך כך מדליק את השאר. מי שאינו יכול — אומר אחר הדלקת כל הנרות.
+              {tr("אחר שהדליק נר אחד אומר \"הנרות הללו\" ובתוך כך מדליק את השאר. מי שאינו יכול — אומר אחר הדלקת כל הנרות.")}
             </Instruction>
           )}
           <Paragraphs lines={t.hanerot} />
@@ -185,19 +186,19 @@ function partsFor(
       ),
     },
     maozTzur: {
-      title: 'מעוז צור', icon: 'musical-notes-outline', hint: ashkenaz ? undefined : 'יש נוהגים',
+      title: tr("מעוז צור"), icon: 'musical-notes-outline', hint: ashkenaz ? undefined : tr("יש נוהגים"),
       body: () => <Paragraphs lines={TEXTS.maozTzur[nusach]} />,
     },
     psalm30: {
-      title: 'מזמור שיר חנוכת הבית', icon: 'book-outline',
-      hint: ashkenaz ? 'תהילים ל׳ · יש נוהגים' : 'תהילים ל׳',
+      title: tr("מזמור שיר חנוכת הבית"), icon: 'book-outline',
+      hint: ashkenaz ? tr("תהילים ל׳ · יש נוהגים") : tr("תהילים ל׳"),
       body: () => <Psalm n="30" />,
     },
     vihiNoam: {
-      title: 'ויהי נועם ויושב בסתר', icon: 'shield-checkmark-outline', hint: 'סגולה לשמירה · יש נוהגים',
+      title: tr("ויהי נועם ויושב בסתר"), icon: 'shield-checkmark-outline', hint: tr("סגולה לשמירה · יש נוהגים"),
       body: () => (
         <>
-          <Instruction>יש נוהגים לומר אחר ההדלקה "ויהי נועם" ומזמור צ״א שבע פעמים.</Instruction>
+          <Instruction>{tr("יש נוהגים לומר אחר ההדלקה \"ויהי נועם\" ומזמור צ״א שבע פעמים.")}</Instruction>
           <RepeatedReading times={VIHI_NOAM_TIMES} accent={ACCENT} {...repeat}>
             <Prose>{TEXTS.vihiNoam}</Prose>
             <Psalm n="91" />
@@ -206,11 +207,11 @@ function partsFor(
       ),
     },
     menorah: {
-      title: 'למנצח בצורת המנורה', icon: 'image-outline', hint: 'תהילים ס״ז · יש נוהגים',
+      title: tr("למנצח בצורת המנורה"), icon: 'image-outline', hint: tr("תהילים ס״ז · יש נוהגים"),
       body: () => <MenorahPsalm accent={ACCENT} />,
     },
     morePsalms: {
-      title: 'מזמורים נוספים', icon: 'flower-outline', hint: 'תהילים ס״ז, ל״ג, קל״ג · יש נוהגים',
+      title: tr("מזמורים נוספים"), icon: 'flower-outline', hint: tr("תהילים ס״ז, ל״ג, קל״ג · יש נוהגים"),
       body: () => (
         <>
           <Psalm n="67" />
@@ -220,11 +221,11 @@ function partsFor(
       ),
     },
     hallel: {
-      title: 'מזמורי ההלל', icon: 'sunny-outline', hint: 'תהילים קי״ג–קי״ח',
+      title: tr("מזמורי ההלל"), icon: 'sunny-outline', hint: tr("תהילים קי״ג–קי״ח"),
       body: () => (
         <>
           <Instruction>
-            כאן פרקי התהילים בלבד. הברכות, הפסוקים שחוזרים עליהם וסדר האמירה — לפי הסידור.
+            {tr("כאן פרקי התהילים בלבד. הברכות, הפסוקים שחוזרים עליהם וסדר האמירה — לפי הסידור.")}
           </Instruction>
           <Psalm n="113" />
           <Psalm n="114" />
@@ -236,8 +237,8 @@ function partsFor(
       ),
     },
     customs: {
-      title: 'מנהגים והלכות', icon: 'information-circle-outline',
-      hint: ashkenaz ? 'כמנהג אשכנז' : 'כמנהג הספרדים ועדות המזרח',
+      title: tr("מנהגים והלכות"), icon: 'information-circle-outline',
+      hint: ashkenaz ? tr("כמנהג אשכנז") : tr("כמנהג הספרדים ועדות המזרח"),
       body: () => <Customs nusach={nusach} />,
     },
   };
@@ -278,7 +279,7 @@ export default function HanukkahScreen() {
     done: vihiNoamDone, onChange: setVihiNoamDone, onBackToStart: scrollToStart,
   }, { value: yichud, onChange: setYichud });
   const order = ORDER[nusach];
-  const nusachLabel = NUSACH_LABELS.find(([k]) => k === nusach)![1];
+  const nusachLabel = tr(NUSACH_LABELS.find(([k]) => k === nusach)![1]);
 
   const renderPart = (key: PartKey) => {
     const p = parts[key];
@@ -306,8 +307,8 @@ export default function HanukkahScreen() {
     <View style={s.container}>
       <ScreenHeader
         color={ACCENT}
-        title="חנוכה"
-        subtitle={status ? hanukkahHeadline(status) : 'הדלקת נרות, תפילות ומנהגים'}
+        title={tr("חנוכה")}
+        subtitle={status ? hanukkahHeadline(status) : tr("הדלקת נרות, תפילות ומנהגים")}
         onBack={() => navigation.goBack()}
       />
 
@@ -326,35 +327,35 @@ export default function HanukkahScreen() {
                   key={k} style={[s.chip, nusach === k && s.chipOn]} onPress={() => setNusach(k)}
                   activeOpacity={0.75} accessibilityRole="button" accessibilityState={{ selected: nusach === k }}
                 >
-                  <Text style={[s.chipTxt, nusach === k && s.chipTxtOn]} numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
+                  <Text style={[s.chipTxt, nusach === k && s.chipTxtOn]} numberOfLines={1} adjustsFontSizeToFit>{tr(label)}</Text>
                 </TouchableOpacity>
               ))}
             </View>
             {!!shabbatNote && <Text style={s.shabbat}>{shabbatNote}</Text>}
-            <Text style={s.draft}>הנוסחים טרם אושרו על ידי המועצה הדתית.</Text>
+            <Text style={s.draft}>{tr("הנוסחים טרם אושרו על ידי המועצה הדתית.")}</Text>
           </View>
 
           <TouchableOpacity style={s.readBtn} onPress={() => setReading(true)} activeOpacity={0.8} accessibilityRole="button">
             <Ionicons name="flame" size={20} color={Colors.white} />
-            <Text style={s.readBtnTxt}>סדר ההדלקה — קריאה רצופה</Text>
+            <Text style={s.readBtnTxt}>{tr("סדר ההדלקה — קריאה רצופה")}</Text>
           </TouchableOpacity>
 
-          <Text style={s.groupLabel}>סדר ההדלקה</Text>
+          <Text style={s.groupLabel}>{tr("סדר ההדלקה")}</Text>
           {order.lighting.map(renderPart)}
-          <Text style={s.groupLabel}>תפילות, מזמורים ומנהגים</Text>
+          <Text style={s.groupLabel}>{tr("תפילות, מזמורים ומנהגים")}</Text>
           {order.more.map(renderPart)}
 
           <Text style={s.credits}>
-            מקורות הנוסח: {TEXTS.sources[nusach]}; תהילים: {TEXTS.sources.psalms}
-            {nusach === 'ashkenaz' ? `; לשם ייחוד: ${TEXTS.sources.wikisource.name}.` : `; ${TEXTS.sources.benIshChai}.`}
-            {' '}תמונת המנורה: MShotz, ויקישיתוף (CC0).
+            {tr("מקורות הנוסח:")}{' '}{TEXTS.sources[nusach]}{tr("; תהילים:")}{' '}{TEXTS.sources.psalms}
+            {nusach === 'ashkenaz' ? tr("; לשם ייחוד: {{name}}.", { name: TEXTS.sources.wikisource.name }) : `; ${TEXTS.sources.benIshChai}.`}
+            {' '}{tr("תמונת המנורה: MShotz, ויקישיתוף (CC0).")}
           </Text>
         </ScrollView>
       </View>
 
       {reading && (
         <ReadingModal
-          accent={ACCENT} title="סדר ההדלקה" subtitle={`נוסח ${nusachLabel}`}
+          accent={ACCENT} title={tr("סדר ההדלקה")} subtitle={tr("נוסח {{nusachLabel}}", { nusachLabel })}
           onClose={() => setReading(false)}
         >
           {order.lighting.map((key) => (

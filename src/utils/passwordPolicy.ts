@@ -1,3 +1,4 @@
+import { tr } from '../i18n/tr';
 /**
  * Password rules for email registration.
  *
@@ -33,19 +34,19 @@ export interface PasswordRule {
 export const RULES: PasswordRule[] = [
   {
     key: 'length',
-    label: `לפחות ${MIN_LENGTH} תווים`,
+    get label() { return tr("לפחות {{MIN_LENGTH}} תווים", { MIN_LENGTH }); },
     test: (pw) => pw.length >= MIN_LENGTH,
   },
   {
     key: 'letter',
     // Case-insensitive: with the uppercase rule gone there is no reason to
     // reject an all-caps password, only to require a Latin letter somewhere.
-    label: 'אות באנגלית (a-z)',
+    get label() { return tr("אות באנגלית (a-z)"); },
     test: (pw) => /[A-Za-z]/.test(pw),
   },
   {
     key: 'digit',
-    label: 'ספרה אחת לפחות (0-9)',
+    get label() { return tr("ספרה אחת לפחות (0-9)"); },
     test: (pw) => /\d/.test(pw),
   },
   {
@@ -53,13 +54,13 @@ export const RULES: PasswordRule[] = [
     // ASCII punctuation only, matching the english-only check below — a broader
     // test would pass a Hebrew geresh (״) that the next rule then rejects,
     // leaving the user with one green tick and one red error over one keystroke.
-    label: 'תו מיוחד אחד לפחות (!@#$…)',
+    get label() { return tr("תו מיוחד אחד לפחות (!@#$…)"); },
     test: (pw) => /[!-\/:-@[-`{-~]/.test(pw),
   },
   {
     key: 'english',
     // Printable ASCII, space excluded — a space is invisible in a masked field.
-    label: 'אותיות באנגלית בלבד (ללא עברית ורווחים)',
+    get label() { return tr("אותיות באנגלית בלבד (ללא עברית ורווחים)"); },
     test: (pw) => /^[!-~]+$/.test(pw),
   },
 ];
@@ -103,11 +104,11 @@ export function checkPassword(
   const lower = pw.toLowerCase();
 
   if (pw.length > MAX_LENGTH) {
-    error = `הסיסמה ארוכה מדי (עד ${MAX_LENGTH} תווים)`;
+    error = tr("הסיסמה ארוכה מדי (עד {{MAX_LENGTH}} תווים)", { MAX_LENGTH });
   } else if (BLOCKLIST.includes(lower)) {
-    error = 'הסיסמה נפוצה מדי — בחר/י צירוף אחר';
+    error = tr("הסיסמה נפוצה מדי — בחר/י צירוף אחר");
   } else if (/^(.)\1+$/.test(pw)) {
-    error = 'הסיסמה מורכבת מתו אחד חוזר';
+    error = tr("הסיסמה מורכבת מתו אחד חוזר");
   } else {
     // A name or email prefix of 3+ characters appearing whole inside the
     // password. Shorter than that produces false positives on common letters.
@@ -116,7 +117,7 @@ export function checkPassword(
       (who.email ?? '').split('@')[0],
     ].map((v) => v.trim().toLowerCase()).filter((v) => v.length >= 3);
     if (parts.some((v) => lower.includes(v))) {
-      error = 'הסיסמה לא יכולה להכיל את השם או האימייל שלך';
+      error = tr("הסיסמה לא יכולה להכיל את השם או האימייל שלך");
     }
   }
 
@@ -136,4 +137,7 @@ export function checkPassword(
   };
 }
 
-export const STRENGTH_LABELS = ['חלשה מאוד', 'חלשה', 'בינונית', 'טובה', 'חזקה'];
+export const STRENGTH_LABELS = {
+  get 0() { return tr("חלשה מאוד"); }, get 1() { return tr("חלשה"); }, get 2() { return tr("בינונית"); },
+  get 3() { return tr("טובה"); }, get 4() { return tr("חזקה"); },
+} as Record<number, string>;

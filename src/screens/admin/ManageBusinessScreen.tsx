@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect, useMemo } from 'react';
+import { rawOf } from '../../i18n/localize';
 import {
   View, Text, ScrollView, StyleSheet,
   TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView,
@@ -189,7 +190,9 @@ function EditForm({ rest, onBack, canEditIdentity }: {
 export default function ManageBusinessScreen() {
   const navigation = useNavigation();
   const { appUser } = useAuth();
-  const { businesses, loading } = useBusinessesFeed();
+  const { businesses: shownBusinesses, loading } = useBusinessesFeed();
+  // Edit from what is stored (Hebrew), never from the translated view.
+  const businesses = useMemo(() => shownBusinesses.map(rawOf), [shownBusinesses]);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Business | null>(null);
   // Deep-link from a content report ("פתח לתיקון") — preselect the reported

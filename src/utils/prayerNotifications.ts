@@ -7,6 +7,7 @@ import { resolveSlotTime, slotRunsInSeason, todayDayNumber, parseTimeToMinutes, 
 import {
   FavoritesMap, FavoriteCustom, PrayerType,
 } from '../context/FavoritesContext';
+import { tr } from '../i18n/tr';
 
 // ─── Notification handler ─────────────────────────────────────────────────────
 Notifications.setNotificationHandler({
@@ -21,9 +22,9 @@ Notifications.setNotificationHandler({
 
 // ─── Labels ───────────────────────────────────────────────────────────────────
 const PRAYER_LABELS: Record<string, string> = {
-  shacharit: 'שחרית',
-  mincha:    'מנחה',
-  maariv:    'ערבית',
+  get shacharit() { return tr("שחרית"); },
+  get mincha() { return tr("מנחה"); },
+  get maariv() { return tr("ערבית"); },
 };
 
 // ─── Channels ─────────────────────────────────────────────────────────────────
@@ -68,7 +69,7 @@ let lastScheduleSignature: string | null = null;
 export async function requestNotificationPermissions(): Promise<boolean> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL_PRAYERS, {
-      name: 'תזכורות תפילה',
+      name: tr("תזכורות תפילה"),
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#1B3A6B',   // Colors.primary
@@ -79,7 +80,7 @@ export async function requestNotificationPermissions(): Promise<boolean> {
     // Do Not Disturb normally lets alarms through — which is what makes a
     // 06:00 shacharit reminder actually arrive.
     await Notifications.setNotificationChannelAsync(CHANNEL_PRAYERS_ALARM, {
-      name: 'תזכורות תפילה (צלצול)',
+      name: tr("תזכורות תפילה (צלצול)"),
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 400, 200, 400, 200, 400],
       lightColor: '#1B3A6B',
@@ -92,7 +93,7 @@ export async function requestNotificationPermissions(): Promise<boolean> {
     });
     // Required for admin push notifications that specify channelId: 'default'
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'הודעות כלליות',
+      name: tr("הודעות כלליות"),
       importance: Notifications.AndroidImportance.HIGH,
       sound: 'default',
     });
@@ -197,8 +198,8 @@ export async function schedulePrayerNotifications(
           if (timeMin < 0) continue;
           enqueue(
             `prayer-${type}-${timeMin}`,
-            `תפילת ${PRAYER_LABELS[type]}`,
-            `בעוד ${settings.minutesBefore} דקות · ${syn.name}`,
+            tr("תפילת {{p0}}", { p0: PRAYER_LABELS[type] }),
+            tr("בעוד {{minutesBefore}} דקות · {{name}}", { minutesBefore: settings.minutesBefore, name: syn.name }),
             timeMin,
             syn.id,
           );
@@ -212,8 +213,8 @@ export async function schedulePrayerNotifications(
         if (timeMin < 0) continue;
         enqueue(
           `shiur-${sh.id}-${timeMin}`,
-          `שיעור: ${sh.title}`,
-          `בעוד ${settings.minutesBefore} דקות · ${sh.rabbi ? sh.rabbi + ' · ' : ''}${syn.name}`,
+          tr("שיעור: {{title}}", { title: sh.title }),
+          tr("בעוד {{minutesBefore}} דקות · {{p1}}{{name}}", { minutesBefore: settings.minutesBefore, p1: sh.rabbi ? sh.rabbi + ' · ' : '', name: syn.name }),
           timeMin,
           syn.id,
         );
@@ -237,8 +238,8 @@ export async function schedulePrayerNotifications(
         if (timeMin < 0) continue;
         enqueue(
           `prayer-${type}-${timeMin}`,
-          `תפילת ${PRAYER_LABELS[type]}`,
-          `בעוד ${settings.minutesBefore} דקות · ${syn.name}`,
+          tr("תפילת {{p0}}", { p0: PRAYER_LABELS[type] }),
+          tr("בעוד {{minutesBefore}} דקות · {{name}}", { minutesBefore: settings.minutesBefore, name: syn.name }),
           timeMin,
           syn.id,
         );
@@ -255,8 +256,8 @@ export async function schedulePrayerNotifications(
       if (timeMin < 0) continue;
       enqueue(
         `shiur-${sh.id}-${timeMin}`,
-        `שיעור: ${sh.title}`,
-        `בעוד ${settings.minutesBefore} דקות · ${sh.rabbi ? sh.rabbi + ' · ' : ''}${syn.name}`,
+        tr("שיעור: {{title}}", { title: sh.title }),
+        tr("בעוד {{minutesBefore}} דקות · {{p1}}{{name}}", { minutesBefore: settings.minutesBefore, p1: sh.rabbi ? sh.rabbi + ' · ' : '', name: syn.name }),
         timeMin,
         syn.id,
       );

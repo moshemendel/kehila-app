@@ -21,19 +21,20 @@ import { useAuth } from '../../context/AuthContext';
 import { Gemach, GemachCategory } from '../../types';
 import GemachEditModal from '../../components/GemachEditModal';
 import ReportListingButton from '../../components/ReportListingButton';
+import { tr } from '../../i18n/tr';
 
 const GEMACH_COLOR = '#B06B3A';
 
 const CATEGORY_LABELS: Record<GemachCategory, string> = {
-  clothing:  'ביגוד',
-  baby:      'תינוקות',
-  medical:   'ציוד רפואי',
-  food:      'מזון',
-  books:     'ספרים',
-  wedding:   'חתנות',
-  household: 'ציוד בית',
-  tools:     'כלים',
-  other:     'אחר',
+  get clothing() { return tr("ביגוד"); },
+  get baby() { return tr("תינוקות"); },
+  get medical() { return tr("ציוד רפואי"); },
+  get food() { return tr("מזון"); },
+  get books() { return tr("ספרים"); },
+  get wedding() { return tr("חתנות"); },
+  get household() { return tr("ציוד בית"); },
+  get tools() { return tr("כלים"); },
+  get other() { return tr("אחר"); },
 };
 
 const CATEGORY_ICONS: Record<GemachCategory, string> = {
@@ -79,7 +80,7 @@ function GemachCard({ item, isOwn, onEdit }: { item: Gemach; isOwn: boolean; onE
       </View>
 
       {isOwn && !item.isActive && (
-        <Text style={s.ownInactiveTag}>לא פעיל — מוסתר מהרשימה הציבורית</Text>
+        <Text style={s.ownInactiveTag}>{tr("לא פעיל — מוסתר מהרשימה הציבורית")}</Text>
       )}
 
       <Text style={s.cardName}>{item.name}</Text>
@@ -152,12 +153,12 @@ export default function GemachScreen() {
   function handleAddPress() {
     if (isGuest) {
       Alert.alert(
-        'נדרשת התחברות',
-        'כדי להוסיף גמ"ח יש להתחבר עם חשבון.',
+        tr("נדרשת התחברות"),
+        tr("כדי להוסיף גמ\"ח יש להתחבר עם חשבון."),
         [
-          { text: 'ביטול', style: 'cancel' },
+          { text: tr("ביטול"), style: 'cancel' },
           {
-            text: 'התחבר',
+            text: tr("התחבר"),
             onPress: () => (navigation.navigate as any)('Auth', { returnTo: 'GemachSubmit' }),
           },
         ],
@@ -171,9 +172,9 @@ export default function GemachScreen() {
     <View style={s.root}>
       <ScreenHeader
         color={Colors.gemachDeep}
-        title='גמ"ח'
-        subtitle={city ? `גמילות חסדים · 📍 ${city.name}` : 'גמילות חסדים'}
-        actions={<HeaderButton icon="add" onPress={handleAddPress} label='הוסף גמ"ח' />}
+        title={tr("גמ\"ח")}
+        subtitle={city ? tr("גמילות חסדים · 📍 {{name}}", { name: city.name }) : tr("גמילות חסדים")}
+        actions={<HeaderButton icon="add" onPress={handleAddPress} label={tr("הוסף גמ\"ח")} />}
       />
 
       <FilterBar
@@ -181,7 +182,7 @@ export default function GemachScreen() {
         onChange={(_, val) => setSelectedCategories(val as GemachCategory[])}
         filters={[{
           key: 'category',
-          label: 'קטגוריה',
+          label: tr("קטגוריה"),
           options: usedCategories.map((cat) => ({ key: cat, label: CATEGORY_LABELS[cat] })),
           activeColor: GEMACH_COLOR,
         }]}
@@ -192,14 +193,14 @@ export default function GemachScreen() {
       ) : filtered.length === 0 ? (
         <View style={s.empty}>
           <Ionicons name="gift-outline" size={48} color={Colors.border} />
-          <Text style={s.emptyTitle}>אין גמ"חים כאן עדיין</Text>
-          <Text style={s.emptySub}>היה הראשון להוסיף גמ"ח לקהילה</Text>
+          <Text style={s.emptyTitle}>{tr("אין גמ\"חים כאן עדיין")}</Text>
+          <Text style={s.emptySub}>{tr("היה הראשון להוסיף גמ\"ח לקהילה")}</Text>
           <TouchableOpacity
             style={s.emptyBtn}
             onPress={handleAddPress}
             activeOpacity={0.8}
           >
-            <Text style={s.emptyBtnTxt}>הוסף גמ"ח</Text>
+            <Text style={s.emptyBtnTxt}>{tr("הוסף גמ\"ח")}</Text>
           </TouchableOpacity>
         </View>
       ) : (

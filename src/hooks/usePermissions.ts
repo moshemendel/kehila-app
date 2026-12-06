@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { ReportEntityType } from '../types';
 import { CONTENT_ROLES } from '../utils/roles';
+import { tr } from '../i18n/tr';
 
 export interface EditDestination {
   route: string;
@@ -101,7 +102,7 @@ export function usePermissions(): ListingPermissions {
           // synagogue_manager, or the gabbai assigned to this shul.
           return admin || hasCityRole('synagogue_manager', entityCityId)
               || (hasRole('gabbai') && synIds.includes(entityId))
-            ? [{ route: 'ManageSynagogue', label: 'עריכת בית הכנסת' }] : [];
+            ? [{ route: 'ManageSynagogue', label: tr("עריכת בית הכנסת") }] : [];
 
         case 'business': {
           const out: EditDestination[] = [];
@@ -110,7 +111,7 @@ export function usePermissions(): ListingPermissions {
           // else it is, which is the rule ManageBusinessScreen already applies
           // to itself.
           if (admin || bizIds.includes(entityId)) {
-            out.push({ route: 'ManageBusiness', label: 'עריכת פרטי העסק' });
+            out.push({ route: 'ManageBusiness', label: tr("עריכת פרטי העסק") });
           }
           // City-wide certificate review reaches every business, but only its
           // certificates, mashgiach and the identity they are issued against.
@@ -118,7 +119,7 @@ export function usePermissions(): ListingPermissions {
           // (supervisesBusiness in the rules — kashrut keys only).
           if (admin || hasCityRole('kosher_manager', entityCityId)
               || (hasRole('mashgiach') && supIds.includes(entityId))) {
-            out.push({ route: 'ManageKosher', label: 'עריכת כשרות' });
+            out.push({ route: 'ManageKosher', label: tr("עריכת כשרות") });
           }
           return out;
         }
@@ -129,14 +130,14 @@ export function usePermissions(): ListingPermissions {
           // hers, not every mikveh in the city.
           return admin || hasCityRole('mikveh_manager', entityCityId)
               || (hasRole('mikveh_attendant') && mikIds.includes(entityId))
-            ? [{ route: 'ManageMikveh', label: 'עריכת המקווה' }] : [];
+            ? [{ route: 'ManageMikveh', label: tr("עריכת המקווה") }] : [];
         case 'gemach':
           // Whoever submitted a gemach keeps the right to correct it.
           return admin || (!!createdBy && createdBy === uid)
-            ? [{ route: 'ManageGemach', label: 'עריכת הגמ"ח' }] : [];
+            ? [{ route: 'ManageGemach', label: tr("עריכת הגמ\"ח") }] : [];
         case 'event':
           return admin || hasCityRole('event_manager', entityCityId)
-            ? [{ route: 'ManageEvents', label: 'עריכת האירוע' }] : [];
+            ? [{ route: 'ManageEvents', label: tr("עריכת האירוע") }] : [];
         default:
           return [];
       }

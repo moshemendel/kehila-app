@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { JewishCalendar } from 'kosher-zmanim';
+import { tr } from '../i18n/tr';
 
 /**
  * Which night's count is said TONIGHT, for the civil date given — null when no
@@ -92,7 +93,7 @@ export async function syncOmerReminders(setting: OmerReminder): Promise<boolean>
 
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL, {
-        name: 'ספירת העומר',
+        name: tr('ספירת העומר'),
         importance: Notifications.AndroidImportance.HIGH,
         sound: 'default',
       });
@@ -110,8 +111,8 @@ export async function syncOmerReminders(setting: OmerReminder): Promise<boolean>
       await Notifications.scheduleNotificationAsync({
         identifier: `${ID_PREFIX}${at.toISOString().slice(0, 10)}`,
         content: {
-          title: '🌾 ספירת העומר',
-          body: `הערב סופרים: ${omerCountLine(n)}`,
+          title: '🌾 ' + tr('ספירת העומר'),
+          body: tr("הערב סופרים: {{p0}}", { p0: omerCountLine(n) }),
           sound: 'default',
           data: { screen: 'Home' },
         },

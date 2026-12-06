@@ -22,10 +22,12 @@ import {
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader from '../../components/ScreenHeader';
 import FrameworksList from '../../components/FrameworksList';
+import { fwdIcon } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 type View_ = 'today' | 'tomorrow' | 'week';
 
-const VIEW_LABEL: Record<View_, string> = { today: 'היום', tomorrow: 'מחר', week: 'השבוע' };
+const VIEW_LABEL: Record<View_, string> = { get today() { return tr("היום"); }, get tomorrow() { return tr("מחר"); }, get week() { return tr("השבוע"); } };
 
 /**
  * One shiur. Memoised for the same reason the prayer rows are: the city has
@@ -42,7 +44,7 @@ const ShiurRow = React.memo(function ShiurRow({
   onOpen: (syn: Synagogue) => void;
 }) {
   const { shiur, synagogue, topic, audience, days } = item;
-  const daysLabel = days.length === 7 ? 'כל יום' : formatDays(days);
+  const daysLabel = days.length === 7 ? tr("כל יום") : formatDays(days);
   const shabbatOnly = days.length === 1 && days[0] === 7;
   const time = `${String(Math.floor(item.timeMinutes / 60)).padStart(2, '0')}:${String(item.timeMinutes % 60).padStart(2, '0')}`;
 
@@ -70,7 +72,7 @@ const ShiurRow = React.memo(function ShiurRow({
         </View>
 
         <View style={s.chips}>
-          <View style={s.chip}><Text style={s.chipTxt}>{topic}</Text></View>
+          <View style={s.chip}><Text style={s.chipTxt}>{tr(topic)}</Text></View>
           {!!item.rule && (
             <View style={s.chipPlain}><Text style={s.chipPlainTxt}>{item.rule}</Text></View>
           )}
@@ -85,7 +87,7 @@ const ShiurRow = React.memo(function ShiurRow({
             <View style={s.chipPlain}><Text style={s.chipPlainTxt}>{daysLabel}</Text></View>
           )}
           {showDays && shabbatOnly && (
-            <View style={s.chipPlain}><Text style={s.chipPlainTxt}>שבת</Text></View>
+            <View style={s.chipPlain}><Text style={s.chipPlainTxt}>{tr("שבת")}</Text></View>
           )}
         </View>
 
@@ -93,7 +95,7 @@ const ShiurRow = React.memo(function ShiurRow({
           <Text style={s.desc} numberOfLines={2}>{shiur.description}</Text>
         )}
       </View>
-      <Ionicons name="chevron-back-outline" size={16} color={Colors.textMuted} style={{ marginRight: 4 }} />
+      <Ionicons name={fwdIcon(true)} size={16} color={Colors.textMuted} style={{ marginEnd: 4 }} />
     </TouchableOpacity>
   );
 });
@@ -192,20 +194,20 @@ export default function ShiurimScreen() {
   );
 
   const subtitle =
-    view === 'today'    ? `יום ${hebrewDayOfWeek()}`
-    : view === 'tomorrow' ? `מחר · יום ${tomorrowDayOfWeek()}`
-    : 'כל שיעורי השבוע';
+    view === 'today'    ? tr("יום {{p0}}", { p0: hebrewDayOfWeek() })
+    : view === 'tomorrow' ? tr("מחר · יום {{p0}}", { p0: tomorrowDayOfWeek() })
+    : tr("כל שיעורי השבוע");
 
   return (
     <View style={s.container}>
       <ScreenHeader
         color={Colors.events}
-        title={"שיעורי תורה"}
-        subtitle={tab === 'frameworks' ? "כוללים ומדרשיות" : subtitle}
+        title={tr("שיעורי תורה")}
+        subtitle={tab === 'frameworks' ? tr("כוללים ומדרשיות") : subtitle}
       />
 
       <View style={s.tabs}>
-        {([['shiurim', "שיעורים"], ['frameworks', "כוללים ומדרשיות"]] as const).map(([k, label]) => (
+        {([['shiurim', tr("שיעורים")], ['frameworks', tr("כוללים ומדרשיות")]] as const).map(([k, label]) => (
           <TouchableOpacity key={k} style={[s.tabBtn, tab === k && s.tabBtnOn]} onPress={() => setTab(k)}>
             <Text style={[s.tabTxt, tab === k && s.tabTxtOn]}>{label}</Text>
           </TouchableOpacity>
@@ -237,24 +239,24 @@ export default function ShiurimScreen() {
         filters={[
           {
             key: 'audience',
-            label: 'קהל',
+            label: tr("קהל"),
             options: [
-              { key: 'men',   label: 'גברים' },
-              { key: 'women', label: 'נשים' },
+              { key: 'men',   label: tr("גברים") },
+              { key: 'women', label: tr("נשים") },
             ],
             multiSelect: false,
             activeColor: Colors.events,
           },
           ...(neighborhoods.length > 0 ? [{
             key: 'neighborhood',
-            label: 'שכונה',
+            label: tr("שכונה"),
             options: neighborhoods.map((n) => ({ key: n, label: n })),
             activeColor: Colors.kosher,
           }] : []),
           ...(topics.length > 0 ? [{
             key: 'topic',
-            label: 'נושא',
-            options: topics.map((t) => ({ key: t, label: t })),
+            label: tr("נושא"),
+            options: topics.map((t) => ({ key: t, label: tr(t) })),
             activeColor: Colors.primary,
           }] : []),
         ]}
@@ -268,22 +270,22 @@ export default function ShiurimScreen() {
           {matching.length === 0 ? (
             <>
               <Text style={s.emptyTitle}>
-                {all.length === 0 ? 'עדיין לא פורסמו שיעורים' : 'אין שיעורים שמתאימים לסינון'}
+                {all.length === 0 ? tr("עדיין לא פורסמו שיעורים") : tr("אין שיעורים שמתאימים לסינון")}
               </Text>
               <Text style={s.emptySub}>
-                {all.length === 0 ? 'בתי הכנסת יעדכנו בקרוב' : 'נסו להסיר חלק מהמסננים'}
+                {all.length === 0 ? tr("בתי הכנסת יעדכנו בקרוב") : tr("נסו להסיר חלק מהמסננים")}
               </Text>
             </>
           ) : (
             <>
               <Text style={s.emptyTitle}>
-                {view === 'today' ? 'אין עוד שיעורים היום' : 'אין שיעורים ליום זה'}
+                {view === 'today' ? tr("אין עוד שיעורים היום") : tr("אין שיעורים ליום זה")}
               </Text>
               <TouchableOpacity
                 style={s.emptyBtn}
                 onPress={() => setView(view === 'today' ? 'tomorrow' : 'week')}
               >
-                <Text style={s.emptyBtnTxt}>{view === 'today' ? 'הצג מחר' : 'הצג את כל השבוע'}</Text>
+                <Text style={s.emptyBtnTxt}>{view === 'today' ? tr("הצג מחר") : tr("הצג את כל השבוע")}</Text>
               </TouchableOpacity>
             </>
           )}

@@ -3,15 +3,18 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, Shadow, CardShell } from '../utils/theme';
 import { CommunityEvent, EventCategory } from '../types';
+import { dateLocale } from '../i18n';
+import { fwdIcon } from '../i18n';
+import { tr } from '../i18n/tr';
 
 const CATEGORY_CONFIG: Record<EventCategory, { icon: string; color: string; label: string }> = {
-  shiur:        { icon: 'book-outline',      color: Colors.primary,      label: 'שיעור'  },
-  community:    { icon: 'people-outline',    color: Colors.events,       label: 'קהילה'  },
-  youth:        { icon: 'happy-outline',     color: Colors.kosher,       label: 'נוער'   },
-  charity:      { icon: 'heart-outline',     color: Colors.danger,       label: 'צדקה'   },
-  holiday:      { icon: 'star-outline',      color: Colors.goldBright,   label: 'חג'     },
-  announcement: { icon: 'megaphone-outline', color: Colors.primaryLight, label: 'הודעה'  },
-  alert:        { icon: 'warning-outline',   color: Colors.danger,       label: 'התראה'  },
+  shiur:        { icon: 'book-outline',      color: Colors.primary,      get label() { return tr("שיעור"); }  },
+  community:    { icon: 'people-outline',    color: Colors.events,       get label() { return tr("קהילה"); }  },
+  youth:        { icon: 'happy-outline',     color: Colors.kosher,       get label() { return tr("נוער"); }   },
+  charity:      { icon: 'heart-outline',     color: Colors.danger,       get label() { return tr("צדקה"); }   },
+  holiday:      { icon: 'star-outline',      color: Colors.goldBright,   get label() { return tr("חג"); }     },
+  announcement: { icon: 'megaphone-outline', color: Colors.primaryLight, get label() { return tr("הודעה"); }  },
+  alert:        { icon: 'warning-outline',   color: Colors.danger,       get label() { return tr("התראה"); }  },
 };
 
 interface Props {
@@ -28,9 +31,9 @@ interface Props {
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'short' })
+  return d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
     + ' · '
-    + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+    + d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
 }
 
 function countdownChip(iso: string): { text: string; urgent: boolean } | null {
@@ -39,10 +42,10 @@ function countdownChip(iso: string): { text: string; urgent: boolean } | null {
   const mins  = Math.floor(diff / 60_000);
   const hours = Math.floor(diff / 3_600_000);
   const days  = Math.floor(diff / 86_400_000);
-  if (mins  < 60)  return { text: `בעוד ${mins} דק'`, urgent: true };
-  if (hours < 24)  return { text: 'היום', urgent: true };
-  if (days  === 1) return { text: 'מחר', urgent: false };
-  if (days  <= 3)  return { text: `${days} ימים`, urgent: false };
+  if (mins  < 60)  return { text: tr("בעוד {{mins}} דק'", { mins }), urgent: true };
+  if (hours < 24)  return { text: tr("היום"), urgent: true };
+  if (days  === 1) return { text: tr("מחר"), urgent: false };
+  if (days  <= 3)  return { text: tr("{{days}} ימים", { days }), urgent: false };
   return null; // further away — no chip needed
 }
 
@@ -76,7 +79,7 @@ export default function EventCard({ event, onPress, isFavorite, onToggleFavorite
             <Text style={[styles.categoryLabel, { color: cfg.color }]}>{cfg.label}</Text>
             {event.isAlert && (
               <View style={styles.alertBadge}>
-                <Text style={styles.alertBadgeText}>דחוף</Text>
+                <Text style={styles.alertBadgeText}>{tr("דחוף")}</Text>
               </View>
             )}
           </View>
@@ -124,14 +127,14 @@ export default function EventCard({ event, onPress, isFavorite, onToggleFavorite
         )}
 
         {/* "פתח" chevron */}
-        <Ionicons name="chevron-back" size={16} color={Colors.textMuted} style={{ marginLeft: 4 }} />
+        <Ionicons name={fwdIcon()} size={16} color={Colors.textMuted} style={{ marginEnd: 4 }} />
       </View>
 
       {/* Favorite reminder note */}
       {isFavorite && (
         <View style={styles.favRow}>
           <Ionicons name="notifications-outline" size={12} color={Colors.goldBright} />
-          <Text style={styles.favText}>תקבל תזכורת לפני האירוע</Text>
+          <Text style={styles.favText}>{tr("תקבל תזכורת לפני האירוע")}</Text>
         </View>
       )}
 
@@ -143,7 +146,7 @@ export default function EventCard({ event, onPress, isFavorite, onToggleFavorite
           hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         >
           <Ionicons name="close-outline" size={13} color={Colors.textMuted} />
-          <Text style={styles.dismissText}>הסתר מהפיד</Text>
+          <Text style={styles.dismissText}>{tr("הסתר מהפיד")}</Text>
         </TouchableOpacity>
       )}
     </TouchableOpacity>

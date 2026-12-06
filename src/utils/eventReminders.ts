@@ -30,6 +30,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { CommunityEvent } from '../types';
+import { tr } from '../i18n/tr';
 
 export const EVENT_CHANNEL = 'events';
 
@@ -41,11 +42,11 @@ export interface EventLeadOption {
 }
 
 export const EVENT_LEAD_OPTIONS: EventLeadOption[] = [
-  { minutes: 7 * 24 * 60, label: 'שבוע',   title: '📅 אירוע בעוד שבוע' },
-  { minutes: 2 * 24 * 60, label: 'יומיים', title: '📅 אירוע בעוד יומיים' },
-  { minutes: 24 * 60,     label: 'יום',    title: '📅 אירוע מחר' },
-  { minutes: 2 * 60,      label: 'שעתיים', title: '⏰ אירוע בעוד שעתיים' },
-  { minutes: 60,          label: 'שעה',    title: '⏰ אירוע בעוד שעה' },
+  { minutes: 7 * 24 * 60, get label() { return tr("שבוע"); },   get title() { return tr("📅 אירוע בעוד שבוע"); } },
+  { minutes: 2 * 24 * 60, get label() { return tr("יומיים"); }, get title() { return tr("📅 אירוע בעוד יומיים"); } },
+  { minutes: 24 * 60,     get label() { return tr("יום"); },    get title() { return tr("📅 אירוע מחר"); } },
+  { minutes: 2 * 60,      get label() { return tr("שעתיים"); }, get title() { return tr("⏰ אירוע בעוד שעתיים"); } },
+  { minutes: 60,          get label() { return tr("שעה"); },    get title() { return tr("⏰ אירוע בעוד שעה"); } },
 ];
 
 /**
@@ -58,23 +59,23 @@ export const MAX_REMINDERS_PER_EVENT = 5;
 
 /** "יומיים ו-3 שעות לפני" — how a lead time reads in the reminder list. */
 export function formatLead(minutes: number): string {
-  if (minutes <= 0) return 'בזמן האירוע';
+  if (minutes <= 0) return tr("בזמן האירוע");
   const days = Math.floor(minutes / (24 * 60));
   const hours = Math.floor((minutes % (24 * 60)) / 60);
   const mins = minutes % 60;
 
   const parts: string[] = [];
-  if (days === 1) parts.push('יום');
-  else if (days === 2) parts.push('יומיים');
-  else if (days > 2) parts.push(`${days} ימים`);
+  if (days === 1) parts.push(tr("יום"));
+  else if (days === 2) parts.push(tr("יומיים"));
+  else if (days > 2) parts.push(tr("{{days}} ימים", { days }));
 
-  if (hours === 1) parts.push('שעה');
-  else if (hours === 2) parts.push('שעתיים');
-  else if (hours > 2) parts.push(`${hours} שעות`);
+  if (hours === 1) parts.push(tr("שעה"));
+  else if (hours === 2) parts.push(tr("שעתיים"));
+  else if (hours > 2) parts.push(tr("{{hours}} שעות", { hours }));
 
-  if (mins > 0) parts.push(`${mins} דקות`);
+  if (mins > 0) parts.push(tr("{{mins}} דקות", { mins }));
 
-  return `${parts.join(' ו')} לפני`;
+  return tr("{{p0}} לפני", { p0: parts.join(tr(' ו')) });
 }
 
 /** What the app scheduled before this was configurable. */
@@ -102,7 +103,7 @@ function signature(startDate: string, leadTimes: number[]): string {
 async function ensureChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(EVENT_CHANNEL, {
-    name: 'תזכורות אירועים',
+    name: tr("תזכורות אירועים"),
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
     sound: 'default',
@@ -137,7 +138,7 @@ async function scheduleFor(
     try {
       const id = await Notifications.scheduleNotificationAsync({
         content: {
-          title: option?.title ?? '📅 אירוע קרב',
+          title: option?.title ?? tr("📅 אירוע קרב"),
           body: target.title,
           data,
           sound: 'default',

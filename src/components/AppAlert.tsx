@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity } from 'react-native';
 import BottomSheetModal from './BottomSheetModal';
 import { Colors, Spacing, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 /**
  * Drop-in-shaped replacement for React Native's own `Alert` — same call
@@ -58,7 +59,7 @@ export const AppAlert = {
    *  RN's own Android default. */
   alert(title: string, message?: string, buttons?: AppAlertButton[]) {
     if (!enqueue) { console.warn('[AppAlert] alert() before AppAlertHost mounted:', title); return; }
-    enqueue({ kind: 'alert', title, message, buttons: buttons?.length ? buttons : [{ text: 'אישור' }] });
+    enqueue({ kind: 'alert', title, message, buttons: buttons?.length ? buttons : [{ text: tr("אישור") }] });
   },
   /** Matches RN Alert.prompt(title, message?, onSubmit, type?, defaultValue?).
    *  `onSubmit` may also be RN's button-array form; only the plain-callback
@@ -154,8 +155,8 @@ export function AppAlertHost() {
                 onSubmitEditing={submitPrompt}
               />
               <View style={s.buttonRow}>
-                <AlertButtonView style="default" text="אישור" onPress={submitPrompt} />
-                <AlertButtonView style="cancel" text="ביטול" onPress={dismiss} />
+                <AlertButtonView style="default" text={tr("אישור")} onPress={submitPrompt} />
+                <AlertButtonView style="cancel" text={tr("ביטול")} onPress={dismiss} />
               </View>
             </>
           ) : (
@@ -200,7 +201,7 @@ const s = StyleSheet.create({
   input: {
     borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.sm,
     paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, color: Colors.text,
-    marginBottom: Spacing.md, textAlign: 'right',
+    marginBottom: Spacing.md, textAlign: 'auto',
   },
   buttonRow: { flexDirection: 'row', gap: 10 },
   buttonColumn: { flexDirection: 'column', gap: 10 },

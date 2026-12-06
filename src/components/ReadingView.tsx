@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useStoredState } from '../hooks/useStoredState';
 import { Colors, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 /**
  * A page to read from: it scrolls by itself at a chosen speed, and the size of
@@ -158,18 +159,18 @@ export default function ReadingView({ children, accent, contentContainerStyle }:
 
       <View style={[s.bar, { paddingBottom: bottom + 8 }]}>
         <Stepper
-          label="גופן" index={scaleIndex} count={SCALES.length} onChange={setScaleAt}
-          lessLabel="הקטנת הכתב" moreLabel="הגדלת הכתב"
+          label={tr("גופן")} index={scaleIndex} count={SCALES.length} onChange={setScaleAt}
+          lessLabel={tr("הקטנת הכתב")} moreLabel={tr("הגדלת הכתב")}
         />
         <TouchableOpacity
           style={[s.play, { backgroundColor: accent }]} onPress={toggle} activeOpacity={0.8}
-          accessibilityRole="button" accessibilityLabel={playing ? 'עצירת הגלילה' : 'גלילה אוטומטית'}
+          accessibilityRole="button" accessibilityLabel={playing ? tr("עצירת הגלילה") : tr("גלילה אוטומטית")}
         >
           <Ionicons name={playing ? 'pause' : 'play'} size={24} color="#fff" />
         </TouchableOpacity>
         <Stepper
-          label="מהירות" index={speedIndex} count={SPEEDS.length} onChange={setSpeedAt}
-          lessLabel="גלילה איטית יותר" moreLabel="גלילה מהירה יותר"
+          label={tr("מהירות")} index={speedIndex} count={SPEEDS.length} onChange={setSpeedAt}
+          lessLabel={tr("גלילה איטית יותר")} moreLabel={tr("גלילה מהירה יותר")}
         />
       </View>
     </ScaleContext.Provider>

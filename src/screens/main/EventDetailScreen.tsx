@@ -18,6 +18,9 @@ import { useNavigateTo } from '../../hooks/useNavigateTo';
 import { CommunityEvent, EventCategory } from '../../types';
 import { formatHebrewDate } from '../../utils/hebrewDate';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
+import { dateLocale } from '../../i18n';
+import { fwdIcon } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 // ── Category config ───────────────────────────────────────────────────────────
 
@@ -25,35 +28,35 @@ import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 const EVENT_IMAGE_H = 200;
 
 const CATEGORY_CFG: Record<EventCategory, { icon: string; color: string; label: string }> = {
-  shiur:        { icon: 'book',          color: Colors.primary,      label: 'שיעור'  },
-  community:    { icon: 'people',        color: Colors.events,       label: 'קהילה'  },
-  youth:        { icon: 'happy',         color: Colors.kosher,       label: 'נוער'   },
-  charity:      { icon: 'heart',         color: Colors.danger,       label: 'צדקה'   },
-  holiday:      { icon: 'star',          color: Colors.goldBright,   label: 'חג'     },
-  announcement: { icon: 'megaphone',     color: Colors.primaryLight, label: 'הודעה'  },
-  alert:        { icon: 'warning',       color: Colors.danger,       label: 'התראה'  },
+  shiur:        { icon: 'book',          color: Colors.primary,      get label() { return tr("שיעור"); }  },
+  community:    { icon: 'people',        color: Colors.events,       get label() { return tr("קהילה"); }  },
+  youth:        { icon: 'happy',         color: Colors.kosher,       get label() { return tr("נוער"); }   },
+  charity:      { icon: 'heart',         color: Colors.danger,       get label() { return tr("צדקה"); }   },
+  holiday:      { icon: 'star',          color: Colors.goldBright,   get label() { return tr("חג"); }     },
+  announcement: { icon: 'megaphone',     color: Colors.primaryLight, get label() { return tr("הודעה"); }  },
+  alert:        { icon: 'warning',       color: Colors.danger,       get label() { return tr("התראה"); }  },
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function formatFullDate(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleDateString('he-IL', {
+  return d.toLocaleDateString(dateLocale(), {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-  }) + ' · ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+  }) + ' · ' + d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
 }
 
 function countdownLabel(iso: string): { text: string; urgent: boolean } {
   const diff = new Date(iso).getTime() - Date.now();
-  if (diff < 0) return { text: 'הסתיים', urgent: false };
+  if (diff < 0) return { text: tr("הסתיים"), urgent: false };
   const mins  = Math.floor(diff / 60_000);
   const hours = Math.floor(diff / 3_600_000);
   const days  = Math.floor(diff / 86_400_000);
-  if (mins  < 60)  return { text: `בעוד ${mins} דקות`, urgent: true };
-  if (hours < 24)  return { text: `היום · ${new Date(iso).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}`, urgent: true };
-  if (days  === 1) return { text: 'מחר', urgent: false };
-  if (days  < 7)   return { text: `בעוד ${days} ימים`, urgent: false };
-  return { text: `בעוד ${Math.floor(days / 7)} שבועות`, urgent: false };
+  if (mins  < 60)  return { text: tr("בעוד {{mins}} דקות", { mins }), urgent: true };
+  if (hours < 24)  return { text: tr("היום · {{p0}}", { p0: new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) }), urgent: true };
+  if (days  === 1) return { text: tr("מחר"), urgent: false };
+  if (days  < 7)   return { text: tr("בעוד {{days}} ימים", { days }), urgent: false };
+  return { text: tr("בעוד {{p0}} שבועות", { p0: Math.floor(days / 7) }), urgent: false };
 }
 
 function hasNavigation(event: CommunityEvent): boolean {
@@ -92,9 +95,9 @@ export default function EventDetailScreen() {
     return (
       <View style={[styles.notFound, { paddingTop: top + 20 }]}>
         <Ionicons name="calendar-outline" size={52} color={Colors.textMuted} />
-        <Text style={styles.notFoundText}>האירוע לא נמצא</Text>
+        <Text style={styles.notFoundText}>{tr("האירוע לא נמצא")}</Text>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.backLink}>חזור</Text>
+          <Text style={styles.backLink}>{tr("חזור")}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -108,7 +111,7 @@ export default function EventDetailScreen() {
   const reminderSummary =
     activeReminders.length === 1
       ? formatLead(activeReminders[0])
-      : `${activeReminders.length} תזכורות`;
+      : tr("{{length}} תזכורות", { length: activeReminders.length });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const countdown = useMemo(() => countdownLabel(event.startDate), [tick, event.startDate]);
 
@@ -143,10 +146,10 @@ export default function EventDetailScreen() {
   }, [event]);
 
   const handleDismiss = useCallback(() => {
-    Alert.alert('הסתר אירוע', 'האירוע יוסר מהפיד שלך. ניתן לשחזר דרך הגדרות.', [
-      { text: 'ביטול', style: 'cancel' },
+    Alert.alert(tr("הסתר אירוע"), tr("האירוע יוסר מהפיד שלך. ניתן לשחזר דרך הגדרות."), [
+      { text: tr("ביטול"), style: 'cancel' },
       {
-        text: 'הסתר',
+        text: tr("הסתר"),
         style: 'destructive',
         onPress: () => { dismiss(event.id); navigation.goBack(); },
       },
@@ -194,7 +197,7 @@ export default function EventDetailScreen() {
 
         {event.isAlert && (
           <View style={styles.alertBadge}>
-            <Text style={styles.alertBadgeText}>🚨 התראה דחופה</Text>
+            <Text style={styles.alertBadgeText}>{tr("🚨 התראה דחופה")}</Text>
           </View>
         )}
 
@@ -223,23 +226,23 @@ export default function EventDetailScreen() {
         )}
 
         {/* Date card */}
-        <InfoCard icon="calendar-outline" iconColor={cfg.color} label="תאריך ושעה">
+        <InfoCard icon="calendar-outline" iconColor={cfg.color} label={tr("תאריך ושעה")}>
           <Text style={styles.infoMain}>{formatFullDate(event.startDate)}</Text>
           <Text style={styles.infoSub}>{formatHebrewDate(new Date(event.startDate))}</Text>
           {event.endDate && (
-            <Text style={styles.infoSub}>עד {formatFullDate(event.endDate)}</Text>
+            <Text style={styles.infoSub}>{tr("עד")}{' '}{formatFullDate(event.endDate)}</Text>
           )}
         </InfoCard>
 
         {/* Location card */}
         {event.location && (
-          <InfoCard icon="location-outline" iconColor={Colors.danger} label="מיקום">
+          <InfoCard icon="location-outline" iconColor={Colors.danger} label={tr("מיקום")}>
             <View style={styles.locationRow}>
               <Text style={[styles.infoMain, { flex: 1 }]}>{event.location}</Text>
               {hasNavigation(event) && (
                 <TouchableOpacity style={styles.wazeBtn} onPress={() => navigateTo({ latitude: event.latitude, longitude: event.longitude, address: event.location })}>
                   <Ionicons name="navigate" size={14} color={Colors.white} />
-                  <Text style={styles.wazeBtnText}>ניווט</Text>
+                  <Text style={styles.wazeBtnText}>{tr("ניווט")}</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -248,7 +251,7 @@ export default function EventDetailScreen() {
 
         {/* Organizer */}
         {event.organizer && (
-          <InfoCard icon="person-outline" iconColor={Colors.primary} label="מארגן">
+          <InfoCard icon="person-outline" iconColor={Colors.primary} label={tr("מארגן")}>
             <Text style={styles.infoMain}>{event.organizer}</Text>
           </InfoCard>
         )}
@@ -256,10 +259,10 @@ export default function EventDetailScreen() {
         {/* Synagogue link */}
         {event.synagogueId && (
           <TouchableOpacity onPress={handleSynagogue}>
-            <InfoCard icon="business-outline" iconColor={Colors.primary} label="בית כנסת">
+            <InfoCard icon="business-outline" iconColor={Colors.primary} label={tr("בית כנסת")}>
               <View style={styles.locationRow}>
-                <Text style={[styles.infoMain, styles.linkText, { flex: 1 }]}>פתח דף בית הכנסת</Text>
-                <Ionicons name="chevron-back" size={16} color={Colors.primary} />
+                <Text style={[styles.infoMain, styles.linkText, { flex: 1 }]}>{tr("פתח דף בית הכנסת")}</Text>
+                <Ionicons name={fwdIcon()} size={16} color={Colors.primary} />
               </View>
             </InfoCard>
           </TouchableOpacity>
@@ -267,7 +270,7 @@ export default function EventDetailScreen() {
 
         {/* Description */}
         <View style={styles.descCard}>
-          <Text style={styles.descLabel}>פרטים</Text>
+          <Text style={styles.descLabel}>{tr("פרטים")}</Text>
           <Text style={styles.descText}>{event.description}</Text>
         </View>
       </ScrollView>
@@ -286,14 +289,14 @@ export default function EventDetailScreen() {
             color={favorite ? Colors.white : Colors.goldBright}
           />
           <Text style={[styles.favBtnText, favorite && styles.favBtnTextActive]}>
-            {favorite ? reminderSummary : 'הוסף למועדפים'}
+            {favorite ? reminderSummary : tr("הוסף למועדפים")}
           </Text>
         </TouchableOpacity>
 
         {/* Dismiss — secondary */}
         <TouchableOpacity style={styles.dismissBtn} onPress={handleDismiss}>
           <Ionicons name="eye-off-outline" size={18} color={Colors.textMuted} />
-          <Text style={styles.dismissBtnText}>הסתר</Text>
+          <Text style={styles.dismissBtnText}>{tr("הסתר")}</Text>
         </TouchableOpacity>
       </View>
 

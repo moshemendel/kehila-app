@@ -9,6 +9,7 @@ import { Colors, Radius, Spacing } from '../utils/theme';
 import {
   CROP_ZOOM_MAX, CROP_ZOOM_MIN, MOOD_FRAME_H, clampCenter, clampZoom, cropForImage, displaySize, layoutFor,
 } from '../utils/moodCrop';
+import { tr } from '../i18n/tr';
 
 interface Props {
   visible: boolean;
@@ -121,33 +122,33 @@ export default function MoodCropModal({ visible, uri, initial, frameHeight = MOO
         </GestureDetector>
 
         <View pointerEvents="box-none" style={s.overlay}>
-          <Text style={s.title}>התאמת תמונת המצב</Text>
-          <Text style={s.hint}>גררו את התמונה והגדילו אותה כדי להתאים אותה למסגרת. זה בדיוק מה שיוצג בכרטיס.</Text>
+          <Text style={s.title}>{tr("התאמת תמונת המצב")}</Text>
+          <Text style={s.hint}>{tr("גררו את התמונה והגדילו אותה כדי להתאים אותה למסגרת. זה בדיוק מה שיוצג בכרטיס.")}</Text>
         </View>
 
         <View style={s.controls}>
           <View style={s.zoomRow}>
-            <TouchableOpacity style={s.roundBtn} onPress={() => step(-0.25)} disabled={view.zoom <= CROP_ZOOM_MIN} accessibilityLabel="הקטנה">
+            <TouchableOpacity style={s.roundBtn} onPress={() => step(-0.25)} disabled={view.zoom <= CROP_ZOOM_MIN} accessibilityLabel={tr("הקטנה")}>
               <Ionicons name="remove" size={22} color="#fff" />
             </TouchableOpacity>
             <Text style={s.zoomTxt}>{Math.round(view.zoom * 100)}%</Text>
-            <TouchableOpacity style={s.roundBtn} onPress={() => step(0.25)} disabled={view.zoom >= CROP_ZOOM_MAX} accessibilityLabel="הגדלה">
+            <TouchableOpacity style={s.roundBtn} onPress={() => step(0.25)} disabled={view.zoom >= CROP_ZOOM_MAX} accessibilityLabel={tr("הגדלה")}>
               <Ionicons name="add" size={22} color="#fff" />
             </TouchableOpacity>
             <TouchableOpacity style={s.resetBtn} onPress={() => apply(1, 0.5, 0.5)}>
-              <Text style={s.resetTxt}>איפוס</Text>
+              <Text style={s.resetTxt}>{tr("איפוס")}</Text>
             </TouchableOpacity>
           </View>
           <View style={s.actionRow}>
             <TouchableOpacity style={[s.action, s.cancel]} onPress={onCancel}>
-              <Text style={s.cancelTxt}>ביטול</Text>
+              <Text style={s.cancelTxt}>{tr("ביטול")}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[s.action, s.save, !canSave && { opacity: 0.5 }]}
               disabled={!canSave}
               onPress={() => onSave({ url: uri, zoom: round3(view.zoom), fx: round3(view.fx), fy: round3(view.fy) })}
             >
-              <Text style={s.saveTxt}>שמור</Text>
+              <Text style={s.saveTxt}>{tr("שמור")}</Text>
             </TouchableOpacity>
           </View>
         </View>

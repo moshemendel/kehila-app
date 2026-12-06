@@ -8,6 +8,8 @@ import {
   collectCityFrameworks, FrameworkItem, FRAMEWORK_KIND_LABEL, FRAMEWORK_AUDIENCE_LABEL,
 } from '../utils/shiurim';
 import FilterBar from './FilterBar';
+import { fwdIcon } from '../i18n';
+import { tr } from '../i18n/tr';
 
 /**
  * Kollelim and midrashiot across the city — the "כוללים ומדרשיות" tab of the
@@ -58,17 +60,17 @@ export default function FrameworksList({ synagogues, loading, onOpen }: {
             </Text>
           </View>
           <View style={s.chips}>
-            <View style={s.chip}><Text style={s.chipTxt}>{FRAMEWORK_KIND_LABEL[fw.kind]}</Text></View>
+            <View style={s.chip}><Text style={s.chipTxt}>{tr(FRAMEWORK_KIND_LABEL[fw.kind])}</Text></View>
             {!!fw.audience && fw.audience !== 'all' && (
-              <View style={s.chip}><Text style={s.chipTxt}>{FRAMEWORK_AUDIENCE_LABEL[fw.audience]}</Text></View>
+              <View style={s.chip}><Text style={s.chipTxt}>{tr(FRAMEWORK_AUDIENCE_LABEL[fw.audience])}</Text></View>
             )}
             <View style={s.chipPlain}>
-              <Text style={s.chipPlainTxt}>{days.length === 7 ? "כל יום" : formatDays(days)}</Text>
+              <Text style={s.chipPlainTxt}>{days.length === 7 ? tr("כל יום") : formatDays(days)}</Text>
             </View>
           </View>
           {!!fw.notes && <Text style={s.desc} numberOfLines={2}>{fw.notes}</Text>}
         </View>
-        <Ionicons name={"chevron-back-outline"} size={16} color={Colors.textMuted} style={{ marginEnd: 4 }} />
+        <Ionicons name={fwdIcon(true)} size={16} color={Colors.textMuted} style={{ marginEnd: 4 }} />
       </TouchableOpacity>
     );
   }, [onOpen]);
@@ -80,18 +82,18 @@ export default function FrameworksList({ synagogues, loading, onOpen }: {
         onChange={(key, val) => setFilters((p) => ({ ...p, [key]: val }))}
         filters={[
           {
-            key: 'audience', label: "קהל", multiSelect: false, activeColor: Colors.events,
+            key: 'audience', label: tr("קהל"), multiSelect: false, activeColor: Colors.events,
             options: [
-              { key: 'baalei-batim', label: "בעלי בתים" },
-              { key: 'avrechim', label: "אברכים" },
+              { key: 'baalei-batim', label: tr("בעלי בתים") },
+              { key: 'avrechim', label: tr("אברכים") },
             ],
           },
           {
-            key: 'kind', label: "סוג", multiSelect: false, activeColor: Colors.primary,
-            options: [{ key: 'kollel', label: "כולל" }, { key: 'midrashia', label: "מדרשיה" }],
+            key: 'kind', label: tr("סוג"), multiSelect: false, activeColor: Colors.primary,
+            options: [{ key: 'kollel', label: tr("כולל") }, { key: 'midrashia', label: tr("מדרשיה") }],
           },
           ...(neighborhoods.length > 0 ? [{
-            key: 'neighborhood', label: "שכונה", activeColor: Colors.kosher,
+            key: 'neighborhood', label: tr("שכונה"), activeColor: Colors.kosher,
             options: neighborhoods.map((n) => ({ key: n, label: n })),
           }] : []),
         ]}
@@ -102,7 +104,7 @@ export default function FrameworksList({ synagogues, loading, onOpen }: {
         <View style={s.emptyState}>
           <Ionicons name="school-outline" size={52} color={Colors.textMuted} />
           <Text style={s.emptyTitle}>
-            {all.length === 0 ? "עדיין לא פורסמו כוללים" : "אין מסגרות שמתאימות לסינון"}
+            {all.length === 0 ? tr("עדיין לא פורסמו כוללים") : tr("אין מסגרות שמתאימות לסינון")}
           </Text>
         </View>
       ) : (

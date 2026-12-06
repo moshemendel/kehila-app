@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect, useMemo } from 'react';
+import { rawOf } from '../../i18n/localize';
 import {
   View, Text, ScrollView, StyleSheet,
   TextInput, TouchableOpacity, ActivityIndicator, Switch,
@@ -597,7 +598,6 @@ function SlotCard({ slot, onPress, hideDays = false }: {
   );
 }
 
-// ─── Shiur edit modal ─────────────────────────────────────────────────────────
 /** What a shiur is still missing — shown as tags in the list so a gabbai sees what to fill in. */
 function shiurMissing(sh: Shiur): string[] {
   const out: string[] = [];
@@ -606,6 +606,7 @@ function shiurMissing(sh: Shiur): string[] {
   return out;
 }
 
+// ─── Shiur edit modal ─────────────────────────────────────────────────────────
 /** One side of a shiur's timing while it is being edited. */
 interface ShiurTimingDraft { time: string; endTime: string; relative: boolean; anchor?: ZmanimAnchor; offset: number; proportional: boolean }
 const padTime = (t: string) => { const [h, m] = t.split(':'); return `${h.padStart(2, '0')}:${m.padStart(2, '0')}`; };
@@ -2127,7 +2128,7 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
                       ))}
                     </View>
                     <Text style={{ fontSize: 11, color: Colors.textMuted, textAlign: 'center', marginHorizontal: 6 }}>
-                      {sh.days === 'daily' ? 'יומי' :
+                      {sh.days === 'daily' ?'יומי' :
                         (sh.days as number[]).map((d) => DAYS_ALL.find((da) => da.num === d)?.label ?? '').join(' ')}
                     </Text>
                     <Ionicons name="pencil-outline" size={16} color={Colors.textMuted} />
@@ -2328,7 +2329,9 @@ export default function ManageSynagogueScreen() {
   const cityId = useCityId();
   const { appUser, isDemo } = useAuth();
   const navigation = useNavigation();
-  const { synagogues, loading } = useSynagoguesFeed();
+  const { synagogues: shownSynagogues, loading } = useSynagoguesFeed();
+  // Edit from what is stored (Hebrew), never from the translated view.
+  const synagogues = useMemo(() => shownSynagogues.map(rawOf), [shownSynagogues]);
   const [search,   setSearch]   = useState('');
   const [selected, setSelected] = useState<Synagogue | null>(null);
   // Deep-link from a content report ("פתח לתיקון") — preselect the reported

@@ -21,6 +21,9 @@ import {
 import { useTodayZmanim } from '../../hooks/useTodayZmanim';
 import MoodImage from '../../components/MoodImage';
 import { useAppForegroundTick } from '../../hooks/useAppForegroundTick';
+import { dateLocale } from '../../i18n';
+import { fwdIcon } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 // ─── Layout constants ─────────────────────────────────────────────────────────
 
@@ -38,8 +41,8 @@ const CIRCLE_OVERLAP = CIRCLE_OUTER / 2;
 // ─── Lookup tables ────────────────────────────────────────────────────────────
 
 const KOSHER_LABELS: Record<string, string> = {
-  mehadrin: 'מהדרין', regular: 'רגיל', chalav_israel: 'חלב ישראל',
-  bishul_israel: 'בישול ישראל', glatt: 'גלאט',
+  get mehadrin() { return tr("מהדרין"); }, get regular() { return tr("רגיל"); }, get chalav_israel() { return tr("חלב ישראל"); },
+  get bishul_israel() { return tr("בישול ישראל"); }, get glatt() { return tr("גלאט"); },
 };
 const KOSHER_COLORS: Record<string, string> = {
   mehadrin: '#1A6B36', regular: Colors.success, chalav_israel: '#2563eb',
@@ -58,7 +61,7 @@ function formatDate(iso: string): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '—'; // toLocaleDateString would print "Invalid Date" otherwise
-  return d.toLocaleDateString('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return d.toLocaleDateString(dateLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
@@ -131,7 +134,7 @@ export default function BusinessDetailScreen() {
       <View style={styles.loader}>
         <StatusBar style="light" />
         <Ionicons name="alert-circle-outline" size={52} color={Colors.textMuted} />
-        <Text style={styles.notFound}>המסעדה לא נמצאה</Text>
+        <Text style={styles.notFound}>{tr("המסעדה לא נמצאה")}</Text>
       </View>
     );
   }
@@ -144,11 +147,11 @@ export default function BusinessDetailScreen() {
   const status        = openStatus(business, new Date(), zmanim);
   // The pill answers "can I go now?". No pill when the hours give no answer.
   const pill = status.kind === 'open'
-      ? { text: 'פתוח עכשיו', box: styles.statusPillOpen, dot: styles.dotOpen, txt: styles.statusTxtOpen }
+      ? { text: tr("פתוח עכשיו"), box: styles.statusPillOpen, dot: styles.dotOpen, txt: styles.statusTxtOpen }
     : status.kind === 'opensLater'
-      ? { text: `ייפתח ב-${status.at}`, box: styles.statusPillLater, dot: styles.dotLater, txt: styles.statusTxtLater }
+      ? { text: tr("ייפתח ב-{{at}}", { at: status.at }), box: styles.statusPillLater, dot: styles.dotLater, txt: styles.statusTxtLater }
     : status.kind === 'closedForToday' || status.kind === 'closedToday'
-      ? { text: 'סגור', box: styles.statusPillClosed, dot: styles.dotClosed, txt: styles.statusTxtClosed }
+      ? { text: tr("סגור"), box: styles.statusPillClosed, dot: styles.dotClosed, txt: styles.statusTxtClosed }
     : null;
   const isClosedToday = todayHours.toLowerCase() === 'closed' || todayHours === 'סגור';
 
@@ -202,7 +205,7 @@ export default function BusinessDetailScreen() {
               resizeMode="contain"
             />
           )}
-          <Text style={styles.certModalCaption}>גע לסגירה</Text>
+          <Text style={styles.certModalCaption}>{tr("גע לסגירה")}</Text>
         </View>
       </Modal>
 
@@ -279,18 +282,18 @@ export default function BusinessDetailScreen() {
             >
               <Ionicons name="location-outline" size={15} color={Colors.kosher} />
               <Text style={styles.metaText}>{business.address}</Text>
-              <Ionicons name="chevron-back" size={13} color={Colors.textMuted} />
+              <Ionicons name={fwdIcon()} size={13} color={Colors.textMuted} />
             </TouchableOpacity>
 
             {/* Today's hours */}
             <View style={styles.metaRow}>
               <Ionicons name="time-outline" size={15} color={Colors.textSecondary} />
-              <Text style={styles.metaLabel}>שעות היום:</Text>
+              <Text style={styles.metaLabel}>{tr("שעות היום:")}</Text>
               <Text style={[
                 styles.metaValue,
                 !hoursKnown ? { color: Colors.textMuted } : isClosedToday && { color: Colors.danger },
               ]}>
-                {!hoursKnown ? 'לא זמינות' : isClosedToday ? 'סגור היום' : todayHours}
+                {!hoursKnown ? tr("לא זמינות") : isClosedToday ? tr("סגור היום") : todayHours}
               </Text>
             </View>
 
@@ -319,7 +322,7 @@ export default function BusinessDetailScreen() {
                   onPress={() => Linking.openURL(`tel:${business.phone}`)}
                 >
                   <Ionicons name="call-outline" size={18} color={Colors.kosher} />
-                  <Text style={styles.actionBtnTxt}>חייג</Text>
+                  <Text style={styles.actionBtnTxt}>{tr("חייג")}</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity
@@ -327,7 +330,7 @@ export default function BusinessDetailScreen() {
                 onPress={() => navigateTo(resolveNavTarget({ latitude: business.latitude, longitude: business.longitude, address: business.address, areaId: business.areaId }, areas))}
               >
                 <Ionicons name="navigate" size={18} color="#fff" />
-                <Text style={[styles.actionBtnTxt, { color: '#fff' }]}>ניווט</Text>
+                <Text style={[styles.actionBtnTxt, { color: '#fff' }]}>{tr("ניווט")}</Text>
               </TouchableOpacity>
               {business.website && (
                 <TouchableOpacity
@@ -335,7 +338,7 @@ export default function BusinessDetailScreen() {
                   onPress={() => Linking.openURL(business.website!)}
                 >
                   <Ionicons name="globe-outline" size={18} color={Colors.kosher} />
-                  <Text style={styles.actionBtnTxt}>אתר</Text>
+                  <Text style={styles.actionBtnTxt}>{tr("אתר")}</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -347,7 +350,7 @@ export default function BusinessDetailScreen() {
           <View style={styles.section}>
             <View style={styles.sectionHdr}>
               <Ionicons name="shield-checkmark" size={18} color={Colors.success} />
-              <Text style={styles.sectionTitle}>כשרות</Text>
+              <Text style={styles.sectionTitle}>{tr("כשרות")}</Text>
               {activeCerts.length > 0 && (
                 <View style={styles.certCountBadge}>
                   <Text style={styles.certCountTxt}>{activeCerts.length}</Text>
@@ -360,7 +363,7 @@ export default function BusinessDetailScreen() {
               <View style={styles.mashgiachCard}>
                 <Ionicons name="person-outline" size={18} color={Colors.kosher} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.mashgiachLabel}>משגיח כשרות</Text>
+                  <Text style={styles.mashgiachLabel}>{tr("משגיח כשרות")}</Text>
                   {!!business.mashgiachName && (
                     <Text style={styles.mashgiachName}>{business.mashgiachName}</Text>
                   )}
@@ -392,7 +395,7 @@ export default function BusinessDetailScreen() {
           <View style={styles.section}>
             <View style={styles.sectionHdr}>
               <Ionicons name="layers-outline" size={18} color={Colors.success} />
-              <Text style={styles.sectionTitle}>כשרות לפי מחלקות</Text>
+              <Text style={styles.sectionTitle}>{tr("כשרות לפי מחלקות")}</Text>
             </View>
             {business.departments.map((d) => (
               <View key={d.id} style={styles.mashgiachCard}>
@@ -403,7 +406,7 @@ export default function BusinessDetailScreen() {
                     {d.kosherLevel.map((l) => KOSHER_LABELS[l] ?? l).join(' · ')}
                     {d.issuedBy ? ` — ${d.issuedBy}` : ''}
                   </Text>
-                  {!!d.mashgiachName && <Text style={styles.mashgiachLabel}>משגיח: {d.mashgiachName}</Text>}
+                  {!!d.mashgiachName && <Text style={styles.mashgiachLabel}>{tr("משגיח:")}{' '}{d.mashgiachName}</Text>}
                 </View>
                 {!!d.mashgiachPhone && (
                   <TouchableOpacity style={styles.mashgiachCallBtn} onPress={() => Linking.openURL(`tel:${d.mashgiachPhone}`)}>
@@ -420,12 +423,12 @@ export default function BusinessDetailScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHdr}>
             <Ionicons name="calendar-outline" size={18} color={Colors.primary} />
-            <Text style={styles.sectionTitle}>שעות פעילות</Text>
+            <Text style={styles.sectionTitle}>{tr("שעות פעילות")}</Text>
           </View>
           {!hoursKnown ? (
             <View style={styles.hoursCard}>
               <Text style={[styles.hoursValue, styles.hoursClosed, { textAlign: 'center', paddingVertical: 8 }]}>
-                שעות הפעילות לא פורסמו
+                {tr("שעות הפעילות לא פורסמו")}
               </Text>
             </View>
           ) : (
@@ -439,12 +442,12 @@ export default function BusinessDetailScreen() {
                   <View style={styles.hoursLeft}>
                     {isToday && <View style={styles.todayDot} />}
                     <Text style={[styles.hoursDay, isToday && styles.hoursDayToday]}>
-                      יום {DAY_HE[i]}
+                      {tr("יום")}{' '}{tr(DAY_HE[i])}
                     </Text>
                   </View>
                   {closed ? (
                     <Text style={[styles.hoursValue, styles.hoursClosed, isToday && styles.hoursValueToday]}>
-                      סגור
+                      {tr("סגור")}
                     </Text>
                   ) : hours.includes(',') ? (
                     <View style={{ alignItems: 'flex-start' }}>
@@ -495,7 +498,7 @@ function CertCard({
             color={isActive ? Colors.success : Colors.textMuted}
           />
           <Text style={[styles.certBadgeTxt, isActive ? styles.certBadgeTxtActive : styles.certBadgeTxtExpired]}>
-            {isActive ? 'בתוקף' : expired ? 'פג תוקף' : 'לא פעיל'}
+            {isActive ? tr("בתוקף") : expired ? tr("פג תוקף") : tr("לא פעיל")}
           </Text>
         </View>
 
@@ -506,14 +509,14 @@ function CertCard({
             activeOpacity={0.75}
           >
             <Ionicons name="document-text-outline" size={14} color={Colors.primary} />
-            <Text style={styles.viewCertTxt}>הצג תעודה</Text>
+            <Text style={styles.viewCertTxt}>{tr("הצג תעודה")}</Text>
           </TouchableOpacity>
         )}
       </View>
 
       <Text style={styles.certIssuer}>{cert.issuedBy}</Text>
       {cert.certNumber && (
-        <Text style={styles.certNumber}>מס׳ תעודה: {cert.certNumber}</Text>
+        <Text style={styles.certNumber}>{tr("מס׳ תעודה:")}{' '}{cert.certNumber}</Text>
       )}
 
       <View style={styles.levelRow}>
@@ -531,12 +534,12 @@ function CertCard({
 
       <View style={styles.datesRow}>
         <View style={styles.dateBlock}>
-          <Text style={styles.dateLabel}>מתאריך</Text>
+          <Text style={styles.dateLabel}>{tr("מתאריך")}</Text>
           <Text style={styles.dateVal}>{formatDate(cert.validFrom)}</Text>
         </View>
         <View style={styles.dateDivider} />
         <View style={styles.dateBlock}>
-          <Text style={styles.dateLabel}>עד תאריך</Text>
+          <Text style={styles.dateLabel}>{tr("עד תאריך")}</Text>
           <Text style={[styles.dateVal, expired && { color: Colors.danger }]}>
             {formatDate(cert.validUntil)}
           </Text>

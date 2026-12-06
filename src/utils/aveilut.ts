@@ -1,4 +1,7 @@
 import { JewishDate, HebrewDateFormatter } from 'kosher-zmanim';
+import { currentLang } from '../i18n';
+import { formatterFor } from '../i18n/jewishNames';
+import { tr } from '../i18n/tr';
 
 const fmt = new HebrewDateFormatter();
 fmt.setHebrewFormat(true);
@@ -29,6 +32,11 @@ const MONTH_NAMES: Record<number, string> = {
 /** The months of a Hebrew year, in the order the year runs from Tishrei. */
 export function monthsOf(year: number): { value: number; name: string }[] {
   const leap = new JewishDate(year, 7, 1).isJewishLeapYear();
+  if (currentLang() !== 'he') {
+    const f = formatterFor(currentLang());
+    const order = [7, 8, 9, 10, 11, ...(leap ? [12, 13] : [12]), 1, 2, 3, 4, 5, 6];
+    return order.map((m) => ({ value: m, name: f.formatMonth(new JewishDate(year, m, 1)) }));
+  }
   const adar = leap
     ? [{ value: 12, name: 'אדר א׳' }, { value: 13, name: 'אדר ב׳' }]
     : [{ value: 12, name: 'אדר' }];
@@ -41,9 +49,9 @@ export function daysInMonth(year: number, month: number): number {
 }
 
 /** "תשפ״ז" — the year without its thousands. */
-export const hebrewYearLabel = (year: number) => fmt.formatHebrewNumber(year % 1000);
+export const hebrewYearLabel = (year: number) => (currentLang() === 'he' ? fmt.formatHebrewNumber(year % 1000) : String(year));
 /** "י״ג" */
-export const hebrewDayLabel = (day: number) => fmt.formatHebrewNumber(day);
+export const hebrewDayLabel = (day: number) => (currentLang() === 'he' ? fmt.formatHebrewNumber(day) : String(day));
 
 export function monthName(year: number, month: number): string {
   return monthsOf(year).find((m) => m.value === month)?.name ?? '';
@@ -126,7 +134,7 @@ export function computeAveilut(burial: Date): AveilutDates {
   const j = new JewishDate(b);
   const twelveMonthEnd = hdateToDate(addMonths(dateToHDate(b), 12));
   return {
-    burialHebrew: fmt.format(j),
+    burialHebrew: formatterFor(currentLang()).format(j),
     shivaEnd: addDays(b, 6),
     shloshimEnd: addDays(b, 29),
     twelveMonthEnd,
@@ -153,13 +161,13 @@ export function nextYahrzeits(death: Date, from: Date = new Date()): Yahrzeit[] 
     let year = Math.max(new JewishDate(today).getJewishYear(), d.getJewishYear() + 1);
     let date = sameDayInYear(d, year, plainAdar);
     if (date < today) { year += 1; date = sameDayInYear(d, year, plainAdar); }
-    return { date, hebrew: fmt.format(new JewishDate(date)), years: year - d.getJewishYear() };
+    return { date, hebrew: formatterFor(currentLang()).format(new JewishDate(date)), years: year - d.getJewishYear() };
   };
   const adarI = next(12);
   const adarII = next(13);
   if (adarI.date.getTime() === adarII.date.getTime()) return [adarII];
   return [
-    { ...adarI, custom: 'מנהג אשכנז (רמ״א)' },
-    { ...adarII, custom: 'מנהג הספרדים ועדות המזרח (שולחן ערוך)' },
+    { ...adarI, custom: tr('מנהג אשכנז (רמ״א)') },
+    { ...adarII, custom: tr('מנהג הספרדים ועדות המזרח (שולחן ערוך)') },
   ].sort((a, b) => a.date.getTime() - b.date.getTime());
 }

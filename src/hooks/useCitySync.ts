@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { localizeList } from '../i18n/localize';
+import type { Lang } from '../i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { db } from '../services/firebase';
 import { subscribeCitySync, SyncedCollection, SyncState } from '../services/citySync';
@@ -60,6 +63,7 @@ export function useCitySync<T>(
   active = true,
 ): CitySyncResult<T> {
   const [state, setState] = useState<SyncState | null>(null);
+  const { i18n } = useTranslation();
 
   useEffect(() => {
     setState(null);
@@ -67,8 +71,15 @@ export function useCitySync<T>(
     return attach(col, cityId, setState);
   }, [col, cityId, active]);
 
+  // Names, titles and descriptions in the language in use; see i18n/localize.ts.
+  const docs = state?.docs;
+  const data = useMemo(
+    () => (docs ? localizeList(docs as object[], i18n.language as Lang) : EMPTY) as T[],
+    [docs, i18n.language],
+  );
+
   return {
-    data: (state?.docs ?? EMPTY) as T[],
+    data,
     loading: active && state === null,
     synced: state?.synced ?? false,
     error: state?.error ?? null,

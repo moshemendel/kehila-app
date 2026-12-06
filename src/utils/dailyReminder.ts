@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { JewishCalendar } from 'kosher-zmanim';
+import { tr } from '../i18n/tr';
 
 /**
  * A general "good morning" notification, once a day, for everyone — guests
@@ -24,11 +25,11 @@ const HOUR = 8;
 const MINUTE = 0;
 
 const MESSAGES: Array<{ title: string; body: string }> = [
-  { title: 'בוקר טוב 🌅', body: 'זמני היום, זמני תפילה ועדכוני הקהילה מחכים לך באפליקציה' },
-  { title: 'מה חדש בקהילה?', body: 'הציצו בהודעות, בשיעורים ובאירועים של היום' },
-  { title: 'זמני היום', body: 'זמני תפילה וזמנים הלכתיים להיום, במקום אחד' },
-  { title: 'יום טוב לקהילה', body: 'בדקו מה קורה בבתי הכנסת בעיר שלכם היום' },
-  { title: 'תפילה ושיעורים', body: 'הלוז של בתי הכנסת והשיעורים להיום מוכן' },
+  { get title() { return tr("בוקר טוב 🌅"); }, get body() { return tr("זמני היום, זמני תפילה ועדכוני הקהילה מחכים לך באפליקציה"); } },
+  { get title() { return tr("מה חדש בקהילה?"); }, get body() { return tr("הציצו בהודעות, בשיעורים ובאירועים של היום"); } },
+  { get title() { return tr("זמני היום"); }, get body() { return tr("זמני תפילה וזמנים הלכתיים להיום, במקום אחד"); } },
+  { get title() { return tr("יום טוב לקהילה"); }, get body() { return tr("בדקו מה קורה בבתי הכנסת בעיר שלכם היום"); } },
+  { get title() { return tr("תפילה ושיעורים"); }, get body() { return tr("הלוז של בתי הכנסת והשיעורים להיום מוכן"); } },
 ];
 
 function isRestDay(date: Date): boolean {
@@ -61,7 +62,7 @@ export async function syncDailyReminders(): Promise<boolean> {
 
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL, {
-        name: 'עדכון יומי',
+        name: tr("עדכון יומי"),
         importance: Notifications.AndroidImportance.DEFAULT,
         sound: 'default',
       });

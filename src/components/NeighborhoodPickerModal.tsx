@@ -8,6 +8,7 @@ import { AppAlert as Alert } from './AppAlert';
 import { Ionicons } from '@expo/vector-icons';
 import BottomSheetModal from './BottomSheetModal';
 import { Colors, Spacing, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 // A real (modal + search + tap-to-select) dropdown for picking a neighborhood,
 // mirroring CityPicker's UX — replaces the chip-row pattern for this one field
@@ -54,10 +55,10 @@ export default function NeighborhoodPickerModal({
         onSelect(trimmedQuery);
         handleClose();
       } else {
-        Alert.alert('שגיאה', 'שכונה זו כבר קיימת ברשימה');
+        Alert.alert(tr("שגיאה"), tr("שכונה זו כבר קיימת ברשימה"));
       }
     } catch (e: any) {
-      Alert.alert('שגיאה', e?.message ?? 'שגיאה בהוספת שכונה');
+      Alert.alert(tr("שגיאה"), e?.message ?? tr("שגיאה בהוספת שכונה"));
     } finally {
       setSaving(false);
     }
@@ -67,14 +68,14 @@ export default function NeighborhoodPickerModal({
     <BottomSheetModal
       visible={visible}
       onClose={handleClose}
-      title="בחר שכונה"
+      title={tr("בחר שכונה")}
       avoidKeyboard
     >
       <View style={s.searchRow}>
         <Ionicons name="search-outline" size={16} color={Colors.textMuted} />
         <TextInput scrollEnabled={false}
           style={s.searchInput}
-          placeholder="חיפוש / הוספת שכונה..."
+          placeholder={tr("חיפוש / הוספת שכונה...")}
           value={query}
           onChangeText={setQuery}
           placeholderTextColor={Colors.textMuted}
@@ -97,7 +98,7 @@ export default function NeighborhoodPickerModal({
           selected ? (
             <TouchableOpacity style={s.clearRow} onPress={() => { onSelect(undefined); handleClose(); }}>
               <Ionicons name="close-circle-outline" size={18} color={Colors.textSecondary} />
-              <Text style={s.clearText}>נקה בחירה</Text>
+              <Text style={s.clearText}>{tr("נקה בחירה")}</Text>
             </TouchableOpacity>
           ) : null
         }
@@ -105,7 +106,7 @@ export default function NeighborhoodPickerModal({
           canOfferAdd ? (
             <TouchableOpacity style={s.addRow} onPress={handleAddNew} disabled={saving}>
               <Ionicons name="add-circle-outline" size={18} color={Colors.primary} />
-              <Text style={s.addText}>הוסף שכונה "{trimmedQuery}"</Text>
+              <Text style={s.addText}>{tr("הוסף שכונה \"")}{trimmedQuery}"</Text>
             </TouchableOpacity>
           ) : null
         }
@@ -114,7 +115,7 @@ export default function NeighborhoodPickerModal({
             <View style={s.empty}>
               <Ionicons name="location-outline" size={36} color={Colors.textMuted} />
               <Text style={s.emptyText}>
-                {query ? `לא נמצאה שכונה בשם "${query}"` : 'אין עדיין שכונות מוגדרות'}
+                {query ? tr("לא נמצאה שכונה בשם \"{{query}}\"", { query }) : tr("אין עדיין שכונות מוגדרות")}
               </Text>
             </View>
           ) : null

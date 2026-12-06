@@ -6,6 +6,7 @@ import { watchUpdateStatus, openStorePage } from '../services/appUpdate';
 import { watchInstallReport } from '../services/installReport';
 import { UpdateStatus } from '../utils/appVersion';
 import { Colors, Spacing, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 /** The newest build this phone has already been offered. */
 const OFFERED_KEY = 'appUpdate.offeredBuild';
@@ -18,9 +19,9 @@ async function offerOnce(latestBuild: number, message?: string) {
   } catch {
     return; // without a record the offer would repeat on every launch
   }
-  Alert.alert('יש גרסה חדשה', message ?? 'מומלץ לעדכן את האפליקציה.', [
-    { text: 'עדכון', onPress: openStorePage },
-    { text: 'אחר כך', style: 'cancel' },
+  Alert.alert(tr("יש גרסה חדשה"), message ?? tr("מומלץ לעדכן את האפליקציה."), [
+    { text: tr("עדכון"), onPress: openStorePage },
+    { text: tr("אחר כך"), style: 'cancel' },
   ]);
 }
 
@@ -47,15 +48,15 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
   return (
     <View style={s.root}>
       <Image source={require('../../assets/icon.png')} style={s.icon} resizeMode="contain" />
-      <Text style={s.title}>נדרש עדכון</Text>
+      <Text style={s.title}>{tr("נדרש עדכון")}</Text>
       <Text style={s.message}>
-        {status.message ?? 'הגרסה המותקנת כבר לא נתמכת. כדי להמשיך להשתמש באפליקציה יש לעדכן אותה.'}
+        {status.message ?? tr("הגרסה המותקנת כבר לא נתמכת. כדי להמשיך להשתמש באפליקציה יש לעדכן אותה.")}
       </Text>
       <TouchableOpacity style={s.updateButton} onPress={openStorePage} activeOpacity={0.75}>
-        <Text style={s.updateText}>עדכון</Text>
+        <Text style={s.updateText}>{tr("עדכון")}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={s.exitButton} onPress={() => BackHandler.exitApp()} activeOpacity={0.75}>
-        <Text style={s.exitText}>יציאה</Text>
+        <Text style={s.exitText}>{tr("יציאה")}</Text>
       </TouchableOpacity>
     </View>
   );

@@ -3,6 +3,8 @@ import { View, Text, TouchableOpacity, StyleSheet, StyleProp, ViewStyle } from '
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing } from '../utils/theme';
+import { backIcon } from '../i18n';
+import { tr } from '../i18n/tr';
 
 /**
  * The one header every section screen wears.
@@ -47,9 +49,9 @@ export default function ScreenHeader({
             onPress={onBack}
             hitSlop={12}
             accessibilityRole="button"
-            accessibilityLabel="חזור"
+            accessibilityLabel={tr("חזור")}
           >
-            <Ionicons name="chevron-forward" size={24} color={Colors.white} />
+            <Ionicons name={backIcon()} size={24} color={Colors.white} />
           </TouchableOpacity>
         )}
         <View style={s.titleCol}>

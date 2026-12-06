@@ -6,12 +6,14 @@ import { minToStr, visibleZmanim, ZmanimResult } from '../../utils/zmanim';
 import { getNextZmanKey, nextZmanCandidates, zmanRowLabel } from '../../utils/zmanimRows';
 import { HOME_CARDS } from '../../utils/homeCards';
 import HomeCardShell, { HomeCardProps, homeCardText } from './HomeCardShell';
+import { useTranslation } from 'react-i18next';
 
 /**
  * The next time on the resident's zmanim screen; after the last one of the day,
  * tomorrow's first. Re-renders on useResidentZmanim's own minute tick.
  */
 export default function ZmanimCard({ onLongPress }: HomeCardProps) {
+  const { t } = useTranslation();
   const navigation = useNavigation<any>();
   const { zmanim, zmanimOn, settings, city, cityLoading } = useResidentZmanim();
   const { title, color } = HOME_CARDS.Zmanim;
@@ -27,7 +29,7 @@ export default function ZmanimCard({ onLongPress }: HomeCardProps) {
         onLongPress={onLongPress}
       >
         <Text style={homeCardText.detail}>
-          {cityLoading ? 'טוען נתונים…' : 'הזמנים לא נטענו. משכו למטה לרענון'}
+          {cityLoading ? t('zman.loading') : t('zman.notLoaded')}
         </Text>
       </HomeCardShell>
     );
@@ -47,13 +49,13 @@ export default function ZmanimCard({ onLongPress }: HomeCardProps) {
 
   const isNetz = key === 'netz' || key === 'netzVatikin';
   const label = key === 'netzVatikin'
-    ? 'הנץ החמה הנראה'
+    ? t('zman.netzVisible')
     : zmanRowLabel(key, visible.find((z) => z.key === key)?.label ?? '', settings).label;
 
   return (
     <HomeCardShell
       color={color}
-      caption={tomorrow ? `${title} · מחר` : title}
+      caption={tomorrow ? t('zman.tomorrowSfx', { title }) : title}
       onPress={() => navigation.navigate('Zmanim')}
       onLongPress={onLongPress}
     >

@@ -17,6 +17,7 @@ import BottomSheetModal from './BottomSheetModal';
 import { DrumWheel } from './DrumWheel';
 import { formatLead, MAX_REMINDERS_PER_EVENT } from '../utils/eventReminders';
 import { Colors, Spacing, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 interface Props {
   visible: boolean;
@@ -71,12 +72,12 @@ export default function EventReminderModal({
   }
 
   return (
-    <BottomSheetModal visible={visible} onClose={onClose} title="תזכורות לאירוע">
+    <BottomSheetModal visible={visible} onClose={onClose} title={tr("תזכורות לאירוע")}>
       <Text style={styles.eventTitle} numberOfLines={2}>{eventTitle}</Text>
 
       <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
         {list.length === 0 && !adding && (
-          <Text style={styles.empty}>אין תזכורות. הוסיפו אחת למטה.</Text>
+          <Text style={styles.empty}>{tr("אין תזכורות. הוסיפו אחת למטה.")}</Text>
         )}
 
         {list.map((minutes) => {
@@ -92,7 +93,7 @@ export default function EventReminderModal({
                 <Text style={[styles.rowLabel, passed && styles.rowLabelPassed]}>
                   {formatLead(minutes)}
                 </Text>
-                {passed && <Text style={styles.rowNote}>המועד כבר חלף — לא תישלח</Text>}
+                {passed && <Text style={styles.rowNote}>{tr("המועד כבר חלף — לא תישלח")}</Text>}
               </View>
               <TouchableOpacity onPress={() => removeAt(minutes)} hitSlop={10}>
                 <Ionicons name="close" size={20} color={Colors.textMuted} />
@@ -105,31 +106,31 @@ export default function EventReminderModal({
           <View style={styles.picker}>
             <View style={styles.drums}>
               <View style={styles.drumCol}>
-                <Text style={styles.drumLabel}>ימים</Text>
+                <Text style={styles.drumLabel}>{tr("ימים")}</Text>
                 <DrumWheel values={DAY_VALUES} selected={days} onChange={setDays} />
               </View>
               <View style={styles.drumCol}>
-                <Text style={styles.drumLabel}>שעות</Text>
+                <Text style={styles.drumLabel}>{tr("שעות")}</Text>
                 <DrumWheel values={HOUR_VALUES} selected={hours} onChange={setHours} />
               </View>
             </View>
 
             <Text style={styles.preview}>{formatLead(draft)}</Text>
-            {duplicate && <Text style={styles.warn}>התזכורת הזאת כבר קיימת</Text>}
+            {duplicate && <Text style={styles.warn}>{tr("התזכורת הזאת כבר קיימת")}</Text>}
             {!duplicate && tooLate && (
-              <Text style={styles.warn}>המועד הזה כבר חלף — התזכורת לא תישלח</Text>
+              <Text style={styles.warn}>{tr("המועד הזה כבר חלף — התזכורת לא תישלח")}</Text>
             )}
 
             <View style={styles.pickerBtns}>
               <TouchableOpacity style={styles.ghostBtn} onPress={() => setAdding(false)}>
-                <Text style={styles.ghostBtnTxt}>ביטול</Text>
+                <Text style={styles.ghostBtnTxt}>{tr("ביטול")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.addBtn, duplicate && styles.addBtnOff]}
                 onPress={add}
                 disabled={duplicate}
               >
-                <Text style={styles.addBtnTxt}>הוסף</Text>
+                <Text style={styles.addBtnTxt}>{tr("הוסף")}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -143,7 +144,7 @@ export default function EventReminderModal({
           >
             <Ionicons name="add" size={20} color={full ? Colors.textMuted : Colors.primary} />
             <Text style={[styles.addRowTxt, full && styles.addRowTxtOff]}>
-              {full ? `מקסימום ${MAX_REMINDERS_PER_EVENT} תזכורות` : 'הוסף תזכורת'}
+              {full ? tr("מקסימום {{MAX_REMINDERS_PER_EVENT}} תזכורות", { MAX_REMINDERS_PER_EVENT }) : tr("הוסף תזכורת")}
             </Text>
           </TouchableOpacity>
         )}
@@ -152,10 +153,10 @@ export default function EventReminderModal({
       <View style={styles.footer}>
         <TouchableOpacity style={styles.removeBtn} onPress={onRemove}>
           <Ionicons name="trash-outline" size={17} color={Colors.danger} />
-          <Text style={styles.removeBtnTxt}>הסר אירוע</Text>
+          <Text style={styles.removeBtnTxt}>{tr("הסר אירוע")}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.saveBtn} onPress={() => onSave(list)}>
-          <Text style={styles.saveBtnTxt}>שמור</Text>
+          <Text style={styles.saveBtnTxt}>{tr("שמור")}</Text>
         </TouchableOpacity>
       </View>
     </BottomSheetModal>
@@ -165,7 +166,7 @@ export default function EventReminderModal({
 const styles = StyleSheet.create({
   eventTitle: {
     fontSize: 14, fontWeight: '600', color: Colors.textSecondary,
-    textAlign: 'right', paddingHorizontal: Spacing.md, paddingBottom: 10,
+    textAlign: 'auto', paddingHorizontal: Spacing.md, paddingBottom: 10,
   },
   list: { paddingHorizontal: Spacing.md, maxHeight: 340 },
   empty: {
@@ -176,9 +177,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
   rowText: { flex: 1 },
-  rowLabel: { fontSize: 15, fontWeight: '500', color: Colors.text, textAlign: 'right' },
+  rowLabel: { fontSize: 15, fontWeight: '500', color: Colors.text, textAlign: 'auto' },
   rowLabelPassed: { color: Colors.textMuted, textDecorationLine: 'line-through' },
-  rowNote: { fontSize: 11.5, color: Colors.textMuted, textAlign: 'right', marginTop: 2 },
+  rowNote: { fontSize: 11.5, color: Colors.textMuted, textAlign: 'auto', marginTop: 2 },
 
   addRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',

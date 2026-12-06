@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import BottomSheetModal from './BottomSheetModal';
 import { Colors, Spacing, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 interface Props {
   visible: boolean;
@@ -16,12 +17,12 @@ interface Row {
 }
 
 const ROWS: Row[] = [
-  { label: 'גלישה בזמני תפילה, בתי כנסת, כשרות, מקוואות ואירועים', guest: true,  registered: true  },
-  { label: 'התראות עירוב וכשרות דחופות',                            guest: true,  registered: true  },
-  { label: 'תזכורות תפילה מותאמות אישית ועדכוני קהילה כלליים',       guest: false, registered: true  },
-  { label: 'קביעת תורים למקווה',                                     guest: false, registered: true  },
-  { label: 'קבלת תפקידי ניהול (גבאי, מנהל עסק וכו׳)',                 guest: false, registered: true  },
-  { label: 'שחזור החשבון ממכשיר אחר',                                guest: false, registered: true  },
+  { get label() { return tr("גלישה בזמני תפילה, בתי כנסת, כשרות, מקוואות ואירועים"); }, guest: true,  registered: true  },
+  { get label() { return tr("התראות עירוב וכשרות דחופות"); },                            guest: true,  registered: true  },
+  { get label() { return tr("תזכורות תפילה מותאמות אישית ועדכוני קהילה כלליים"); },       guest: false, registered: true  },
+  { get label() { return tr("קביעת תורים למקווה"); },                                     guest: false, registered: true  },
+  { get label() { return tr("קבלת תפקידי ניהול (גבאי, מנהל עסק וכו׳)"); },                 guest: false, registered: true  },
+  { get label() { return tr("שחזור החשבון ממכשיר אחר"); },                                guest: false, registered: true  },
 ];
 
 function StatusIcon({ ok }: { ok: boolean }) {
@@ -36,19 +37,19 @@ export default function GuestInfoModal({ visible, onClose }: Props) {
     <BottomSheetModal
       visible={visible}
       onClose={onClose}
-      title="אורח לעומת משתמש רשום"
+      title={tr("אורח לעומת משתמש רשום")}
       maxHeight="85%"
     >
       <Text style={s.subtitle}>
-        כאורח/ת ניתן לגלוש בכל התוכן באפליקציה ללא צורך בהרשמה. הרשמה עם חשבון פותחת עוד כמה יכולות:
+        {tr("כאורח/ת ניתן לגלוש בכל התוכן באפליקציה ללא צורך בהרשמה. הרשמה עם חשבון פותחת עוד כמה יכולות:")}
       </Text>
 
       <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
         {/* Column headers */}
         <View style={s.headerRow}>
           <View style={{ flex: 1 }} />
-          <Text style={s.colHeader}>אורח</Text>
-          <Text style={s.colHeader}>רשום</Text>
+          <Text style={s.colHeader}>{tr("אורח")}</Text>
+          <Text style={s.colHeader}>{tr("רשום")}</Text>
         </View>
 
         {ROWS.map((row) => (
@@ -61,7 +62,7 @@ export default function GuestInfoModal({ visible, onClose }: Props) {
       </ScrollView>
 
       <TouchableOpacity style={s.closeBtn} onPress={onClose}>
-        <Text style={s.closeBtnText}>הבנתי</Text>
+        <Text style={s.closeBtnText}>{tr("הבנתי")}</Text>
       </TouchableOpacity>
     </BottomSheetModal>
   );
@@ -77,7 +78,7 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center',
     paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.border,
   },
-  rowLabel: { flex: 1, fontSize: 13, color: Colors.text, textAlign: 'right', lineHeight: 18 },
+  rowLabel: { flex: 1, fontSize: 13, color: Colors.text, textAlign: 'auto', lineHeight: 18 },
   colCell: { width: 56, alignItems: 'center' },
 
   closeBtn: {

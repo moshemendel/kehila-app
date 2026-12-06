@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useEvents } from '../../hooks/useEvents';
+import { rawOf } from '../../i18n/localize';
 import { useCityId } from '../../hooks/useCityId';
 import { useAuth } from '../../context/AuthContext';
 import ImageGalleryEditor from '../../components/ImageGalleryEditor';
@@ -69,7 +70,9 @@ function dateToTimeStr(d: Date): string {
 export default function ManageEventsScreen() {
   const cityId = useCityId();
   const { appUser } = useAuth();
-  const { events, loading } = useEvents(cityId);
+  const { events: shownEvents, loading } = useEvents(cityId);
+  // Edit from what is stored (Hebrew), never from the translated view.
+  const events = React.useMemo(() => shownEvents.map(rawOf), [shownEvents]);
   const navigation = useNavigation();
 
   const [creating, setCreating] = useState(false);

@@ -3,6 +3,7 @@ import { View, Text, TextInput, StyleSheet, TouchableOpacity, ActivityIndicator 
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, CardShell } from '../utils/theme';
 import { searchDeceased, DeceasedRecord } from '../services/deceased';
+import { tr } from '../i18n/tr';
 
 /** How many matches are drawn. A search past this is asked to narrow. */
 const SHOWN = 50;
@@ -37,7 +38,7 @@ export default function DeceasedSearch({ cityId, onNavigate }: {
     const t = setTimeout(() => {
       searchDeceased(cityId, q)
         .then((r) => { if (mine === seq.current) { setFound(r); setError(null); } })
-        .catch(() => { if (mine === seq.current) setError('החיפוש נכשל. בדקו את החיבור ונסו שוב.'); })
+        .catch(() => { if (mine === seq.current) setError(tr("החיפוש נכשל. בדקו את החיבור ונסו שוב.")); })
         .finally(() => { if (mine === seq.current) setBusy(false); });
     }, DEBOUNCE_MS);
     return () => clearTimeout(t);
@@ -49,16 +50,16 @@ export default function DeceasedSearch({ cityId, onNavigate }: {
     <View style={s.card}>
       <View style={s.header}>
         <Ionicons name="search-outline" size={18} color={Colors.cemetery} />
-        <Text style={s.title}>איתור נפטרים</Text>
+        <Text style={s.title}>{tr("איתור נפטרים")}</Text>
       </View>
-      <Text style={s.hint}>שם פרטי ושם משפחה. לפי שם האב: משה בן אריה, שרה בת דוד</Text>
+      <Text style={s.hint}>{tr("שם פרטי ושם משפחה. לפי שם האב: משה בן אריה, שרה בת דוד")}</Text>
 
       <View style={s.inputRow}>
         <TextInput
           style={s.input}
           value={text}
           onChangeText={setText}
-          placeholder="לדוגמה: כהן משה"
+          placeholder={tr("לדוגמה: כהן משה")}
           placeholderTextColor={Colors.textMuted}
           textAlign="right"
           autoCorrect={false}
@@ -75,13 +76,13 @@ export default function DeceasedSearch({ cityId, onNavigate }: {
 
       {!!error && <Text style={s.empty}>{error}</Text>}
       {!error && found && results.length === 0 && !busy && (
-        <Text style={s.empty}>לא נמצאו תוצאות. נסו כתיב אחר או פחות מילים.</Text>
+        <Text style={s.empty}>{tr("לא נמצאו תוצאות. נסו כתיב אחר או פחות מילים.")}</Text>
       )}
       {!error && results.length > 0 && (
         <Text style={s.count}>
           {found!.truncated || results.length > SHOWN
-            ? `מוצגות ${Math.min(results.length, SHOWN)} תוצאות ראשונות. הוסיפו שם פרטי, או בן/בת ושם האב, כדי לצמצם.`
-            : `${results.length} תוצאות`}
+            ? tr("מוצגות {{p0}} תוצאות ראשונות. הוסיפו שם פרטי, או בן/בת ושם האב, כדי לצמצם.", { p0: Math.min(results.length, SHOWN) })
+            : tr("{{length}} תוצאות", { length: results.length })}
         </Text>
       )}
 
@@ -92,13 +93,13 @@ export default function DeceasedSearch({ cityId, onNavigate }: {
           <View key={r.id} style={s.result}>
             <Text style={s.name}>
               {r.firstName} {r.lastName}
-              {!!r.fatherName && <Text style={s.father}>{`  ·  שם האב: ${r.fatherName}`}</Text>}
+              {!!r.fatherName && <Text style={s.father}>{tr("  ·  שם האב: {{fatherName}}", { fatherName: r.fatherName })}</Text>}
             </Text>
             <Text style={s.place}>
-              {[r.cemeteryName, r.block && `גוש ${r.block}`, r.plot && `חלקה ${r.plot}`, r.row && `שורה ${r.row}`, r.grave && `קבר ${r.grave}`]
+              {[r.cemeteryName, r.block && tr("גוש {{block}}", { block: r.block }), r.plot && tr("חלקה {{plot}}", { plot: r.plot }), r.row && tr("שורה {{row}}", { row: r.row }), r.grave && tr("קבר {{grave}}", { grave: r.grave })]
                 .filter(Boolean).join(' · ')}
             </Text>
-            {!!when && <Text style={s.date}>נפטר/ה: {when}</Text>}
+            {!!when && <Text style={s.date}>{tr("נפטר/ה:")}{' '}{when}</Text>}
             {nav && (
               <TouchableOpacity style={s.navBtn} onPress={nav.go} activeOpacity={0.75}>
                 <Ionicons name="navigate-outline" size={13} color={Colors.cemetery} />

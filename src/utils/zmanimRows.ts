@@ -1,4 +1,5 @@
 import type { CatalogZman, ZmanimResult, ZmanimSettings } from './zmanim';
+import i18n from '../i18n';
 
 /** The earliest shown time still ahead of now (the rows are not all in clock order across methods). */
 export function getNextZmanKey(result: ZmanimResult, keys: (keyof ZmanimResult)[]): keyof ZmanimResult | null {
@@ -31,10 +32,10 @@ export function nextZmanCandidates(visible: CatalogZman[], zmanim: ZmanimResult 
 /** "13.5 דק' זמניות", "4.9° מתחת לאופק" — a rule spelled the way its row should read. */
 function ruleLabel(method: string, value: number): string {
   switch (method) {
-    case 'degrees':      return `${value}° מתחת לאופק`;
-    case 'proportional': return `${value} דק' זמניות`;
-    case 'longer':       return `${value} דק' (זמניות בקיץ, קבועות בחורף)`;
-    default:             return `${value} דק' קבועות`;
+    case 'degrees':      return i18n.t('zman.rule_degrees', { v: value });
+    case 'proportional': return i18n.t('zman.rule_proportional', { v: value });
+    case 'longer':       return i18n.t('zman.rule_longer', { v: value });
+    default:             return i18n.t('zman.rule_fixed', { v: value });
   }
 }
 
@@ -44,12 +45,12 @@ export function zmanRowLabel(
 ): { label: string; subLabel?: string } {
   switch (key) {
     case 'tzetHakochavim':   return { label: ruleLabel(settings.tzetMethod, settings.tzetMinutes) };
-    case 'tzetHakochavim18': return { label: "18 דק' זמניות" };
-    case 'tzetRabbenuTam':   return { label: `רבנו תם - ${ruleLabel(settings.rabbenuTam?.method ?? 'proportional', settings.rabbenuTam?.value ?? 72)}` };
-    case 'sofZmanShmaMga':   return { label: 'ק"ש מג"א (לחומרא)' };
-    case 'candleLighting':   return { label: 'הדלקת נרות', subLabel: `${settings.candleLightingMin ?? 20} דק' לפני שקיעה` };
+    case 'tzetHakochavim18': return { label: i18n.t('zman.tzet18') };
+    case 'tzetRabbenuTam':   return { label: i18n.t('zman.rtPrefix', { rule: ruleLabel(settings.rabbenuTam?.method ?? 'proportional', settings.rabbenuTam?.value ?? 72) }) };
+    case 'sofZmanShmaMga':   return { label: i18n.t('zman.shmaMgaStrict') };
+    case 'candleLighting':   return { label: i18n.t('zman.candleLighting'), subLabel: i18n.t('zman.candleBefore', { n: settings.candleLightingMin ?? 20 }) };
     case 'tzetShabbat':      return {
-      label: 'צאת השבת',
+      label: i18n.t('zman.tzetShabbat'),
       subLabel: settings.shabbatExit ? ruleLabel(settings.shabbatExit.method, settings.shabbatExit.value) : undefined,
     };
     default:                 return { label: fallback };

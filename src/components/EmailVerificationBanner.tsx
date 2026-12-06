@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { resendVerificationEmail } from '../services/auth';
 import { Colors, Spacing, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 /** Firebase throttles resends; a visible countdown beats an opaque error. */
 const RESEND_COOLDOWN_SEC = 60;
@@ -41,13 +42,13 @@ export default function EmailVerificationBanner({ compact = false }: { compact?:
     try {
       await resendVerificationEmail();
       setCooldown(RESEND_COOLDOWN_SEC);
-      Alert.alert('נשלח', `שלחנו קישור אימות ל-${firebaseUser?.email ?? 'כתובת שלך'}.\nבדוק/י גם בתיקיית הספאם.`);
+      Alert.alert(tr("נשלח"), tr("שלחנו קישור אימות ל-{{p0}}.\nבדוק/י גם בתיקיית הספאם.", { p0: firebaseUser?.email ?? tr("כתובת שלך") }));
     } catch (e: any) {
       Alert.alert(
-        'שגיאה',
+        tr("שגיאה"),
         e?.code === 'auth/too-many-requests'
-          ? 'נשלחו יותר מדי בקשות. נסה/י שוב בעוד כמה דקות.'
-          : 'לא ניתן לשלוח את המייל כרגע. נסה/י שוב מאוחר יותר.',
+          ? tr("נשלחו יותר מדי בקשות. נסה/י שוב בעוד כמה דקות.")
+          : tr("לא ניתן לשלוח את המייל כרגע. נסה/י שוב מאוחר יותר."),
       );
     } finally {
       setSending(false);
@@ -62,8 +63,8 @@ export default function EmailVerificationBanner({ compact = false }: { compact?:
     setChecking(false);
     if (!verified) {
       Alert.alert(
-        'עדיין לא אומת',
-        'לא מצאנו אישור לכתובת. יש לפתוח את הקישור במייל ואז ללחוץ שוב.',
+        tr("עדיין לא אומת"),
+        tr("לא מצאנו אישור לכתובת. יש לפתוח את הקישור במייל ואז ללחוץ שוב."),
       );
     }
   }
@@ -72,20 +73,20 @@ export default function EmailVerificationBanner({ compact = false }: { compact?:
     <View style={[s.wrap, compact && s.wrapCompact]}>
       <Ionicons name="mail-unread-outline" size={20} color={Colors.warning} />
       <View style={{ flex: 1 }}>
-        <Text style={s.title}>כתובת האימייל טרם אומתה</Text>
+        <Text style={s.title}>{tr("כתובת האימייל טרם אומתה")}</Text>
         <Text style={s.sub} numberOfLines={2}>
-          שלחנו קישור ל-{firebaseUser?.email ?? 'כתובת שלך'}. בלי אימות לא נוכל לשחזר עבורך סיסמה.
+          {tr("שלחנו קישור ל-")}{firebaseUser?.email ?? tr("כתובת שלך")}{tr(". בלי אימות לא נוכל לשחזר עבורך סיסמה.")}
         </Text>
         <View style={s.actions}>
           <TouchableOpacity onPress={check} disabled={checking} style={s.actionBtn}>
             {checking
               ? <ActivityIndicator size="small" color={Colors.primary} />
-              : <Text style={s.actionTxt}>כבר אימתתי</Text>}
+              : <Text style={s.actionTxt}>{tr("כבר אימתתי")}</Text>}
           </TouchableOpacity>
           <Text style={s.sep}>·</Text>
           <TouchableOpacity onPress={resend} disabled={sending || cooldown > 0} style={s.actionBtn}>
             <Text style={[s.actionTxt, (sending || cooldown > 0) && s.actionTxtOff]}>
-              {cooldown > 0 ? `שליחה חוזרת (${cooldown})` : sending ? 'שולח…' : 'שלח שוב'}
+              {cooldown > 0 ? tr("שליחה חוזרת ({{cooldown}})", { cooldown }) : sending ? tr("שולח…") : tr("שלח שוב")}
             </Text>
           </TouchableOpacity>
         </View>

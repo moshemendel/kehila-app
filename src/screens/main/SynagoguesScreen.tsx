@@ -31,6 +31,8 @@ import FavoritePrayerModal, { ModalOptions } from '../../components/FavoritePray
 import { collectShiurim } from '../../utils/prayerNotifications';
 import { formatDays } from '../../utils/prayerUtils';
 import { shiurRuleLabel } from '../../utils/shiurim';
+import { fwdIcon, currentLang } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -80,7 +82,7 @@ function NextPrayerLine({ info }: { info: NextPrayerInfo }) {
     return (
       <View style={s.nextRow}>
         <Ionicons name="time-outline" size={12} color={Colors.textMuted} />
-        <Text style={[s.nextTxt, s.nextTxtDone]}>אין עוד תפילות היום</Text>
+        <Text style={[s.nextTxt, s.nextTxtDone]}>{tr("אין עוד תפילות היום")}</Text>
       </View>
     );
   }
@@ -90,8 +92,8 @@ function NextPrayerLine({ info }: { info: NextPrayerInfo }) {
     <View style={s.nextRow}>
       <Ionicons name="time-outline" size={12} color={soon ? Colors.success : Colors.primaryLight} />
       <Text style={[s.nextTxt, soon && s.nextTxtSoon]}>
-        {`התפילה הבאה: ${formatPrayerLabel(info.type)} ${info.tomorrow ? 'מחר ' : ''}${info.time}`}
-        {diff >= 0 && diff <= 60 ? ` · בעוד ${diff} דק'` : ''}
+        {tr("התפילה הבאה: {{p0}} {{p1}}{{time}}", { p0: formatPrayerLabel(info.type), p1: info.tomorrow ? tr("מחר ") : '', time: info.time })}
+        {diff >= 0 && diff <= 60 ? tr(" · בעוד {{diff}} דק'", { diff }) : ''}
       </Text>
     </View>
   );
@@ -122,7 +124,7 @@ const SynagogueRow = React.memo(function SynagogueRow({
           <Text style={s.cardAddr}>{syn.address.he ?? syn.address.en ?? ''}</Text>
           <View style={s.cardMeta}>
             {syn.nusach && (
-              <View style={s.nusachBadge}><Text style={s.nusachBadgeTxt}>{synNusachValues(syn).join(' / ')}</Text></View>
+              <View style={s.nusachBadge}><Text style={s.nusachBadgeTxt}>{synNusachValues(syn).map((n) => tr(n)).join(' / ')}</Text></View>
             )}
             {syn.neighborhood && (
               <View style={s.neighborhoodBadge}>
@@ -134,7 +136,7 @@ const SynagogueRow = React.memo(function SynagogueRow({
                 read both — this card was the one place still checking only it,
                 and showed nothing for a shul whose rabbi sits in rabbiName. */}
             {!!(syn.rabbiName ?? syn.rabbi) && (
-              <Text style={s.cardRabbi}>רב: {syn.rabbiName ?? syn.rabbi}</Text>
+              <Text style={s.cardRabbi}>{tr("רב:")}{' '}{syn.rabbiName ?? syn.rabbi}</Text>
             )}
           </View>
           <NextPrayerLine info={{ type: nextType, time: nextTime, tomorrow: nextTomorrow, hasToday }} />
@@ -149,7 +151,7 @@ const SynagogueRow = React.memo(function SynagogueRow({
           <TouchableOpacity onPress={() => onStar(syn)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Ionicons name={fav ? 'star' : 'star-outline'} size={26} color={fav ? Colors.goldBright : Colors.textMuted} />
           </TouchableOpacity>
-          <Ionicons name="chevron-back-outline" size={22} color={Colors.textMuted} />
+          <Ionicons name={fwdIcon(true)} size={22} color={Colors.textMuted} />
         </View>
       </View>
     </TouchableOpacity>
@@ -214,7 +216,7 @@ export default function SynagoguesScreen() {
       }));
     const shiurim = collectShiurim(modalSyn).map((sh, i) => ({
       index: i, title: sh.title, rabbi: sh.rabbi, time: shiurRuleLabel(sh),
-      daysLabel: sh.days === 'daily' ? 'יומי' : formatDays(sh.days as number[]),
+      daysLabel: sh.days === 'daily' ? tr("יומי") : formatDays(sh.days as number[]),
     }));
     return { shacharit: buildSlots('shacharit'), mincha: buildSlots('mincha'), maariv: buildSlots('maariv'), shiurim };
   }, [modalSyn]);
@@ -277,10 +279,10 @@ export default function SynagoguesScreen() {
     setLocLoading(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') { Alert.alert('הרשאת מיקום', 'כדי למיין לפי מרחק, יש לאפשר גישה למיקום בהגדרות'); setSort('alpha'); return; }
+      if (status !== 'granted') { Alert.alert(tr("הרשאת מיקום"), tr("כדי למיין לפי מרחק, יש לאפשר גישה למיקום בהגדרות")); setSort('alpha'); return; }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       setUserLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-    } catch { Alert.alert('שגיאה', 'לא ניתן לקבל מיקום'); setSort('alpha'); }
+    } catch { Alert.alert(tr("שגיאה"), tr("לא ניתן לקבל מיקום")); setSort('alpha'); }
     finally { setLocLoading(false); }
   }
 
@@ -298,13 +300,13 @@ export default function SynagoguesScreen() {
   const availableNusachim = useMemo(() => {
     const set = new Set<string>();
     synagogues.forEach((s) => synNusachValues(s).forEach((v) => set.add(v)));
-    return Array.from(set).sort((a, b) => a.localeCompare(b, 'he'));
+    return Array.from(set).sort((a, b) => tr(a).localeCompare(tr(b), currentLang()));
   }, [synagogues]);
 
   const availableNeighborhoods = useMemo(() => {
     const set = new Set<string>();
     synagogues.forEach((s) => { if (s.neighborhood) set.add(s.neighborhood); });
-    return Array.from(set).sort((a, b) => a.localeCompare(b, 'he'));
+    return Array.from(set).sort((a, b) => a.localeCompare(b, currentLang(), { ignorePunctuation: true }));
   }, [synagogues]);
 
   const favCount = useMemo(
@@ -319,7 +321,7 @@ export default function SynagoguesScreen() {
     .filter((s) => !search || s.name.includes(search) || (s.address.he ?? s.address.en ?? '').includes(search))
     .sort((a, b) => {
       if (sort === 'distance') { const da = getDist(a), db = getDist(b); if (da !== null && db !== null) return da - db; }
-      return a.name.localeCompare(b.name, 'he');
+      return a.name.localeCompare(b.name, currentLang(), { ignorePunctuation: true, sensitivity: 'base' });
     }),
   [synagogues, favOnly, isFavorite, filters.nusach, filters.neighborhood, search, sort, userLoc]);
 
@@ -358,7 +360,7 @@ export default function SynagoguesScreen() {
       {/* ── Header ────────────────────────────────────────────────────────── */}
       <ScreenHeader
         color={Colors.primary}
-        title="בתי כנסת"
+        title={tr("בתי כנסת")}
         titleSuffix={loading ? undefined : `(${visible.length})`}
         actions={
           <>
@@ -382,7 +384,7 @@ export default function SynagoguesScreen() {
         <View style={s.searchBar}>
           <Ionicons name="search-outline" size={18} color={Colors.textSecondary} />
           <TextInput scrollEnabled={false}
-            style={s.searchInput} placeholder="חפש שם או כתובת..." value={search}
+            style={s.searchInput} placeholder={tr("חפש שם או כתובת...")} value={search}
             onChangeText={setSearch} textAlign="right" autoFocus
           />
           {search.length > 0 && (
@@ -398,9 +400,9 @@ export default function SynagoguesScreen() {
         values={filters}
         onChange={(key, val) => setFilters((p) => ({ ...p, [key]: val }))}
         filters={[
-          { key: 'nusach', label: 'נוסח', options: availableNusachim.map((n) => ({ key: n, label: n })), activeColor: Colors.primary },
+          { key: 'nusach', label: tr("נוסח"), options: availableNusachim.map((n) => ({ key: n, label: tr(n) })), activeColor: Colors.primary },
           ...(availableNeighborhoods.length > 0
-            ? [{ key: 'neighborhood', label: 'שכונה', options: availableNeighborhoods.map((n) => ({ key: n, label: n })), activeColor: Colors.kosher }]
+            ? [{ key: 'neighborhood', label: tr("שכונה"), options: availableNeighborhoods.map((n) => ({ key: n, label: n })), activeColor: Colors.kosher }]
             : []),
         ]}
         toggleSlot={
@@ -414,13 +416,13 @@ export default function SynagoguesScreen() {
           <View style={s.sortGroup}>
             <TouchableOpacity style={[s.sortBtn, sort === 'alpha' && s.sortBtnActive]} onPress={() => handleSort('alpha')}>
               <Ionicons name="text-outline" size={13} color={sort === 'alpha' ? Colors.white : Colors.primary} />
-              <Text style={[s.sortTxt, sort === 'alpha' && s.sortTxtActive]}>א–ת</Text>
+              <Text style={[s.sortTxt, sort === 'alpha' && s.sortTxtActive]}>{tr("א–ת")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[s.sortBtn, sort === 'distance' && s.sortBtnActive]} onPress={() => handleSort('distance')}>
               {locLoading
                 ? <ActivityIndicator size="small" color={sort === 'distance' ? Colors.white : Colors.primary} />
                 : <Ionicons name="navigate-outline" size={13} color={sort === 'distance' ? Colors.white : Colors.primary} />}
-              <Text style={[s.sortTxt, sort === 'distance' && s.sortTxtActive]}>מרחק</Text>
+              <Text style={[s.sortTxt, sort === 'distance' && s.sortTxtActive]}>{tr("מרחק")}</Text>
             </TouchableOpacity>
           </View>
         }
@@ -451,7 +453,7 @@ export default function SynagoguesScreen() {
           ListEmptyComponent={
             <View style={s.empty}>
               <Ionicons name="business-outline" size={48} color={Colors.textMuted} />
-              <Text style={s.emptyText}>לא נמצאו בתי כנסת</Text>
+              <Text style={s.emptyText}>{tr("לא נמצאו בתי כנסת")}</Text>
             </View>
           }
         />
@@ -500,7 +502,7 @@ export default function SynagoguesScreen() {
                     <Text style={s.mapCardAddr}>{selectedSyn.address.he ?? selectedSyn.address.en ?? ''}</Text>
                     <View style={s.mapCardMeta}>
                       {selectedSyn.nusach && (
-                        <View style={s.nusachBadge}><Text style={s.nusachBadgeTxt}>{synNusachValues(selectedSyn).join(' / ')}</Text></View>
+                        <View style={s.nusachBadge}><Text style={s.nusachBadgeTxt}>{synNusachValues(selectedSyn).map((n) => tr(n)).join(' / ')}</Text></View>
                       )}
                       {selectedSyn.neighborhood && (
                         <View style={s.neighborhoodBadge}>
@@ -521,7 +523,7 @@ export default function SynagoguesScreen() {
                     {selectedSyn.shiurim && selectedSyn.shiurim.length > 0 && (
                       <View style={[s.shiurPill, { marginTop: 6 }]}>
                         <Ionicons name="book-outline" size={11} color={Colors.primaryLight} />
-                        <Text style={s.shiurPillTxt}>{selectedSyn.shiurim.length} שיעורים</Text>
+                        <Text style={s.shiurPillTxt}>{selectedSyn.shiurim.length}{' '}{tr("שיעורים")}</Text>
                       </View>
                     )}
                   </View>
@@ -537,7 +539,7 @@ export default function SynagoguesScreen() {
                         color={isFavorite(selectedSyn.id) ? Colors.goldBright : Colors.textMuted}
                       />
                     </TouchableOpacity>
-                    <Ionicons name="chevron-back" size={20} color={Colors.textMuted} />
+                    <Ionicons name={fwdIcon()} size={20} color={Colors.textMuted} />
                   </View>
                 </View>
               </TouchableOpacity>

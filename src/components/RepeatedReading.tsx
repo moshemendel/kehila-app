@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 /**
  * A text said a set number of times: it is written once, and the button under it
@@ -41,7 +42,7 @@ export default function RepeatedReading({ times, done, onChange, onBackToStart, 
     // collapsable: Android must keep this view for it to be measured.
     <View ref={start} collapsable={false}>
       <Text style={[s.count, { color: accent }]} accessibilityLiveRegion="polite">
-        {finished ? `הושלמו ${times} קריאות` : `קריאה ${done + 1} מתוך ${times}`}
+        {finished ? tr("הושלמו {{times}} קריאות", { times }) : tr("קריאה {{n}} מתוך {{times}}", { n: done + 1, times })}
       </Text>
 
       {children}
@@ -49,7 +50,7 @@ export default function RepeatedReading({ times, done, onChange, onBackToStart, 
       {finished ? (
         <View style={[s.btn, s.doneBox, { borderColor: accent }]}>
           <Ionicons name="checkmark-circle" size={20} color={accent} />
-          <Text style={[s.btnTxt, { color: accent }]}>{`הושלמו ${times} קריאות`}</Text>
+          <Text style={[s.btnTxt, { color: accent }]}>{tr("הושלמו {{times}} קריאות", { times })}</Text>
         </View>
       ) : (
         <TouchableOpacity
@@ -57,13 +58,13 @@ export default function RepeatedReading({ times, done, onChange, onBackToStart, 
           onPress={next} activeOpacity={0.8} accessibilityRole="button"
         >
           <Ionicons name="checkmark" size={20} color={Colors.white} />
-          <Text style={[s.btnTxt, { color: Colors.white }]}>{`סיימתי · ${done + 1} מתוך ${times}`}</Text>
+          <Text style={[s.btnTxt, { color: Colors.white }]}>{tr("סיימתי · {{n}} מתוך {{times}}", { n: done + 1, times })}</Text>
         </TouchableOpacity>
       )}
 
       {done > 0 && (
         <TouchableOpacity style={s.restart} onPress={restart} accessibilityRole="button">
-          <Text style={s.restartTxt}>התחלה מחדש</Text>
+          <Text style={s.restartTxt}>{tr("התחלה מחדש")}</Text>
         </TouchableOpacity>
       )}
     </View>

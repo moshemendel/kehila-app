@@ -12,6 +12,7 @@ import { Colors, Spacing, Radius } from '../utils/theme';
 import MapPickerModal from './MapPickerModal';
 import { useCityId } from '../hooks/useCityId';
 import { useCity } from '../hooks/useCity';
+import { tr } from '../i18n/tr';
 
 interface Props {
   visible: boolean;
@@ -49,14 +50,14 @@ export default function LocationEditModal({
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('הרשאת מיקום', 'יש לאפשר גישה למיקום בהגדרות');
+        Alert.alert(tr("הרשאת מיקום"), tr("יש לאפשר גישה למיקום בהגדרות"));
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       setLat(pos.coords.latitude.toFixed(6));
       setLon(pos.coords.longitude.toFixed(6));
     } catch {
-      Alert.alert('שגיאה', 'לא ניתן לקבל מיקום GPS');
+      Alert.alert(tr("שגיאה"), tr("לא ניתן לקבל מיקום GPS"));
     } finally {
       setLocating(false);
     }
@@ -72,7 +73,7 @@ export default function LocationEditModal({
     const parsedLat = parseFloat(lat);
     const parsedLon = parseFloat(lon);
     if (isNaN(parsedLat) || isNaN(parsedLon)) {
-      Alert.alert('שגיאה', 'יש להזין קואורדינטות תקינות');
+      Alert.alert(tr("שגיאה"), tr("יש להזין קואורדינטות תקינות"));
       return;
     }
     setSaving(true);
@@ -80,20 +81,20 @@ export default function LocationEditModal({
       await onSave(parsedLat, parsedLon);
       onClose();
     } catch {
-      Alert.alert('שגיאה', 'לא ניתן לשמור מיקום');
+      Alert.alert(tr("שגיאה"), tr("לא ניתן לשמור מיקום"));
     } finally {
       setSaving(false);
     }
   }
 
   async function handleClear() {
-    Alert.alert('מחיקת מיקום', `למחוק את המיקום של ${name}?`, [
-      { text: 'ביטול', style: 'cancel' },
+    Alert.alert(tr("מחיקת מיקום"), tr("למחוק את המיקום של {{name}}?", { name }), [
+      { text: tr("ביטול"), style: 'cancel' },
       {
-        text: 'מחק', style: 'destructive', onPress: async () => {
+        text: tr("מחק"), style: 'destructive', onPress: async () => {
           setSaving(true);
           try { await onClear(); onClose(); }
-          catch { Alert.alert('שגיאה', 'לא ניתן למחוק מיקום'); }
+          catch { Alert.alert(tr("שגיאה"), tr("לא ניתן למחוק מיקום")); }
           finally { setSaving(false); }
         },
       },
@@ -114,7 +115,7 @@ export default function LocationEditModal({
         avoidKeyboard
         header={
           <View style={s.header}>
-            <Text style={s.title}>עריכת מיקום</Text>
+            <Text style={s.title}>{tr("עריכת מיקום")}</Text>
             <TouchableOpacity onPress={onClose}>
               <Ionicons name="close" size={22} color={Colors.textSecondary} />
             </TouchableOpacity>
@@ -128,19 +129,19 @@ export default function LocationEditModal({
           {locating
             ? <ActivityIndicator size="small" color={Colors.white} />
             : <Ionicons name="navigate" size={16} color={Colors.white} />}
-          <Text style={s.gpsBtnText}>{locating ? 'מאתר מיקום...' : 'השתמש במיקום הנוכחי (GPS)'}</Text>
+          <Text style={s.gpsBtnText}>{locating ? tr("מאתר מיקום...") : tr("השתמש במיקום הנוכחי (GPS)")}</Text>
         </TouchableOpacity>
 
         <View style={s.orRow}>
           <View style={s.orLine} />
-          <Text style={s.orText}>או</Text>
+          <Text style={s.orText}>{tr("או")}</Text>
           <View style={s.orLine} />
         </View>
 
         {/* Option 2 — In-app map */}
         <TouchableOpacity style={s.mapPickerBtn} onPress={() => setMapOpen(true)}>
           <Ionicons name="map" size={18} color={Colors.primary} />
-          <Text style={s.mapPickerText}>איתור כתובת ובחירה על המפה</Text>
+          <Text style={s.mapPickerText}>{tr("איתור כתובת ובחירה על המפה")}</Text>
           <Ionicons name="chevron-forward" size={16} color={Colors.textMuted} />
         </TouchableOpacity>
 
@@ -177,19 +178,19 @@ export default function LocationEditModal({
           {(latitude || longitude) && (
             <TouchableOpacity style={s.clearBtn} onPress={handleClear} disabled={saving}>
               <Ionicons name="trash-outline" size={16} color={Colors.danger} />
-              <Text style={s.clearText}>מחק מיקום</Text>
+              <Text style={s.clearText}>{tr("מחק מיקום")}</Text>
             </TouchableOpacity>
           )}
           <View style={s.spacer} />
           <TouchableOpacity style={s.cancelBtn} onPress={onClose} disabled={saving}>
-            <Text style={s.cancelText}>ביטול</Text>
+            <Text style={s.cancelText}>{tr("ביטול")}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[s.saveBtn, saving && s.saveBtnDisabled]}
             onPress={handleSave}
             disabled={saving}
           >
-            <Text style={s.saveText}>{saving ? 'שומר...' : 'שמור'}</Text>
+            <Text style={s.saveText}>{saving ? tr("שומר...") : tr("שמור")}</Text>
           </TouchableOpacity>
         </View>
       </BottomSheetModal>

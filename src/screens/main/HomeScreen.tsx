@@ -1,5 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useAnalyticsTrack } from '../../services/analytics';
+import { useTranslation } from 'react-i18next';
+import i18n, { dateLocale, currentLang } from '../../i18n';
 import {
   View, Text, Image, ScrollView, StyleSheet,
   TouchableOpacity, RefreshControl,
@@ -39,7 +41,6 @@ import { useZmanimSettings } from '../../context/ZmanimSettingsContext';
 import { useKashrutUpdates } from '../../context/KashrutUpdatesContext';
 import { useEruvStatus }     from '../../hooks/useEruv';
 
-import { hebrewDayOfWeek } from '../../utils/prayerUtils';
 import { useHomeCards } from '../../hooks/useHomeCards';
 import { HomeCardId, isHomeCardId } from '../../utils/homeCards';
 import NextPrayerCard from '../../components/home/NextPrayerCard';
@@ -61,23 +62,25 @@ import CouncilLogo from '../../components/CouncilLogo';
 import { resolveHeaderColors } from '../../utils/cityHeader';
 import OmerCard from '../../components/OmerCard';
 import HanukkahCard from '../../components/HanukkahCard';
+import { fwdIcon } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 // ─────────────────────────────────────────────────────────────────
 type Nav = BottomTabNavigationProp<MainTabParamList>;
 
 // Quick-action items — rendered as a horizontal scroll row under the header
 const QUICK_LINKS = [
-  { icon: 'business-outline',      customIcon: SynagoguesIcon,          label: 'בתי כנסת',   tab: 'Synagogues'  as const, color: Colors.primary   },
-  { icon: 'time-outline',          customIcon: PrayersIcon,             label: 'מניינים', tab: 'PrayerTimes' as const, color: Colors.shacharit },
-  { icon: 'book-outline',          customIcon: TorahClassesIcon,        label: 'שיעורים',     tab: 'Shiurim'     as const, color: Colors.events   },
-  { icon: 'sunny-outline',         customIcon: ZmanimIcon,             label: 'זמנים',       tab: 'Zmanim'      as const, color: Colors.gold      },
-  { icon: 'restaurant-outline',    customIcon: KosherCertificationIcon, label: 'כשרות',       tab: 'Businesses' as const, color: Colors.kosher    },
-  { icon: 'water-outline',         customIcon: MikvahsIcon,             label: 'מקווה',        tab: 'Mikveh'      as const, color: Colors.mikveh   },
-  { icon: 'calendar-outline',      customIcon: EventsIcon,              label: 'אירועים',      tab: 'Events'      as const, color: Colors.events   },
-  { icon: 'shield-outline',        customIcon: EruvIcon,                label: 'עירוב',         tab: 'Eruv'        as const, color: Colors.gold     },
-  { icon: 'gift-outline',          customIcon: GemachIcon,              label: 'גמ"ח',          tab: 'Gemach'      as const, color: '#B06B3A'        },
-  { icon: 'flower-outline',        customIcon: undefined,               label: 'אבלות',       tab: 'Cemeteries'  as const, color: Colors.cemetery  },
-  { icon: 'person-circle-outline', customIcon: undefined,               label: 'פרופיל',      tab: 'Profile'     as const, color: Colors.primary   },
+  { icon: 'business-outline',      customIcon: SynagoguesIcon,          label: 'nav.synagogues',   tab: 'Synagogues'  as const, color: Colors.primary   },
+  { icon: 'time-outline',          customIcon: PrayersIcon,             label: 'nav.prayerTimes', tab: 'PrayerTimes' as const, color: Colors.shacharit },
+  { icon: 'book-outline',          customIcon: TorahClassesIcon,        label: 'nav.shiurim',     tab: 'Shiurim'     as const, color: Colors.events   },
+  { icon: 'sunny-outline',         customIcon: ZmanimIcon,             label: 'nav.zmanim',       tab: 'Zmanim'      as const, color: Colors.gold      },
+  { icon: 'restaurant-outline',    customIcon: KosherCertificationIcon, label: 'nav.kashrut',       tab: 'Businesses' as const, color: Colors.kosher    },
+  { icon: 'water-outline',         customIcon: MikvahsIcon,             label: 'nav.mikveh',        tab: 'Mikveh'      as const, color: Colors.mikveh   },
+  { icon: 'calendar-outline',      customIcon: EventsIcon,              label: 'nav.events',      tab: 'Events'      as const, color: Colors.events   },
+  { icon: 'shield-outline',        customIcon: EruvIcon,                label: 'nav.eruv',         tab: 'Eruv'        as const, color: Colors.gold     },
+  { icon: 'gift-outline',          customIcon: GemachIcon,              label: 'nav.gemach',          tab: 'Gemach'      as const, color: '#B06B3A'        },
+  { icon: 'flower-outline',        customIcon: undefined,               label: 'nav.mourning',       tab: 'Cemeteries'  as const, color: Colors.cemetery  },
+  { icon: 'person-circle-outline', customIcon: undefined,               label: 'nav.profile',      tab: 'Profile'     as const, color: Colors.primary   },
 ];
 
 // ── Live countdown helpers ────────────────────────────────────────────────────
@@ -98,14 +101,15 @@ function cityNowMin(tz: string): number {
 
 function fmtCountdown(diffMin: number): string {
   if (diffMin <= 0) return '';
-  if (diffMin < 60) return `${diffMin} דקות`;
+  if (diffMin < 60) return i18n.t('home.minutes', { n: diffMin });
   const h = Math.floor(diffMin / 60);
   const m = diffMin % 60;
-  return m > 0 ? `${h} שע' ו-${m} דק'` : `${h} שעות`;
+  return m > 0 ? i18n.t('home.hoursMinutes', { h, m }) : i18n.t('home.hours', { h });
 }
 
 // ─────────────────────────────────────────────────────────────────
 export default function HomeScreen() {
+  const { t } = useTranslation();
   const managerAlerts = useManagerAlertsFeed();
   useAnalyticsTrack('home');
   const { appUser, refreshUser, switchCity }  = useAuth();
@@ -290,9 +294,9 @@ export default function HomeScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const jewishInfo = useMemo(() => getJewishDayInfo(now), [foregroundTick]);
   const greeting   =
-    now.getHours() < 12 ? 'בוקר טוב'
-    : now.getHours() < 17 ? 'צהריים טובים'
-    : 'ערב טוב';
+    now.getHours() < 12 ? t('home.morning')
+    : now.getHours() < 17 ? t('home.noon')
+    : t('home.evening');
   const cityName   = city?.name ?? '';
   // The council can colour the header; see utils/cityHeader.ts for the rules
   // (a colour too light for the white text falls back to the default blue).
@@ -334,32 +338,32 @@ export default function HomeScreen() {
     // the end-of-Shabbat times as the two big numbers.
     if (dow === 6) {
       return {
-        heading: 'שבת שלום ✡',
-        rightLabel: 'צאת שבת:',  rightTime: tzetShabbat,
-        leftLabel:  'רבינו תם',  leftTime:  rabbeinuTam,
+        heading: t('home.shabbatShalom'),
+        rightLabel: t('home.tzetShabbat'),  rightTime: tzetShabbat,
+        leftLabel:  t('home.rabbeinuTam'),  leftTime:  rabbeinuTam,
         subRight: null, subLeft: null,
       };
     }
 
     const heading =
-      dow === 5        ? 'הדלקת נרות היום'
-      : daysTill === 1 ? 'שבת מחר'
-      : daysTill === 2 ? 'שבת בעוד יומיים'
-      : `שבת בעוד ${daysTill} ימים`;
+      dow === 5        ? t('home.candleToday')
+      : daysTill === 1 ? t('home.shabbatTomorrow')
+      : daysTill === 2 ? t('home.shabbatInTwoDays')
+      : t('home.shabbatInDays', { n: daysTill });
 
     return {
       heading,
       // Top row: lighting and the end of Shabbat. Second row: the earlier minhag
       // under the lighting (only where the city has it) and Rabbeinu Tam under
       // the end of Shabbat.
-      rightLabel: 'הדלקת נרות:',  rightTime: candle20,
-      leftLabel:  'צאת שבת:',     leftTime:  tzetShabbat,
+      rightLabel: t('home.candleLighting'),  rightTime: candle20,
+      leftLabel:  t('home.tzetShabbat'),     leftTime:  tzetShabbat,
       subRight: candleEarly
-        ? { label: `לנוהגים להקדים (${zmanimSettings.candleLightingAltMin} דק')`, time: candleEarly }
+        ? { label: t('home.earlyMinhag', { min: zmanimSettings.candleLightingAltMin }), time: candleEarly }
         : null,
-      subLeft: { label: 'רבינו תם', time: rabbeinuTam },
+      subLeft: { label: t('home.rabbeinuTam'), time: rabbeinuTam },
     };
-  }, [shabbatInfo, zmanimSettings.candleLightingAltMin]);
+  }, [shabbatInfo, zmanimSettings.candleLightingAltMin, t]);
 
   // ── Live countdowns (depend on tick so they update every 30s) ────
   const shabbatCountdown = useMemo(() => {
@@ -368,10 +372,10 @@ export default function HomeScreen() {
     const nowMin = cityNowMin(tz);
     const [h, m] = shabbatInfo.candle20.split(':').map(Number);
     const diff = h * 60 + m - nowMin;
-    if (diff <= 0) return 'הגיע זמן הדלקת נרות!';
-    return `בעוד ${fmtCountdown(diff)}`;
+    if (diff <= 0) return t('home.candleTimeNow');
+    return t('home.inTime', { t: fmtCountdown(diff) });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, shabbatInfo, city]);
+  }, [tick, shabbatInfo, city, t]);
 
   const fastCountdown = useMemo(() => {
     if (!fastInfo || fastInfo.daysAhead !== 0 || !city) return null;
@@ -384,12 +388,12 @@ export default function HomeScreen() {
     if (nowMin >= endMin) return null; // fast is over
     if (nowMin < startMin) {
       const diff = startMin - nowMin;
-      return `הצום מתחיל בעוד ${fmtCountdown(diff)}`;
+      return t('home.fastStartsIn', { t: fmtCountdown(diff) });
     }
     const diff = endMin - nowMin;
-    return `הצום מסתיים בעוד ${fmtCountdown(diff)}`;
+    return t('home.fastEndsIn', { t: fmtCountdown(diff) });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, fastInfo, city]);
+  }, [tick, fastInfo, city, t]);
 
   // Hide the fast card once today's fast has fully ended
   const showFastCard = fastInfo !== null && (
@@ -403,10 +407,10 @@ export default function HomeScreen() {
     const nowMin = cityNowMin(tz);
     const [h, m] = yomTovInfo.candleTime.split(':').map(Number);
     const diff = h * 60 + m - nowMin;
-    if (diff <= 0) return 'הגיע זמן הדלקת נרות!';
-    return `בעוד ${fmtCountdown(diff)}`;
+    if (diff <= 0) return t('home.candleTimeNow');
+    return t('home.inTime', { t: fmtCountdown(diff) });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, yomTovInfo, city]);
+  }, [tick, yomTovInfo, city, t]);
 
   // ──────────────────────────────────────────────────────────────────────────
   return (
@@ -437,7 +441,7 @@ export default function HomeScreen() {
           {/* Greeting */}
           <View style={styles.greetingCol}>
             <Text style={styles.greeting}>{greeting} 👋</Text>
-            <Text style={styles.userName}>{appUser?.displayName ?? 'אורח'}</Text>
+            <Text style={styles.userName}>{appUser?.displayName ?? t('common.guest')}</Text>
             <TouchableOpacity
               style={styles.cityRow}
               onPress={() => setCityPickerOpen(true)}
@@ -461,13 +465,15 @@ export default function HomeScreen() {
               and the font shrinks before it would ever wrap. */}
           <Text style={styles.dateStripTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
             {[
-              hebrewDayOfWeek() === 'שבת' ? 'שבת' : `יום ${'אבגדהוש'[now.getDay()]}׳`,
+              currentLang() === 'he'
+                ? (now.getDay() === 6 ? 'שבת' : `יום ${'אבגדהוש'[now.getDay()]}׳`)
+                : now.toLocaleDateString(dateLocale(), { weekday: 'short' }),
               formatHebrewDate(now),
               `${now.getDate()}.${now.getMonth() + 1}`,
               // One label, not two: a holiday or Rosh Chodesh takes the slot the
               // parasha would have, so the line never grows past one row.
               jewishInfo.yomTov || jewishInfo.roshChodesh
-                || (jewishInfo.parasha ? `פ׳ ${jewishInfo.parasha}` : ''),
+                || (jewishInfo.parasha ? tr("פ׳ {{parasha}}", { parasha: jewishInfo.parasha }) : ''),
             ].filter(Boolean).join(' · ')}
           </Text>
         </View>
@@ -528,7 +534,7 @@ export default function HomeScreen() {
                   </View>
                 )}
               </View>
-              <Text style={styles.quickItemLabel} numberOfLines={2}>{label}</Text>
+              <Text style={styles.quickItemLabel} numberOfLines={2}>{t(label)}</Text>
             </TouchableOpacity>
           );
         })}
@@ -574,16 +580,16 @@ export default function HomeScreen() {
             )}
             <View style={{ flex: 1 }}>
               <Text style={styles.kashrutTitle}>
-                {kashrutCount > 0 && hasDowngrade ? '⚠️ ' : ''}עדכוני כשרות
+                {kashrutCount > 0 && hasDowngrade ? '⚠️ ' : ''}{t('home.kashrutUpdates')}
               </Text>
               <Text style={styles.kashrutSub}>
                 {kashrutCount > 0
-                  ? (hasDowngrade ? 'כולל ירידת כשרות · לחץ לצפייה' : 'לחץ לצפייה בעדכונים')
-                  : 'הכל נקרא · לחץ לצפייה'}
+                  ? (hasDowngrade ? t('home.kashrutDowngrade') : t('home.kashrutTap'))
+                  : t('home.allRead')}
               </Text>
             </View>
             <Ionicons
-              name="chevron-back"
+              name={fwdIcon()}
               size={18}
               color={kashrutCount > 0 && hasDowngrade ? Colors.danger : Colors.kosher}
             />
@@ -608,15 +614,15 @@ export default function HomeScreen() {
             />
             <View style={{ flex: 1 }}>
               <Text style={[styles.eruvTitle, eruvStatus.status === 'invalid' && { color: Colors.danger }]}>
-                {eruvStatus.status === 'valid' ? 'העירוב כשר' : eruvStatus.status === 'invalid' ? '⚠️ העירוב פגום' : 'מצב עירוב לא ידוע'}
+                {eruvStatus.status === 'valid' ? t('home.eruvValid') : eruvStatus.status === 'invalid' ? t('home.eruvInvalid') : t('home.eruvUnknown')}
               </Text>
               {eruvStatus.notes ? (
                 <Text style={styles.eruvSub} numberOfLines={1}>{eruvStatus.notes}</Text>
               ) : (
-                <Text style={styles.eruvSub}>לחץ לצפייה במפה</Text>
+                <Text style={styles.eruvSub}>{t('home.tapForMap')}</Text>
               )}
             </View>
-            <Ionicons name="chevron-back" size={18} color={eruvStatus.status === 'invalid' ? Colors.danger : Colors.gold} />
+            <Ionicons name={fwdIcon()} size={18} color={eruvStatus.status === 'invalid' ? Colors.danger : Colors.gold} />
           </TouchableOpacity>
         )}
 
@@ -632,15 +638,15 @@ export default function HomeScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.eventsTitle}>
-                {unreadAlerts.length > 0 ? '🚨 ' : '📅 '}אירועים והודעות
+                {unreadAlerts.length > 0 ? '🚨 ' : '📅 '}{t('home.eventsAndAlerts')}
               </Text>
               <Text style={styles.eventsSub}>
                 {unreadAlerts.length > 0
-                  ? `כולל ${unreadAlerts.length} התראות לא נקראו · לחץ לצפייה`
-                  : 'לחץ לצפייה באירועים'}
+                  ? t('home.unreadAlerts', { n: unreadAlerts.length })
+                  : t('home.tapForEvents')}
               </Text>
             </View>
-            <Ionicons name="chevron-back" size={18} color={unreadAlerts.length > 0 ? Colors.danger : Colors.events} />
+            <Ionicons name={fwdIcon()} size={18} color={unreadAlerts.length > 0 ? Colors.danger : Colors.events} />
           </TouchableOpacity>
         )}
 
@@ -708,12 +714,12 @@ export default function HomeScreen() {
             <View style={styles.yomTovBody}>
               <Text style={styles.yomTovHeading}>
                 {yomTovInfo.daysUntilYomTov === 0
-                  ? `חג שמח · ${yomTovInfo.name}`
+                  ? `${t('home.chagSameach')} · ${yomTovInfo.name}`
                   : yomTovInfo.daysUntilYomTov === 1
-                    ? `הדלקת נרות היום · ${yomTovInfo.name}`
+                    ? `${t('home.candleToday')} · ${yomTovInfo.name}`
                     : yomTovInfo.daysUntilYomTov === 2
-                      ? `מחר · ${yomTovInfo.name}`
-                      : `${yomTovInfo.name} · בעוד ${yomTovInfo.daysUntilYomTov} ימים`}
+                      ? `${t('home.tomorrow')} · ${yomTovInfo.name}`
+                      : `${yomTovInfo.name} · ${t('home.inDays', { n: yomTovInfo.daysUntilYomTov })}`}
               </Text>
               {!!yomTovCountdown && (
                 <Text style={styles.yomTovCountdown}>{yomTovCountdown}</Text>
@@ -721,14 +727,14 @@ export default function HomeScreen() {
               <View style={styles.yomTovTimesRow}>
                 {yomTovInfo.candleTime ? (
                   <View style={styles.yomTovTimeCol}>
-                    <Text style={styles.yomTovTimeLabel}>הדלקת נרות</Text>
+                    <Text style={styles.yomTovTimeLabel}>{t('home.yomTovTonight')}</Text>
                     <Text style={styles.yomTovBigTime}>{yomTovInfo.candleTime}</Text>
                   </View>
                 ) : (
                   <View style={styles.yomTovTimeCol} />
                 )}
                 <View style={styles.yomTovTimeCol}>
-                  <Text style={styles.yomTovTimeLabel}>מוצאי חג</Text>
+                  <Text style={styles.yomTovTimeLabel}>{t('home.yomTovEnd')}</Text>
                   <Text style={styles.yomTovBigTime}>{yomTovInfo.endTime}</Text>
                 </View>
               </View>
@@ -747,12 +753,12 @@ export default function HomeScreen() {
               <Text style={styles.myEventsBadgeTxt}>{myEventsCount}</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.myEventsTitle}>האירועים שלי</Text>
+              <Text style={styles.myEventsTitle}>{t('home.myEvents')}</Text>
               <Text style={styles.myEventsSub}>
-                {myEventsCount === 1 ? 'אירוע אחד שסימנת' : `${myEventsCount} אירועים שסימנת`}
+                {myEventsCount === 1 ? t('home.myEventsOne') : t('home.myEventsMany', { n: myEventsCount })}
               </Text>
             </View>
-            <Ionicons name="chevron-back" size={18} color={Colors.events} />
+            <Ionicons name={fwdIcon()} size={18} color={Colors.events} />
           </TouchableOpacity>
         )}
 
@@ -767,14 +773,14 @@ export default function HomeScreen() {
               <Text style={styles.selichotEmoji}>🌙</Text>
             </View>
             <View style={styles.selichotBody}>
-              <Text style={styles.selichotHeading}>סליחות · {nextSelichot.label}</Text>
+              <Text style={styles.selichotHeading}>{t('home.selichot')} · {nextSelichot.label}</Text>
               <Text style={styles.selichotSub}>
                 {nextSelichot.occurrences.length === 1
-                  ? `מניין אחד · ${nextSelichot.occurrences[0].synagogue.name}`
-                  : `${nextSelichot.occurrences.length} מניינים · המוקדם ${nextSelichot.occurrences[0].time}`}
+                  ? t('home.selichotOne', { name: nextSelichot.occurrences[0].synagogue.name })
+                  : t('home.selichotMany', { n: nextSelichot.occurrences.length, time: nextSelichot.occurrences[0].time })}
               </Text>
             </View>
-            <Ionicons name="chevron-back" size={18} color={Colors.gold} style={{ marginLeft: 12 }} />
+            <Ionicons name={fwdIcon()} size={18} color={Colors.gold} style={{ marginEnd: 12 }} />
           </TouchableOpacity>
         )}
 
@@ -792,10 +798,10 @@ export default function HomeScreen() {
                 {fastInfo.daysAhead === 0
                   ? fastInfo.name
                   : fastInfo.daysAhead === 1
-                    ? `מחר · ${fastInfo.name}`
+                    ? `${t('home.tomorrow')} · ${fastInfo.name}`
                     : fastInfo.daysAhead === 2
-                      ? `בעוד יומיים · ${fastInfo.name}`
-                      : `${fastInfo.name} · בעוד ${fastInfo.daysAhead} ימים`}
+                      ? `${t('home.inTwoDays')} · ${fastInfo.name}`
+                      : `${fastInfo.name} · ${t('home.inDays', { n: fastInfo.daysAhead })}`}
               </Text>
 
               <View style={styles.fastTimesRow}>
@@ -805,11 +811,11 @@ export default function HomeScreen() {
                       are actually computed from — isMajorFast still decides
                       *which* time gets shown (see fastInfo above), it just no
                       longer needs to change the label too. */}
-                  <Text style={styles.fastTimeLabel}>תחילת הצום</Text>
+                  <Text style={styles.fastTimeLabel}>{t('home.fastStart')}</Text>
                   <Text style={styles.fastBigTime}>{fastInfo.startTime}</Text>
                 </View>
                 <View style={styles.fastTimeCol}>
-                  <Text style={styles.fastTimeLabel}>צאת הצום</Text>
+                  <Text style={styles.fastTimeLabel}>{t('home.fastEnd')}</Text>
                   <Text style={styles.fastBigTime}>{fastInfo.endTime}</Text>
                 </View>
               </View>
@@ -829,7 +835,7 @@ export default function HomeScreen() {
             accessibilityRole="button"
           >
             <Ionicons name="options-outline" size={16} color={Colors.textSecondary} />
-            <Text style={styles.customizeTxt}>התאמת מסך הבית</Text>
+            <Text style={styles.customizeTxt}>{t('home.customizeHome')}</Text>
           </TouchableOpacity>
         )}
 

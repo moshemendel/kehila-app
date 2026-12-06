@@ -7,6 +7,8 @@ import {
 import { AppAlert as Alert } from '../../components/AppAlert';
 
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
+import i18n, { LANGUAGES, currentLang, setAppLanguage } from '../../i18n';
 import { useNavigation } from '@react-navigation/native';
 import Constants from 'expo-constants';
 import { useAuth } from '../../context/AuthContext';
@@ -30,6 +32,8 @@ import { UserRole, City } from '../../types';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CityPicker from '../../components/CityPicker';
 import { managesContent, isAdminRole as isAdminRoleOf, ROLE_SELF_LABELS, ROLE_COLORS } from '../../utils/roles';
+import { fwdIcon } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 const IS_EXPO_GO = Constants.executionEnvironment === 'storeClient';
 
@@ -53,13 +57,12 @@ function MenuRow({ icon, label, onPress, color = Colors.text, badge }: MenuRowPr
           <Text style={styles.badgeText}>{badge}</Text>
         </View>
       )}
-      <Ionicons name="chevron-back-outline" size={16} color={Colors.textMuted} style={{ marginLeft: 'auto' }} />
+      <Ionicons name={fwdIcon(true)} size={16} color={Colors.textMuted} style={{ marginEnd: 'auto' }} />
     </TouchableOpacity>
   );
 }
 
 const MINUTES_OPTIONS = [5, 10, 15, 20, 30];
-const PRAYER_LABELS_HE: Record<string, string> = { shacharit: 'שחרית', mincha: 'מנחה', maariv: 'ערבית' };
 
 /**
  * Open an external link, saying so plainly if it can't be opened.
@@ -72,11 +75,12 @@ async function openLink(url: string) {
   try {
     await Linking.openURL(url);
   } catch {
-    Alert.alert('לא ניתן לפתוח את הקישור', url);
+    Alert.alert(i18n.t('profile.linkFail'), url);
   }
 }
 
 export default function ProfileScreen() {
+  const { t } = useTranslation();
   const { appUser, firebaseUser, isDemo, isGuest, exitDemo, switchCity, updateHomeCity, updateGender } = useAuth();
   const navigation = useNavigation<any>();
   const { top } = useSafeAreaInsets();
@@ -110,22 +114,29 @@ export default function ProfileScreen() {
   const homeCityId = appUser?.homeCityId ?? cityId;
   const { city: homeCity } = useCity(homeCityId);
 
-  const GENDER_LABEL = { male: 'גבר', female: 'אישה', any: 'לא משנה' } as const;
+  const GENDER_LABEL = { male: t('profile.genderMale'), female: t('profile.genderFemale'), any: t('profile.genderAny') } as const;
   function openGenderChoice() {
-    Alert.alert('אני', 'כדי להתאים לך שיעורים, התראות ופרסומים', [
-      { text: 'גבר',      onPress: () => updateGender('male').catch(() => {}) },
-      { text: 'אישה',     onPress: () => updateGender('female').catch(() => {}) },
-      { text: 'לא משנה',  onPress: () => updateGender('any').catch(() => {}) },
-      { text: 'ביטול', style: 'cancel' },
+    Alert.alert(t('profile.genderTitle'), t('profile.genderBody'), [
+      { text: GENDER_LABEL.male,   onPress: () => updateGender('male').catch(() => {}) },
+      { text: GENDER_LABEL.female, onPress: () => updateGender('female').catch(() => {}) },
+      { text: GENDER_LABEL.any,    onPress: () => updateGender('any').catch(() => {}) },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
+  }
+
+  function openLanguageChoice() {
+    Alert.alert(t('profile.languageTitle'), t('profile.languageRestart'), [
+      ...LANGUAGES.map((l) => ({
+        text: l.native,
+        onPress: () => { if (l.code !== currentLang()) setAppLanguage(l.code).catch(() => {}); },
+      })),
+      { text: t('common.cancel'), style: 'cancel' as const },
     ]);
   }
 
   function openHomeCityPicker() {
     if (role === 'city_admin') {
-      Alert.alert(
-        'לא ניתן לשנות עצמאית',
-        'עיר הבית של מנהל עיר נקבעת על ידי מנהל המערכת ולא ניתנת לשינוי מהאפליקציה.',
-      );
+      Alert.alert(t('profile.cityAdminLockTitle'), t('profile.cityAdminLockBody'));
       return;
     }
     setHomeCityPickerOpen(true);
@@ -133,13 +144,13 @@ export default function ProfileScreen() {
 
   function handleSelectHomeCity(c: City) {
     if (c.id === homeCityId) return;
-    const oldName = homeCity?.name ?? 'העיר הנוכחית';
+    const oldName = homeCity?.name ?? t('profile.currentCity');
     Alert.alert(
-      'שינוי עיר בית',
-      `שינוי עיר הבית יעדכן גם את העיר המוצגת כעת באפליקציה.\n\nלא תקבל/י יותר התראות דחופות על עירוב וכשרות עבור ${oldName}, ותתחיל/י לקבל אותן עבור ${c.name} במקום.\n\nהאם להמשיך?`,
+      t('profile.homeCityChangeTitle'),
+      t('profile.homeCityChangeBody', { old: oldName, new: c.name }),
       [
-        { text: 'ביטול', style: 'cancel' },
-        { text: 'שנה עיר בית', onPress: () => updateHomeCity(c.id) },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('profile.homeCityChangeBtn'), onPress: () => updateHomeCity(c.id) },
       ],
     );
   }
@@ -161,12 +172,12 @@ export default function ProfileScreen() {
     // no point alarming a user who never set up favorites/prayer reminders.
     const usesNotifications = enabled && favoriteCount > 0;
     const message = usesNotifications
-      ? 'לאחר ההתנתקות תפסיק לקבל תזכורות תפילה מותאמות אישית ועדכונים כלליים (כשרות, קהילה, אירועים). יתקבלו רק התראות עירוב דחופות.\n\nהאם להמשיך?'
-      : 'האם אתה בטוח שברצונך להתנתק?';
-    Alert.alert('התנתקות', message, [
-      { text: 'ביטול', style: 'cancel' },
+      ? t('profile.logoutWarn')
+      : t('profile.logoutAsk');
+    Alert.alert(t('profile.logout'), message, [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'התנתק',
+        text: t('profile.logoutBtn'),
         style: 'destructive',
         onPress: async () => {
           setLoading(true);
@@ -193,7 +204,7 @@ export default function ProfileScreen() {
       {/* Demo mode banner */}
       {isDemo && (
         <View style={styles.demoBanner}>
-          <Text style={styles.demoBannerText}>✡ מצב הדגמה — הנתונים אינם אמיתיים</Text>
+          <Text style={styles.demoBannerText}>{t('profile.demoBanner')}</Text>
         </View>
       )}
 
@@ -204,22 +215,22 @@ export default function ProfileScreen() {
             <View style={styles.avatarCircle}>
               <Ionicons name="person-outline" size={36} color={Colors.primaryDark} />
             </View>
-            <Text style={styles.displayName}>אורח</Text>
-            <Text style={styles.email}>התחבר כדי לקבוע תורים ולשמור מועדפים</Text>
+            <Text style={styles.displayName}>{t('common.guest')}</Text>
+            <Text style={styles.email}>{t('profile.guestHint')}</Text>
             <TouchableOpacity style={styles.guestLoginBtn} onPress={() => navigation.navigate('Auth')}>
               <Ionicons name="log-in-outline" size={18} color={Colors.primaryDark} />
-              <Text style={styles.guestLoginText}>התחבר / הרשמה</Text>
+              <Text style={styles.guestLoginText}>{t('profile.loginRegister')}</Text>
             </TouchableOpacity>
           </>
         ) : (
           <>
             <View style={styles.avatarCircle}>
               <Text style={styles.avatarText}>
-                {(appUser?.displayName ?? firebaseUser?.displayName ?? 'א').charAt(0).toUpperCase()}
+                {(appUser?.displayName ?? firebaseUser?.displayName ?? (currentLang() === 'he' ? 'א' : '?')).charAt(0).toUpperCase()}
               </Text>
             </View>
             <Text style={styles.displayName}>
-              {appUser?.displayName ?? firebaseUser?.displayName ?? 'משתמש'}
+              {appUser?.displayName ?? firebaseUser?.displayName ?? t('common.user')}
             </Text>
             <Text style={styles.email}>{appUser?.email ?? firebaseUser?.email}</Text>
             <View style={styles.roleBadgeRow}>
@@ -243,56 +254,56 @@ export default function ProfileScreen() {
         {/* Management section — only for non-regular users */}
         {isManager && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>ניהול</Text>
+            <Text style={styles.sectionTitle}>{t('profile.manage')}</Text>
             <View style={styles.card}>
               {(roles.includes('gabbai') || roles.includes('synagogue_manager') || canManageContent) && (
-                <MenuRow icon="business-outline" label="ניהול בית כנסת" color={Colors.primaryLight}
+                <MenuRow icon="business-outline" label={tr("ניהול בית כנסת")} color={Colors.primaryLight}
                   onPress={() => openManage('ManageSynagogue')} />
               )}
               {(roles.includes('business_manager') || canManageContent) && (
-                <MenuRow icon="restaurant-outline" label="ניהול בתי עסק" color={Colors.kosher}
+                <MenuRow icon="restaurant-outline" label={tr("ניהול בתי עסק")} color={Colors.kosher}
                   onPress={() => openManage('ManageBusiness')} />
               )}
               {(roles.includes('kosher_manager') || roles.includes('mashgiach') || canManageContent) && (
-                <MenuRow icon="shield-checkmark-outline" label="ניהול כשרות" color={Colors.success}
+                <MenuRow icon="shield-checkmark-outline" label={tr("ניהול כשרות")} color={Colors.success}
                   onPress={() => openManage('ManageKosher')} />
               )}
               {(roles.includes('event_manager') || canManageContent) && (
-                <MenuRow icon="megaphone-outline" label="ניהול אירועים והודעות" color={Colors.events}
+                <MenuRow icon="megaphone-outline" label={tr("ניהול אירועים והודעות")} color={Colors.events}
                   badge={alerts.pendingEvents > 0 ? String(alerts.pendingEvents) : undefined}
                   onPress={() => openManage('ManageEvents',
                     alerts.pendingEvents > 0 ? { initialTab: 'pending' } : undefined)} />
               )}
               {(roles.includes('mikveh_manager') || roles.includes('mikveh_attendant') || canManageContent) && (
-                <MenuRow icon="water-outline" label="ניהול מקוואות" color={Colors.mikveh}
+                <MenuRow icon="water-outline" label={tr("ניהול מקוואות")} color={Colors.mikveh}
                   onPress={() => openManage('ManageMikveh')} />
               )}
               {canManageContent && (
-                <MenuRow icon="gift-outline" label='ניהול גמ"חים' color="#B06B3A"
+                <MenuRow icon="gift-outline" label={tr("ניהול גמ\"חים")} color="#B06B3A"
                   badge={alerts.pendingGemachs > 0 ? String(alerts.pendingGemachs) : undefined}
                   onPress={() => openManage('ManageGemach',
                     alerts.pendingGemachs > 0 ? { initialTab: 'pending' } : undefined)} />
               )}
               {(roles.includes('eruv_manager') || canManageContent) && (
-                <MenuRow icon="shield-outline" label="ניהול עירוב" color={Colors.gold}
+                <MenuRow icon="shield-outline" label={tr("ניהול עירוב")} color={Colors.gold}
                   badge={alerts.eruvReports > 0 ? String(alerts.eruvReports) : undefined}
                   onPress={() => openManage('ManageEruv',
                     alerts.eruvReports > 0 ? { initialTab: 'reports' } : undefined)} />
               )}
               {isAdminRole && (
-                <MenuRow icon="people-outline" label="ניהול משתמשים" color={Colors.danger}
+                <MenuRow icon="people-outline" label={tr("ניהול משתמשים")} color={Colors.danger}
                   onPress={() => openManage('UserManagement')} />
               )}
               {isAdminRole && (
-                <MenuRow icon="globe-outline" label="ניהול ערים" color={Colors.primary}
+                <MenuRow icon="globe-outline" label={tr("ניהול ערים")} color={Colors.primary}
                   onPress={() => openManage('ManageCities')} />
               )}
               {isAdminRole && (
-                <MenuRow icon="time-outline" label="ניהול זמני העיר" color={Colors.gold}
+                <MenuRow icon="time-outline" label={tr("ניהול זמני העיר")} color={Colors.gold}
                   onPress={() => openManage('ManageZmanim')} />
               )}
               {canSeeReports(appUser) && (
-                <MenuRow icon="flag-outline" label="דיווחים על מידע שגוי" color={Colors.danger}
+                <MenuRow icon="flag-outline" label={tr("דיווחים על מידע שגוי")} color={Colors.danger}
                   badge={alerts.reports > 0 ? String(alerts.reports) : undefined}
                   onPress={() => openManage('ManageReports')} />
               )}
@@ -302,12 +313,12 @@ export default function ProfileScreen() {
 
         {/* Prayer reminders */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>תזכורות תפילה</Text>
+          <Text style={styles.sectionTitle}>{t('profile.prayerReminders')}</Text>
           <View style={styles.card}>
             {/* Master toggle */}
             <View style={styles.notifRow}>
               <Ionicons name="notifications-outline" size={20} color={Colors.primary} />
-              <Text style={styles.notifLabel}>הפעל תזכורות</Text>
+              <Text style={styles.notifLabel}>{t('profile.enableReminders')}</Text>
               <Switch
                 value={enabled}
                 onValueChange={setEnabled}
@@ -321,7 +332,7 @@ export default function ProfileScreen() {
               <View style={styles.expoGoNotice}>
                 <Ionicons name="information-circle-outline" size={16} color={Colors.gold} />
                 <Text style={styles.expoGoNoticeText}>
-                  התראות דורשות Development Build — לא זמינות ב-Expo Go
+                  {t('profile.expoGoNotice')}
                 </Text>
               </View>
             )}
@@ -337,14 +348,14 @@ export default function ProfileScreen() {
                   />
                   <Text style={styles.favHintText}>
                     {favoriteCount > 0
-                      ? `מקבל תזכורות עבור ${favoriteCount} בית${favoriteCount === 1 ? '' : 'י'} כנסת מועדפ${favoriteCount === 1 ? '' : 'ים'}`
-                      : 'סמן בתי כנסת כמועדפים (★) כדי לקבל תזכורות'}
+                      ? t('profile.favReminders', { count: favoriteCount })
+                      : t('profile.favHint')}
                   </Text>
                 </View>
 
                 {/* Minutes-before picker */}
                 <View style={styles.notifSubSection}>
-                  <Text style={styles.notifSubLabel}>כמה דקות לפני התפילה</Text>
+                  <Text style={styles.notifSubLabel}>{t('profile.minutesBefore')}</Text>
                   <View style={styles.minutesRow}>
                     {MINUTES_OPTIONS.map((m) => (
                       <TouchableOpacity
@@ -367,9 +378,9 @@ export default function ProfileScreen() {
                   <View style={styles.notifRow}>
                     <Ionicons name="volume-high-outline" size={20} color={Colors.primary} />
                     <View style={styles.alarmToggleText}>
-                      <Text style={styles.alarmToggleTitle}>צלצול כמו שעון מעורר</Text>
+                      <Text style={styles.alarmToggleTitle}>{t('profile.alarmTitle')}</Text>
                       <Text style={styles.alarmToggleHint}>
-                        בעוצמת האזעקה, ועובר גם ב״נא לא להפריע״
+                        {t('profile.alarmHint')}
                       </Text>
                     </View>
                     <Switch
@@ -388,19 +399,18 @@ export default function ProfileScreen() {
                   <TouchableOpacity style={styles.exactAlarmRow} onPress={openExactAlarmSettings}>
                     <Ionicons name="alarm-outline" size={18} color={Colors.gold} />
                     <View style={styles.exactAlarmText}>
-                      <Text style={styles.exactAlarmTitle}>תזכורות בזמן מדויק</Text>
+                      <Text style={styles.exactAlarmTitle}>{t('profile.exactTitle')}</Text>
                       <Text style={styles.exactAlarmBody}>
-                        אנדרואיד עלול לאחר תזכורות בכמה דקות. כדי שיגיעו בשעה
-                        המדויקת, אפשרו ״התראות ותזכורות״ עבור קהילה.
+                        {t('profile.exactBody')}
                       </Text>
                     </View>
-                    <Ionicons name="chevron-back-outline" size={16} color={Colors.textMuted} />
+                    <Ionicons name={fwdIcon(true)} size={16} color={Colors.textMuted} />
                   </TouchableOpacity>
                 )}
 
                 {/* Prayer type toggles */}
                 <View style={styles.notifSubSection}>
-                  <Text style={styles.notifSubLabel}>תפילות</Text>
+                  <Text style={styles.notifSubLabel}>{t('profile.prayers')}</Text>
                   <View style={styles.prayerCheckRow}>
                     {(['shacharit', 'mincha', 'maariv'] as const).map((p) => {
                       const active = notifSettings.prayers.includes(p);
@@ -416,7 +426,7 @@ export default function ProfileScreen() {
                             color={active ? Colors.white : Colors.textMuted}
                           />
                           <Text style={[styles.prayerChipTxt, active && styles.prayerChipTxtActive]}>
-                            {PRAYER_LABELS_HE[p]}
+                            {t('profile.' + p)}
                           </Text>
                         </TouchableOpacity>
                       );
@@ -432,11 +442,11 @@ export default function ProfileScreen() {
             prayer needs minutes' warning, an event needs enough time to get
             ready for it. */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>תזכורות אירועים</Text>
+          <Text style={styles.sectionTitle}>{t('profile.eventReminders')}</Text>
           <View style={styles.card}>
             <View style={styles.notifSubSection}>
               <Text style={styles.notifSubLabel}>
-                ברירת מחדל לאירוע חדש שמסמנים ★
+                {t('profile.eventDefault')}
               </Text>
               <View style={styles.leadRow}>
                 {EVENT_LEAD_OPTIONS.map((opt) => {
@@ -455,8 +465,7 @@ export default function ProfileScreen() {
                 })}
               </View>
               <Text style={styles.leadHint}>
-                עד {MAX_EVENT_LEAD_TIMES} תזכורות. לכל אירוע אפשר לקבוע זמנים
-                משלו בכרטיס שלו — כאן נקבע רק מה מוצע כברירת מחדל.
+                {t('profile.leadHint', { max: MAX_EVENT_LEAD_TIMES })}
               </Text>
             </View>
           </View>
@@ -464,32 +473,32 @@ export default function ProfileScreen() {
 
         {/* General settings */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>הגדרות</Text>
+          <Text style={styles.sectionTitle}>{t('profile.settings')}</Text>
           <View style={styles.card}>
             <MenuRow
               icon="language-outline"
-              label="שפה"
-              onPress={() => Alert.alert('בקרוב', 'תמיכה בשפות נוספות תתווסף בעתיד. כרגע האפליקציה זמינה בעברית בלבד.')}
-              badge="עברית"
+              label={t('profile.language')}
+              onPress={openLanguageChoice}
+              badge={LANGUAGES.find((l) => l.code === currentLang())?.native}
             />
             <MenuRow
               icon="location-outline"
-              label="עיר"
+              label={t('profile.city')}
               onPress={() => setCityPickerOpen(true)}
               badge={city?.name ?? '…'}
             />
             {!isGuest && (
               <MenuRow
                 icon="person-outline"
-                label="התאמה אישית"
+                label={t('profile.personal')}
                 onPress={openGenderChoice}
-                badge={appUser?.gender ? GENDER_LABEL[appUser.gender] : 'לא הוגדר'}
+                badge={appUser?.gender ? GENDER_LABEL[appUser.gender] : t('common.notSet')}
               />
             )}
             {!isGuest && (
               <MenuRow
                 icon="home-outline"
-                label="עיר בית"
+                label={t('profile.homeCity')}
                 onPress={openHomeCityPicker}
                 badge={homeCity?.name ?? '…'}
               />
@@ -518,14 +527,14 @@ export default function ProfileScreen() {
             that looked live and did nothing. */}
         <View style={styles.section}>
           <View style={styles.card}>
-            <MenuRow icon="information-circle-outline" label="אודות קהילה"
+            <MenuRow icon="information-circle-outline" label={t('profile.about')}
               onPress={() => navigation.navigate('About')} />
             {!!SUPPORT_URL && (
-              <MenuRow icon="help-circle-outline" label="עזרה ותמיכה"
+              <MenuRow icon="help-circle-outline" label={t('profile.help')}
                 onPress={() => openLink(SUPPORT_URL)} />
             )}
             {!!PRIVACY_POLICY_URL && (
-              <MenuRow icon="shield-outline" label="מדיניות פרטיות"
+              <MenuRow icon="shield-outline" label={t('profile.privacy')}
                 onPress={() => openLink(PRIVACY_POLICY_URL)} />
             )}
             {/* Play requires an in-app deletion path for any app offering
@@ -534,7 +543,7 @@ export default function ProfileScreen() {
                 manager gate or three levels down. Guests and demo have no
                 account to delete. */}
             {!isGuest && !isDemo && (
-              <MenuRow icon="trash-outline" label="מחיקת חשבון" color={Colors.danger}
+              <MenuRow icon="trash-outline" label={t('profile.deleteAccount')} color={Colors.danger}
                 onPress={() => navigation.navigate('DeleteAccount')} />
             )}
           </View>
@@ -548,14 +557,14 @@ export default function ProfileScreen() {
             ) : (
               <>
                 <Ionicons name="log-out-outline" size={18} color={Colors.danger} />
-                <Text style={styles.logoutText}>{isDemo ? 'יציאה ממצב הדגמה' : 'התנתקות'}</Text>
+                <Text style={styles.logoutText}>{isDemo ? t('profile.logoutDemo') : t('profile.logout')}</Text>
               </>
             )}
           </TouchableOpacity>
         )}
 
         <TouchableOpacity onPress={() => navigation.navigate('About')} activeOpacity={0.6}>
-          <Text style={styles.version}>קהילה {APP_VERSION} · פיילוט</Text>
+          <Text style={styles.version}>{t('profile.version', { v: APP_VERSION })}</Text>
         </TouchableOpacity>
       </View>
       </ScrollView>
@@ -674,7 +683,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.textSecondary,
     fontWeight: '500',
-    textAlign: 'right',
+    textAlign: 'auto',
   },
 
   // Expo Go notice
@@ -693,7 +702,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.gold,
     fontWeight: '500',
-    textAlign: 'right',
+    textAlign: 'auto',
   },
 
   leadRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' },
@@ -706,7 +715,7 @@ const styles = StyleSheet.create({
   leadChipTxtActive: { color: '#fff' },
   leadHint: {
     fontSize: 11.5, lineHeight: 16, color: Colors.textSecondary,
-    textAlign: 'right', marginTop: 10,
+    textAlign: 'auto', marginTop: 10,
   },
 
   alarmToggleText: { flex: 1 },
@@ -714,12 +723,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '500',
     color: Colors.text,
-    textAlign: 'right',
+    textAlign: 'auto',
   },
   alarmToggleHint: {
     fontSize: 11.5,
     color: Colors.textSecondary,
-    textAlign: 'right',
+    textAlign: 'auto',
     marginTop: 1,
   },
 
@@ -738,14 +747,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: Colors.gold,
-    textAlign: 'right',
+    textAlign: 'auto',
     marginBottom: 2,
   },
   exactAlarmBody: {
     fontSize: 12,
     lineHeight: 17,
     color: Colors.textSecondary,
-    textAlign: 'right',
+    textAlign: 'auto',
   },
 
   logoutBtn: {

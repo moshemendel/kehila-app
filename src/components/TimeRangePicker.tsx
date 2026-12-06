@@ -8,6 +8,7 @@ import { AppAlert as Alert } from './AppAlert';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Radius, Spacing } from '../utils/theme';
 import { DrumWheel, DRUM_H, DRUM_ITEM_H } from './DrumWheel';
+import { tr } from '../i18n/tr';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -66,8 +67,8 @@ export interface TimeRangePickerProps {
 
 export default function TimeRangePicker({
   value, onChange, style,
-  labelFrom = 'פתיחה',
-  labelTo   = 'סגירה',
+  labelFrom = tr("פתיחה"),
+  labelTo   = tr("סגירה"),
 }: TimeRangePickerProps) {
   const [visible,  setVisible]  = useState(false);
   const [drafts,   setDrafts]   = useState<RangeDraft[]>([]);
@@ -101,7 +102,7 @@ export default function TimeRangePicker({
   function handleConfirm() {
     for (let i = 0; i < drafts.length; i++) {
       if (toMin(drafts[i].start) >= toMin(drafts[i].end)) {
-        Alert.alert('שגיאה', `בטווח ${i + 1}: שעת הפתיחה חייבת להיות לפני שעת הסגירה`);
+        Alert.alert(tr("שגיאה"), tr("בטווח {{p0}}: שעת הפתיחה חייבת להיות לפני שעת הסגירה", { p0: i + 1 }));
         return;
       }
     }
@@ -113,7 +114,7 @@ export default function TimeRangePicker({
     <>
       {/* ── Collapsed trigger ─────────────────────────────────────────────── */}
       <TouchableOpacity
-        style={[tr.btn, !hasValue && tr.btnEmpty, style]}
+        style={[trs.btn, !hasValue && trs.btnEmpty, style]}
         onPress={handleOpen}
         activeOpacity={0.75}
       >
@@ -121,11 +122,11 @@ export default function TimeRangePicker({
         {hasValue ? (
           <View style={{ flex: 1, gap: 2 }}>
             {parsedRanges.map((r, i) => (
-              <Text key={i} style={tr.timeVal}>{r.start}–{r.end}</Text>
+              <Text key={i} style={trs.timeVal}>{r.start}–{r.end}</Text>
             ))}
           </View>
         ) : (
-          <Text style={tr.placeholder}>--:-- – --:--</Text>
+          <Text style={trs.placeholder}>--:-- – --:--</Text>
         )}
       </TouchableOpacity>
 
@@ -136,23 +137,23 @@ export default function TimeRangePicker({
         animationType="slide"
         onRequestClose={() => setVisible(false)}
       >
-        <View style={tr.overlay}>
+        <View style={trs.overlay}>
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setVisible(false)} />
-          <View style={tr.sheet}>
+          <View style={trs.sheet}>
 
-            <Text style={tr.title}>שעות פעילות</Text>
+            <Text style={trs.title}>{tr("שעות פעילות")}</Text>
 
             {drafts.map((draft, ri) => (
               <View key={ri}>
                 {ri > 0 && (
-                  <View style={tr.rangeHeader}>
+                  <View style={trs.rangeHeader}>
                     <TouchableOpacity
                       onPress={() => removeRange(ri)}
                       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     >
                     <Ionicons name="close-circle" size={20} color={Colors.textMuted} />
                     </TouchableOpacity>
-                    <Text style={tr.rangeHeaderTxt}>שעות פעילות נוספות</Text>
+                    <Text style={trs.rangeHeaderTxt}>{tr("שעות פעילות נוספות")}</Text>
                   </View>
                 )}
 
@@ -162,24 +163,24 @@ export default function TimeRangePicker({
                   Inside each timeGroup: row-reverse = physical LTR → HH : MM.
                 */}
 
-                <View style={tr.labelsRow}>
-                  <Text style={tr.colLabel}>{labelTo}</Text>
-                  <View style={tr.labelDivSpacer} />
-                  <Text style={tr.colLabel}>{labelFrom}</Text>
+                <View style={trs.labelsRow}>
+                  <Text style={trs.colLabel}>{labelTo}</Text>
+                  <View style={trs.labelDivSpacer} />
+                  <Text style={trs.colLabel}>{labelFrom}</Text>
                 </View>
 
-                <View style={tr.pickersRow}>
+                <View style={trs.pickersRow}>
                   {/* סגירה — RIGHT in RTL */}
-                  <View style={tr.timeGroup}>
-                    <View style={tr.lineTop} pointerEvents="none" />
-                    <View style={tr.lineBot} pointerEvents="none" />
+                  <View style={trs.timeGroup}>
+                    <View style={trs.lineTop} pointerEvents="none" />
+                    <View style={trs.lineBot} pointerEvents="none" />
                     <DrumWheel
                       key={`eh-${ri}-${modalKey}`}
                       values={HOURS}
                       selected={draft.end.hours}
                       onChange={(v) => updateDraft(ri, 'end', { ...draft.end, hours: v })}
                     />
-                    <Text style={tr.colon}>:</Text>
+                    <Text style={trs.colon}>:</Text>
                     <DrumWheel
                       key={`em-${ri}-${modalKey}`}
                       values={MINUTES}
@@ -188,19 +189,19 @@ export default function TimeRangePicker({
                     />
                   </View>
 
-                  <View style={tr.colDivider} />
+                  <View style={trs.colDivider} />
 
                   {/* פתיחה — LEFT in RTL */}
-                  <View style={tr.timeGroup}>
-                    <View style={tr.lineTop} pointerEvents="none" />
-                    <View style={tr.lineBot} pointerEvents="none" />
+                  <View style={trs.timeGroup}>
+                    <View style={trs.lineTop} pointerEvents="none" />
+                    <View style={trs.lineBot} pointerEvents="none" />
                     <DrumWheel
                       key={`sh-${ri}-${modalKey}`}
                       values={HOURS}
                       selected={draft.start.hours}
                       onChange={(v) => updateDraft(ri, 'start', { ...draft.start, hours: v })}
                     />
-                    <Text style={tr.colon}>:</Text>
+                    <Text style={trs.colon}>:</Text>
                     <DrumWheel
                       key={`sm-${ri}-${modalKey}`}
                       values={MINUTES}
@@ -213,18 +214,18 @@ export default function TimeRangePicker({
             ))}
 
             {drafts.length < 2 && (
-              <TouchableOpacity style={tr.addBtn} onPress={addRange}>
+              <TouchableOpacity style={trs.addBtn} onPress={addRange}>
                 <Ionicons name="add-circle-outline" size={18} color={Colors.primary} />
-                <Text style={tr.addBtnTxt}>הוסף שעות פעילות</Text>
+                <Text style={trs.addBtnTxt}>{tr("הוסף שעות פעילות")}</Text>
               </TouchableOpacity>
             )}
 
-            <View style={tr.actionRow}>
-              <TouchableOpacity style={tr.cancelBtn} onPress={() => setVisible(false)}>
-                <Text style={tr.cancelTxt}>ביטול</Text>
+            <View style={trs.actionRow}>
+              <TouchableOpacity style={trs.cancelBtn} onPress={() => setVisible(false)}>
+                <Text style={trs.cancelTxt}>{tr("ביטול")}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={tr.confirmBtn} onPress={handleConfirm}>
-                <Text style={tr.confirmTxt}>אישור</Text>
+              <TouchableOpacity style={trs.confirmBtn} onPress={handleConfirm}>
+                <Text style={trs.confirmTxt}>{tr("אישור")}</Text>
               </TouchableOpacity>
             </View>
 
@@ -237,7 +238,7 @@ export default function TimeRangePicker({
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
-const tr = StyleSheet.create({
+const trs = StyleSheet.create({
   btn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 12, paddingVertical: 10, flex: 1,

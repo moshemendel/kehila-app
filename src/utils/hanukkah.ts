@@ -1,4 +1,5 @@
 import { JewishCalendar } from 'kosher-zmanim';
+import { tr } from '../i18n/tr';
 
 /** How many days ahead of the first candle the home card appears. */
 const LEAD_DAYS = 7;
@@ -34,20 +35,20 @@ export function hanukkahStatus(date: Date = new Date()): HanukkahStatus | null {
   return null;
 }
 
-const ORDINALS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שביעי', 'שמיני'];
+const ORDINALS = ['נר ראשון', 'נר שני', 'נר שלישי', 'נר רביעי', 'נר חמישי', 'נר שישי', 'נר שביעי', 'נר שמיני'];
 
 export function hanukkahHeadline({ tonight, daysToFirst }: HanukkahStatus): string {
-  if (tonight) return `הערב מדליקים נר ${ORDINALS[tonight - 1]}`;
-  if (daysToFirst === 1) return 'מחר בערב: נר ראשון';
-  if (daysToFirst === 2) return 'נר ראשון בעוד יומיים';
-  if (daysToFirst > 1) return `נר ראשון בעוד ${daysToFirst} ימים`;
-  return 'זאת חנוכה';
+  if (tonight) return tr("הערב מדליקים {{p0}}", { p0: tr(ORDINALS[tonight - 1]) });
+  if (daysToFirst === 1) return tr("מחר בערב: נר ראשון");
+  if (daysToFirst === 2) return tr("נר ראשון בעוד יומיים");
+  if (daysToFirst > 1) return tr("נר ראשון בעוד {{daysToFirst}} ימים", { daysToFirst });
+  return tr("זאת חנוכה");
 }
 
 /** What changes when tonight's lighting meets Shabbat; null on other evenings. */
 export function hanukkahShabbatNote(date: Date, { tonight }: HanukkahStatus): string | null {
   if (!tonight) return null;
-  if (date.getDay() === 5) return 'ערב שבת: מדליקים נרות חנוכה לפני נרות שבת, בנרות שידלקו לפחות חצי שעה אחר צאת הכוכבים.';
-  if (date.getDay() === 6) return 'מוצאי שבת: מדליקים לאחר צאת השבת. סדר ההבדלה וההדלקה — לפי המנהג.';
+  if (date.getDay() === 5) return tr("ערב שבת: מדליקים נרות חנוכה לפני נרות שבת, בנרות שידלקו לפחות חצי שעה אחר צאת הכוכבים.");
+  if (date.getDay() === 6) return tr("מוצאי שבת: מדליקים לאחר צאת השבת. סדר ההבדלה וההדלקה — לפי המנהג.");
   return null;
 }

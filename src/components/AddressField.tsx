@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Radius } from '../utils/theme';
 import { useAreas } from '../hooks/useAreas';
 import { fetchOfficialStreets, resolveCbsCode } from '../services/officialStreets';
+import { tr } from '../i18n/tr';
 
 /**
  * Address as street + house number. The street completes from the locality's
@@ -98,7 +99,7 @@ export default function AddressField({ value, onChange, cityId, areaId, inputSty
           onFocus={() => setFocused(true)}
           // Typed the official name with other punctuation — take the registry's spelling.
           onBlur={() => { setFocused(false); if (exact && exact !== street) update(exact, num); }}
-          placeholder={official ? 'רחוב — הקלידו לחיפוש' : 'רחוב'}
+          placeholder={official ? tr("רחוב — הקלידו לחיפוש") : tr("רחוב")}
           placeholderTextColor={Colors.textMuted}
           textAlign="right"
           editable={editable}
@@ -108,7 +109,7 @@ export default function AddressField({ value, onChange, cityId, areaId, inputSty
           style={[inputStyle, s.num]}
           value={num}
           onChangeText={(v) => update(street, v.replace(/\s+/g, ''))}
-          placeholder="מס׳"
+          placeholder={tr("מס׳")}
           placeholderTextColor={Colors.textMuted}
           textAlign="center"
           keyboardType="numbers-and-punctuation"
@@ -129,7 +130,7 @@ export default function AddressField({ value, onChange, cityId, areaId, inputSty
       {flagged && !(focused && matches.length > 0) && (
         <View style={s.warn}>
           <Ionicons name="warning-outline" size={13} color={Colors.gold} />
-          <Text style={s.warnTxt}>הרחוב לא ברשימת הרחובות הרשמית — בחרו רחוב מהרשימה</Text>
+          <Text style={s.warnTxt}>{tr("הרחוב לא ברשימת הרחובות הרשמית — בחרו רחוב מהרשימה")}</Text>
         </View>
       )}
     </View>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { City } from '../types';
 import { getCity, updateCityElevation, fetchElevationFromApi } from '../services/cities';
+import { tr } from '../i18n/tr';
 
 interface UseCityResult {
   city: City | null;
@@ -62,7 +63,7 @@ function fetchCity(cityId: string): Promise<void> {
       cache.set(cityId, {
         city: cache.get(cityId)?.city ?? null,
         loading: false,
-        error: e?.message ?? 'שגיאה בטעינת נתוני העיר',
+        error: e?.message ?? tr("שגיאה בטעינת נתוני העיר"),
       });
     } finally {
       inFlight.delete(cityId);

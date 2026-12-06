@@ -21,12 +21,14 @@ import { useKashrutUpdates } from '../../context/KashrutUpdatesContext';
 import { useAnalyticsTrack } from '../../services/analytics';
 import { Colors, Spacing, Radius } from '../../utils/theme';
 import { haversineKm, formatDist } from '../../utils/location';
+import { fwdIcon } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const CATEGORY_OPTIONS = CATEGORY_META.map((c) => ({ key: c.key, label: `${c.icon} ${c.label}` }));
+const categoryOptions = () => CATEGORY_META.map((c) => ({ key: c.key, label: `${c.icon} ${c.label}` }));
 
-const BUSINESS_TYPE_OPTIONS = BUSINESS_TYPE_META.map((t) => ({ key: t.key, label: `${t.icon} ${t.plural}` }));
+const businessTypeOptions = () => BUSINESS_TYPE_META.map((t) => ({ key: t.key, label: `${t.icon} ${t.plural}` }));
 
 const DEFAULT_REGION: Region = {
   latitude: 31.7767, longitude: 35.2988, latitudeDelta: 0.018, longitudeDelta: 0.018,
@@ -115,12 +117,12 @@ export default function BusinessesScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('הרשאת מיקום', 'כדי למיין לפי מרחק, יש לאפשר גישה למיקום בהגדרות');
+        Alert.alert(tr("הרשאת מיקום"), tr("כדי למיין לפי מרחק, יש לאפשר גישה למיקום בהגדרות"));
         setSort('alpha'); return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       setUserLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-    } catch { Alert.alert('שגיאה', 'לא ניתן לקבל מיקום'); setSort('alpha'); }
+    } catch { Alert.alert(tr("שגיאה"), tr("לא ניתן לקבל מיקום")); setSort('alpha'); }
     finally { setLocLoading(false); }
   }
 
@@ -174,8 +176,8 @@ export default function BusinessesScreen() {
       {/* ── Header ────────────────────────────────────────────────────────── */}
       <ScreenHeader
         color={Colors.kosher}
-        title="בתי עסק"
-        titleSuffix={loading ? undefined : `(${visible.length} מתוך ${businesses.filter((r) => !r.isHidden).length})`}
+        title={tr("בתי עסק")}
+        titleSuffix={loading ? undefined : tr("({{length}} מתוך {{length_}})", { length: visible.length, length_: businesses.filter((r) => !r.isHidden).length })}
         actions={
           <>
             {/* Map / List toggle */}
@@ -199,7 +201,7 @@ export default function BusinessesScreen() {
           <Ionicons name="search-outline" size={18} color={Colors.textSecondary} />
           <TextInput scrollEnabled={false}
             style={s.searchInput}
-            placeholder="חפש עסק..."
+            placeholder={tr("חפש עסק...")}
             value={search}
             onChangeText={setSearch}
             textAlign="right"
@@ -233,16 +235,16 @@ export default function BusinessesScreen() {
           )}
           <View style={{ flex: 1 }}>
             <Text style={s.kashrutTitle}>
-              {kashrutCount > 0 && hasDowngrade ? '⚠️ ' : ''}עדכוני כשרות
+              {kashrutCount > 0 && hasDowngrade ? '⚠️ ' : ''}{tr("עדכוני כשרות")}
             </Text>
             <Text style={s.kashrutSub}>
               {kashrutCount > 0
-                ? (hasDowngrade ? 'כולל ירידת כשרות · לחץ לצפייה' : 'לחץ לצפייה בעדכונים')
-                : 'הכל נקרא · לחץ לצפייה'}
+                ? (hasDowngrade ? tr("כולל ירידת כשרות · לחץ לצפייה") : tr("לחץ לצפייה בעדכונים"))
+                : tr("הכל נקרא · לחץ לצפייה")}
             </Text>
           </View>
           <Ionicons
-            name="chevron-back"
+            name={fwdIcon()}
             size={18}
             color={kashrutCount > 0 && hasDowngrade ? Colors.danger : Colors.kosher}
           />
@@ -254,26 +256,26 @@ export default function BusinessesScreen() {
         values={filters}
         onChange={(key, val) => setFilters((p) => ({ ...p, [key]: val }))}
         filters={[
-          { key: 'businessType', label: 'אופי', options: BUSINESS_TYPE_OPTIONS, activeColor: Colors.kosher },
-          { key: 'category',     label: 'סוג',  options: CATEGORY_OPTIONS,       activeColor: Colors.kosher },
+          { key: 'businessType', label: tr("אופי"), options: businessTypeOptions(), activeColor: Colors.kosher },
+          { key: 'category',     label: tr("סוג"),  options: categoryOptions(),      activeColor: Colors.kosher },
           ...(availableNeighborhoods.length > 0
-            ? [{ key: 'neighborhood', label: 'שכונה', options: availableNeighborhoods, activeColor: Colors.kosher }]
+            ? [{ key: 'neighborhood', label: tr("שכונה"), options: availableNeighborhoods, activeColor: Colors.kosher }]
             : []),
           ...(availableCertTags.length > 0
-            ? [{ key: 'kashrut', label: 'כשרות', options: availableCertTags.map((t) => ({ key: t, label: t })), activeColor: Colors.kosher }]
+            ? [{ key: 'kashrut', label: tr("כשרות"), options: availableCertTags.map((t) => ({ key: t, label: tr(t) })), activeColor: Colors.kosher }]
             : []),
         ]}
         sortSlot={
           <View style={s.sortGroup}>
             <TouchableOpacity style={[s.sortBtn, sort === 'alpha' && s.sortBtnActive]} onPress={() => handleSort('alpha')}>
               <Ionicons name="text-outline" size={13} color={sort === 'alpha' ? Colors.white : Colors.kosher} />
-              <Text style={[s.sortTxt, sort === 'alpha' && s.sortTxtActive]}>א–ת</Text>
+              <Text style={[s.sortTxt, sort === 'alpha' && s.sortTxtActive]}>{tr("א–ת")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[s.sortBtn, sort === 'distance' && s.sortBtnActive]} onPress={() => handleSort('distance')}>
               {locLoading
                 ? <ActivityIndicator size="small" color={sort === 'distance' ? Colors.white : Colors.kosher} />
                 : <Ionicons name="navigate-outline" size={13} color={sort === 'distance' ? Colors.white : Colors.kosher} />}
-              <Text style={[s.sortTxt, sort === 'distance' && s.sortTxtActive]}>מרחק</Text>
+              <Text style={[s.sortTxt, sort === 'distance' && s.sortTxtActive]}>{tr("מרחק")}</Text>
             </TouchableOpacity>
           </View>
         }
@@ -283,7 +285,7 @@ export default function BusinessesScreen() {
       {loading ? (
         <ActivityIndicator color={Colors.kosher} style={{ marginTop: 60 }} size="large" />
       ) : error ? (
-        <Text style={s.errorText}>שגיאה בטעינת הנתונים: {error}</Text>
+        <Text style={s.errorText}>{tr("שגיאה בטעינת הנתונים:")}{' '}{error}</Text>
       ) : viewMode === 'list' ? (
 
         /* ── LIST MODE — full-height scrollable list ── */
@@ -296,7 +298,7 @@ export default function BusinessesScreen() {
           {visible.length === 0 ? (
             <View style={s.empty}>
               <Ionicons name="restaurant-outline" size={48} color={Colors.textMuted} />
-              <Text style={s.emptyText}>לא נמצאו עסקים</Text>
+              <Text style={s.emptyText}>{tr("לא נמצאו עסקים")}</Text>
             </View>
           ) : (
             visible.map((r) => {

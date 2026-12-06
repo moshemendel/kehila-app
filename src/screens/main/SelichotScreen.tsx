@@ -16,9 +16,10 @@ import { collectSelichot, type SelichotOccurrence } from '../../utils/selichotSl
 import { selichotDayLabel } from '../../utils/selichot';
 import { reachInTime, formatMinutes } from '../../utils/travel';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
+import { tr } from '../../i18n/tr';
 
 function formatDist(km: number): string {
-  return km < 1 ? `${Math.round(km * 1000)} מ'` : `${km.toFixed(1)} ק"מ`;
+  return km < 1 ? tr("{{p0}} מ'", { p0: Math.round(km * 1000) }) : tr("{{p0}} ק\"מ", { p0: km.toFixed(1) });
 }
 
 export default function SelichotScreen() {
@@ -110,8 +111,8 @@ export default function SelichotScreen() {
 
   const filters: FilterConfig[] = useMemo(() => {
     const out: FilterConfig[] = [];
-    if (nusachOptions.length > 1) out.push({ key: 'nusach', label: 'נוסח', options: nusachOptions });
-    if (neighborhoodOptions.length > 1) out.push({ key: 'neighborhood', label: 'שכונה', options: neighborhoodOptions });
+    if (nusachOptions.length > 1) out.push({ key: 'nusach', label: tr("נוסח"), options: nusachOptions });
+    if (neighborhoodOptions.length > 1) out.push({ key: 'neighborhood', label: tr("שכונה"), options: neighborhoodOptions });
     return out;
   }, [nusachOptions, neighborhoodOptions]);
 
@@ -157,7 +158,7 @@ export default function SelichotScreen() {
           one, but that also covered the bottom tab bar and left no way back
           except the header arrow. As a tab it keeps the bar and brings its
           own title. */}
-      <ScreenHeader color={Colors.goldDeep} title="סליחות" />
+      <ScreenHeader color={Colors.goldDeep} title={tr("סליחות")} />
 
       {filters.length > 0 && (
         <FilterBar
@@ -174,7 +175,7 @@ export default function SelichotScreen() {
                 size={14}
                 color={Colors.gold}
               />
-              <Text style={s.sortTxt}>{sort === 'closest' ? 'הקרוב' : 'המוקדם'}</Text>
+              <Text style={s.sortTxt}>{sort === 'closest' ? tr("הקרוב") : tr("המוקדם")}</Text>
             </TouchableOpacity>
           }
         />
@@ -202,7 +203,7 @@ export default function SelichotScreen() {
                   {night.label.split(' · ')[0]}
                 </Text>
                 <Text style={[s.dayTabSub, active && s.dayTabTxtOn]}>
-                  {night.label.split(' · ')[1] ?? `${night.occurrences.length} מניינים`}
+                  {night.label.split(' · ')[1] ?? tr("{{length}} מניינים", { length: night.occurrences.length })}
                 </Text>
               </TouchableOpacity>
             );
@@ -214,9 +215,9 @@ export default function SelichotScreen() {
         {visibleNights.length === 0 ? (
           <View style={s.empty}>
             <Ionicons name="moon-outline" size={48} color={Colors.textMuted} />
-            <Text style={s.emptyTxt}>אין מניני סליחות להצגה</Text>
+            <Text style={s.emptyTxt}>{tr("אין מניני סליחות להצגה")}</Text>
             <Text style={s.emptyHint}>
-              בתי הכנסת מזינים את זמני הסליחות דרך מסך הניהול
+              {tr("בתי הכנסת מזינים את זמני הסליחות דרך מסך הניהול")}
             </Text>
           </View>
         ) : (
@@ -225,7 +226,7 @@ export default function SelichotScreen() {
               <View style={s.nightHeader}>
                 <Text style={s.nightTitle}>{shownNight.label}</Text>
                 <Text style={s.nightCount}>
-                  {shownNight.occurrences.length === 1 ? 'מניין אחד' : `${shownNight.occurrences.length} מניינים`}
+                  {shownNight.occurrences.length === 1 ? tr("מניין אחד") : tr("{{length}} מניינים", { length: shownNight.occurrences.length })}
                 </Text>
               </View>
 
@@ -269,9 +270,9 @@ export default function SelichotScreen() {
                         <Text style={[s.travelTxt, reach.kind === 'late' && s.travelTxtOff]}>
                           {formatMinutes(reach.driveMin)}
                         </Text>
-                        {reach.kind === 'late' && <Text style={s.reachLateTxt}>· לא תספיק</Text>}
-                        {reach.kind === 'drive-only' && <Text style={s.reachTightTxt}>· ברכב בלבד</Text>}
-                        {reach.kind === 'walk-tight' && <Text style={s.reachTightTxt}>· בקושי תספיק</Text>}
+                        {reach.kind === 'late' && <Text style={s.reachLateTxt}>{tr("· לא תספיק")}</Text>}
+                        {reach.kind === 'drive-only' && <Text style={s.reachTightTxt}>{tr("· ברכב בלבד")}</Text>}
+                        {reach.kind === 'walk-tight' && <Text style={s.reachTightTxt}>{tr("· בקושי תספיק")}</Text>}
                       </View>
                     )}
                   </View>

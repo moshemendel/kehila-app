@@ -14,6 +14,7 @@
 import { JewishCalendar, HebrewDateFormatter } from 'kosher-zmanim';
 import { calcZmanim, minToStr, ZmanimSettings } from './zmanim';
 import { City } from '../types';
+import { tr } from '../i18n/tr';
 
 const fmt = new HebrewDateFormatter();
 fmt.setHebrewFormat(true);
@@ -111,13 +112,13 @@ export function getShabbatLock(
   if (isShabbatDay) {
     let parasha = '';
     try { parasha = fmt.formatParsha(jcal(activeDate)) || ''; } catch {}
-    return { locked: true, kind: 'shabbat', title: 'שבת שלום', parasha, reopenAt };
+    return { locked: true, kind: 'shabbat', title: tr("שבת שלום"), parasha, reopenAt };
   }
 
-  let title = 'חג שמח';
+  let title = tr("חג שמח");
   try {
     const yt = fmt.formatYomTov(jcal(activeDate));
-    if (yt) title = `${yt} · חג שמח`;
+    if (yt) title = tr("{{yt}} · חג שמח", { yt });
   } catch {}
   return { locked: true, kind: 'yomtov', title, reopenAt };
 }

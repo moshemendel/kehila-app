@@ -8,14 +8,15 @@ import { submitContentReport } from '../services/reports';
 import { useAuth } from '../context/AuthContext';
 import { ReportEntityType, ReportReason } from '../types';
 import { Colors, Spacing, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 const REASONS: { key: ReportReason; label: string; icon: string }[] = [
-  { key: 'wrong_hours',    label: 'שעות לא נכונות',    icon: 'time-outline' },
-  { key: 'wrong_contact',  label: 'טלפון / איש קשר',    icon: 'call-outline' },
-  { key: 'wrong_location', label: 'מיקום או כתובת',     icon: 'location-outline' },
-  { key: 'closed',         label: 'המקום סגור / לא פעיל', icon: 'close-circle-outline' },
-  { key: 'wrong_details',  label: 'פרטים אחרים שגויים',  icon: 'document-text-outline' },
-  { key: 'other',          label: 'אחר',                icon: 'ellipsis-horizontal' },
+  { key: 'wrong_hours',    get label() { return tr("שעות לא נכונות"); },    icon: 'time-outline' },
+  { key: 'wrong_contact',  get label() { return tr("טלפון / איש קשר"); },    icon: 'call-outline' },
+  { key: 'wrong_location', get label() { return tr("מיקום או כתובת"); },     icon: 'location-outline' },
+  { key: 'closed',         get label() { return tr("המקום סגור / לא פעיל"); }, icon: 'close-circle-outline' },
+  { key: 'wrong_details',  get label() { return tr("פרטים אחרים שגויים"); },  icon: 'document-text-outline' },
+  { key: 'other',          get label() { return tr("אחר"); },                icon: 'ellipsis-horizontal' },
 ];
 
 interface Props {
@@ -45,7 +46,7 @@ export default function ReportContentModal({
   async function handleSubmit() {
     if (!reason || saving) return;
     if (!appUser?.uid) {
-      Alert.alert('שגיאה', 'יש להתחבר כדי לדווח');
+      Alert.alert(tr("שגיאה"), tr("יש להתחבר כדי לדווח"));
       return;
     }
     setSaving(true);
@@ -61,9 +62,9 @@ export default function ReportContentModal({
         userName: appUser.displayName ?? undefined,
       });
       onClose();
-      Alert.alert('תודה!', 'הדיווח נשלח למנהלי הקהילה ויטופל בהקדם.');
+      Alert.alert(tr("תודה!"), tr("הדיווח נשלח למנהלי הקהילה ויטופל בהקדם."));
     } catch (e: any) {
-      Alert.alert('שגיאה', e?.message ?? 'לא ניתן לשלוח את הדיווח');
+      Alert.alert(tr("שגיאה"), e?.message ?? tr("לא ניתן לשלוח את הדיווח"));
     } finally {
       setSaving(false);
     }
@@ -73,7 +74,7 @@ export default function ReportContentModal({
     <BottomSheetModal
       visible={visible}
       onClose={onClose}
-      title="דיווח על מידע שגוי"
+      title={tr("דיווח על מידע שגוי")}
       maxHeight="85%"
       avoidKeyboard
       sheetStyle={s.sheet}
@@ -87,7 +88,7 @@ export default function ReportContentModal({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={s.scrollBody}
       >
-        <Text style={s.label}>מה לא נכון?</Text>
+        <Text style={s.label}>{tr("מה לא נכון?")}</Text>
         <View style={s.reasons}>
           {REASONS.map((r) => {
           const active = reason === r.key;
@@ -105,12 +106,12 @@ export default function ReportContentModal({
         })}
         </View>
 
-        <Text style={s.label}>פרטים נוספים (לא חובה)</Text>
+        <Text style={s.label}>{tr("פרטים נוספים (לא חובה)")}</Text>
         <TextInput
           style={s.input}
           value={details}
           onChangeText={setDetails}
-          placeholder="למשל: שחרית עברה ל-6:15"
+          placeholder={tr("למשל: שחרית עברה ל-6:15")}
           placeholderTextColor={Colors.textMuted}
           textAlign="right"
           multiline
@@ -125,7 +126,7 @@ export default function ReportContentModal({
       >
         {saving
           ? <ActivityIndicator color={Colors.white} />
-          : <Text style={s.submitTxt}>שלח דיווח</Text>}
+          : <Text style={s.submitTxt}>{tr("שלח דיווח")}</Text>}
       </TouchableOpacity>
     </BottomSheetModal>
   );

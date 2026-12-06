@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { localizeList } from '../i18n/localize';
+import type { Lang } from '../i18n';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { Gemach } from '../types';
@@ -24,5 +27,8 @@ export function useGemachs(cityId: string) {
     );
   }, [cityId]);
 
-  return { gemachs, loading };
+    const { i18n } = useTranslation();
+  const shown = useMemo(() => localizeList(gemachs as object[], i18n.language as Lang) as typeof gemachs, [gemachs, i18n.language]);
+
+  return { gemachs: shown, loading };
 }

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/tr';
 import type { Shiur, ShiurAudience, Synagogue, Gender, StudyFramework, StudyFrameworkKind, StudyFrameworkAudience } from '../types';
 import type { ZmanimResult } from './zmanim';
 import { activeTiming, describeAnchor, resolveSlotTime, slotRunsInSeason } from './prayerUtils';
@@ -38,14 +39,14 @@ export const SHIUR_TOPICS = [
 ] as const;
 
 export const AUDIENCE_LABEL: Record<ShiurAudience, string> = {
-  men: 'גברים', women: 'נשים', all: 'כולם',
+  get men() { return tr('גברים'); }, get women() { return tr('נשים'); }, get all() { return tr('כולם'); },
 };
 
 // Checked in order, first hit wins. Keywords are matched against title and
 // description, so a shiur filed before `topic` existed still lands somewhere
 // sensible instead of all piling into "אחר".
 const TOPIC_KEYWORDS: [string, RegExp][] = [
-  ['גמרא',       /גמרא|גמ'|מסכת|תלמוד|דף יומי|בבא|סוגי/],
+  ['גמרא',       /גמרא|עין יעקב|גמ'|מסכת|תלמוד|דף יומי|בבא|סוגי/],
   ['הלכה',       /הלכ|שולחן ערוך|שו"ע|משנה ברורה|פסק|דיני/],
   ['פרשת שבוע',  /פרשת|פרשה|פרשת השבוע|חומש|שבועית/],
   ['תנ"ך',       /תנ"ך|תנך|נביא|תהילים|ספר |נ"ך/],
@@ -135,10 +136,10 @@ export function collectCityShiurim(
 }
 
 export const FRAMEWORK_KIND_LABEL: Record<StudyFrameworkKind, string> = {
-  get kollel() { return 'כולל'; }, get midrashia() { return 'מדרשיה'; },
+  get kollel() { return tr('כולל'); }, get midrashia() { return tr('מדרשיה'); },
 };
 export const FRAMEWORK_AUDIENCE_LABEL: Record<StudyFrameworkAudience, string> = {
-  get 'baalei-batim'() { return 'בעלי בתים'; }, get avrechim() { return 'אברכים'; }, get all() { return 'כולם'; },
+  get 'baalei-batim'() { return tr('בעלי בתים'); }, get avrechim() { return tr('אברכים'); }, get all() { return tr('כולם'); },
 };
 
 export interface FrameworkItem {

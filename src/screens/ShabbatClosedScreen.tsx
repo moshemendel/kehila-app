@@ -3,6 +3,7 @@ import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Colors, Spacing, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 interface Props {
   title: string;            // "שבת שלום" / "סוכות · חג שמח"
@@ -14,7 +15,7 @@ interface Props {
 }
 
 export default function ShabbatClosedScreen({ title, kind, parasha, reopenAt, onDevBypass }: Props) {
-  const reopenWord = kind === 'yomtov' ? 'בצאת החג' : 'בצאת השבת';
+  const reopenWord = kind === 'yomtov' ? tr("בצאת החג") : tr("בצאת השבת");
 
   return (
     <LinearGradient
@@ -30,12 +31,12 @@ export default function ShabbatClosedScreen({ title, kind, parasha, reopenAt, on
 
         <View style={styles.divider} />
 
-        <Text style={styles.msg}>האפליקציה סגורה בשבת ובחג</Text>
-        <Text style={styles.msgSub}>מתוך כבוד לקדושת היום 🤍</Text>
+        <Text style={styles.msg}>{tr("האפליקציה סגורה בשבת ובחג")}</Text>
+        <Text style={styles.msgSub}>{tr("מתוך כבוד לקדושת היום 🤍")}</Text>
 
         {!!reopenAt && (
           <View style={styles.reopenBox}>
-            <Text style={styles.reopenLabel}>האפליקציה תשוב לפעול {reopenWord}</Text>
+            <Text style={styles.reopenLabel}>{tr("האפליקציה תשוב לפעול")}{' '}{reopenWord}</Text>
             <Text style={styles.reopenTime}>{reopenAt}</Text>
           </View>
         )}
@@ -43,7 +44,7 @@ export default function ShabbatClosedScreen({ title, kind, parasha, reopenAt, on
 
       {!!onDevBypass && (
         <TouchableOpacity style={styles.devBtn} onPress={onDevBypass} activeOpacity={0.7}>
-          <Text style={styles.devTxt}>(dev) המשך בכל זאת</Text>
+          <Text style={styles.devTxt}>{tr("(dev) המשך בכל זאת")}</Text>
         </TouchableOpacity>
       )}
     </LinearGradient>

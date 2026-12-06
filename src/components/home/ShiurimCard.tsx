@@ -12,6 +12,7 @@ import { collectCityShiurim, collectCityFrameworks, audienceFits, defaultAudienc
 import { useCity } from '../../hooks/useCity';
 import { HOME_CARDS } from '../../utils/homeCards';
 import HomeCardShell, { HomeCardProps, HomeCardRow, homeCardText } from './HomeCardShell';
+import { tr } from '../../i18n/tr';
 
 const MAX_ROWS = 3;
 
@@ -63,7 +64,7 @@ export default function ShiurimCard({ tick, onLongPress }: HomeCardProps & { tic
       onLongPress={onLongPress}
     >
       {upcoming.length === 0 ? (
-        <Text style={homeCardText.detail}>{pending ? 'טוען נתונים…' : 'אין עוד שיעורים היום'}</Text>
+        <Text style={homeCardText.detail}>{pending ? tr("טוען נתונים…") : tr("אין עוד שיעורים היום")}</Text>
       ) : (
         upcoming.map((i) => (
           <HomeCardRow
@@ -85,7 +86,7 @@ export default function ShiurimCard({ tick, onLongPress }: HomeCardProps & { tic
           style={{ marginTop: 6 }}
         >
           <Text style={[homeCardText.detail, { color, fontWeight: '700' }]}>
-            {"כוללים ומדרשיות"} ({frameworkCount}) ›
+            {tr("כוללים ומדרשיות")} ({frameworkCount}) ›
           </Text>
         </TouchableOpacity>
       )}

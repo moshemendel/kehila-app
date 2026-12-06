@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCityId } from '../hooks/useCityId';
 import { useCities } from '../hooks/useCities';
 import { useAppForegroundTick } from '../hooks/useAppForegroundTick';
+import { tr } from '../i18n/tr';
 
 const DISMISSED_KEY = '@city_gps_prompt_dismissed_v1';
 
@@ -54,12 +55,12 @@ export default function CityGpsPrompt() {
 
         if (match) {
           Alert.alert(
-            'שינוי מיקום',
-            `שלום! שמנו לב שאתה נמצא ב${match.name}. האם תרצה לראות את המידע עבור העיר הזו?`,
+            tr("שינוי מיקום"),
+            tr("שלום! שמנו לב שאתה נמצא ב{{name}}. האם תרצה לראות את המידע עבור העיר הזו?", { name: match.name }),
             [
-              { text: 'לא תודה', style: 'cancel', onPress: () => AsyncStorage.setItem(DISMISSED_KEY, dismissKey) },
+              { text: tr("לא תודה"), style: 'cancel', onPress: () => AsyncStorage.setItem(DISMISSED_KEY, dismissKey) },
               {
-                text: 'כן, עדכן',
+                text: tr("כן, עדכן"),
                 onPress: () => {
                   AsyncStorage.setItem(DISMISSED_KEY, dismissKey);
                   switchCity(match.id);
@@ -69,9 +70,9 @@ export default function CityGpsPrompt() {
           );
         } else {
           Alert.alert(
-            'שירות עדיין לא זמין',
-            `שלום! שמנו לב שאתה נמצא ב${detectedName}. לצערנו השירות עדיין לא זמין ב${detectedName}.`,
-            [{ text: 'הבנתי', onPress: () => AsyncStorage.setItem(DISMISSED_KEY, dismissKey) }],
+            tr("שירות עדיין לא זמין"),
+            tr("שלום! שמנו לב שאתה נמצא ב{{detectedName}}. לצערנו השירות עדיין לא זמין ב{{detectedName_}}.", { detectedName, detectedName_: detectedName }),
+            [{ text: tr("הבנתי"), onPress: () => AsyncStorage.setItem(DISMISSED_KEY, dismissKey) }],
           );
         }
       } catch {

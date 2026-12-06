@@ -2,11 +2,12 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Colors, Spacing, Radius } from '../utils/theme';
 import type { Gender } from '../types';
+import { tr } from '../i18n/tr';
 
 export const GENDER_OPTIONS: { key: Gender; label: string }[] = [
-  { key: 'male',   label: 'גבר' },
-  { key: 'female', label: 'אישה' },
-  { key: 'any',    label: 'לא משנה' },
+  { key: 'male',   get label() { return tr("גבר"); } },
+  { key: 'female', get label() { return tr("אישה"); } },
+  { key: 'any',    get label() { return tr("לא משנה"); } },
 ];
 
 /**

@@ -10,6 +10,7 @@ import {
   parseTimeToMinutes,
   nowInMinutes,
 } from '../utils/prayerUtils';
+import { tr } from '../i18n/tr';
 
 interface Props {
   synagogue: Synagogue;
@@ -90,7 +91,7 @@ export default function PrayerTimesCard({ synagogue, onPress }: Props) {
         </View>
         {next && (
           <View style={styles.nextBadge}>
-            <Text style={styles.nextBadgeLabel}>הבא</Text>
+            <Text style={styles.nextBadgeLabel}>{tr("הבא")}</Text>
             <Text style={styles.nextBadgeTime}>{next.nextTime}</Text>
             <Text style={styles.nextBadgePrayer}>{formatPrayerLabel(next.type)}</Text>
           </View>
@@ -100,17 +101,17 @@ export default function PrayerTimesCard({ synagogue, onPress }: Props) {
       {schedule && (
         <View style={styles.prayersGrid}>
           <PrayerRow
-            label="שחרית"
+            label={tr("שחרית")}
             times={schedule.shacharit}
             isNext={next?.type === 'shacharit'}
           />
           <PrayerRow
-            label="מנחה"
+            label={tr("מנחה")}
             times={schedule.mincha}
             isNext={next?.type === 'mincha'}
           />
           <PrayerRow
-            label="ערבית"
+            label={tr("ערבית")}
             times={schedule.maariv}
             isNext={next?.type === 'maariv'}
           />
@@ -118,7 +119,7 @@ export default function PrayerTimesCard({ synagogue, onPress }: Props) {
       )}
 
       {synagogue.rabbi && (
-        <Text style={styles.rabbi}>רב: {synagogue.rabbi}</Text>
+        <Text style={styles.rabbi}>{tr("רב:")}{' '}{synagogue.rabbi}</Text>
       )}
     </TouchableOpacity>
   );

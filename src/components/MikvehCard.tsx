@@ -9,9 +9,10 @@ import { hoursTextForDay, openStatus, openStatusLabel } from '../utils/appointme
 import { useTodayZmanim } from '../hooks/useTodayZmanim';
 import { useAppForegroundTick } from '../hooks/useAppForegroundTick';
 import LocationEditModal from './LocationEditModal';
+import { tr } from '../i18n/tr';
 
 const TYPE_LABELS: Record<string, string> = {
-  women: 'נשים', men: 'גברים', both: 'גברים ונשים',
+  get women() { return tr("נשים"); }, get men() { return tr("גברים"); }, get both() { return tr("גברים ונשים"); },
 };
 
 interface Props {
@@ -41,7 +42,7 @@ export default function MikvehCard({ mikveh, distLabel, canManage, onPress, card
     : status.kind === 'opensLater' ? styles.hoursLater
     : status.kind === 'closedForToday' || status.kind === 'closedToday' ? styles.hoursClosed
     : styles.hoursUnknown;
-  const statusText = status.kind === 'unclear' ? `היום: ${todayHours}`
+  const statusText = status.kind === 'unclear' ? tr("היום: {{todayHours}}", { todayHours })
     : status.kind === 'open' || status.kind === 'opensLater' || status.kind === 'closedForToday'
       ? `${openStatusLabel(status)} · ${todayHours}`
       : openStatusLabel(status);
@@ -73,7 +74,7 @@ export default function MikvehCard({ mikveh, distLabel, canManage, onPress, card
         {mikveh.requiresAppointment && (
           <View style={styles.apptRow}>
             <Ionicons name="calendar-outline" size={14} color={Colors.warning} />
-            <Text style={styles.apptText}>נדרשת הזמנה מראש</Text>
+            <Text style={styles.apptText}>{tr("נדרשת הזמנה מראש")}</Text>
           </View>
         )}
 
@@ -88,12 +89,12 @@ export default function MikvehCard({ mikveh, distLabel, canManage, onPress, card
           )}
           <TouchableOpacity style={styles.mapsBtn} onPress={() => navigateTo({ latitude: mikveh.latitude, longitude: mikveh.longitude, address: mikveh.address })}>
             <Ionicons name="map-outline" size={16} color="#1A73E8" />
-            <Text style={styles.mapsText}>ניווט</Text>
+            <Text style={styles.mapsText}>{tr("ניווט")}</Text>
           </TouchableOpacity>
           {canManage && (
             <TouchableOpacity style={styles.pinBtn} onPress={() => setEditingLoc(true)}>
               <Ionicons name={mikveh.latitude ? 'location' : 'location-outline'} size={16} color={Colors.warning} />
-              <Text style={styles.pinText}>{mikveh.latitude ? 'עריכת מיקום' : 'הוסף מיקום'}</Text>
+              <Text style={styles.pinText}>{mikveh.latitude ? tr("עריכת מיקום") : tr("הוסף מיקום")}</Text>
             </TouchableOpacity>
           )}
         </View>

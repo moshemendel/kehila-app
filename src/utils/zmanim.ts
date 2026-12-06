@@ -1,5 +1,6 @@
 import { GeoLocation, ComplexZmanimCalendar, AstronomicalCalendar } from 'kosher-zmanim';
 import type { DateTime } from 'luxon';
+import i18n from '../i18n';
 
 export type AlotMethod    = 'proportional' | 'fixed' | 'degrees';
 export type PrimaryMethod = 'gra' | 'mga';
@@ -541,30 +542,34 @@ export interface CatalogZman {
 
 /** Every time the app can compute, in the order it shows them. */
 export const ZMANIM_CATALOG: CatalogZman[] = [
-  { key: 'alot',              label: 'עלות השחר',               group: 'morning' },
-  { key: 'misheyakir',        label: 'זמן טלית ותפילין',        group: 'morning' },
-  { key: 'netz',              label: 'הנץ החמה',                group: 'morning' },
-  { key: 'sofZmanShmaMga',    label: 'סוף זמן ק"ש (מג"א)',      group: 'shma' },
-  { key: 'sofZmanShma',       label: 'סוף זמן ק"ש (גר"א)',      group: 'shma' },
-  { key: 'sofZmanTfilaMga',   label: 'סוף זמן תפילה (מג"א)',    group: 'shma' },
-  { key: 'sofZmanTfila',      label: 'סוף זמן תפילה (גר"א)',    group: 'shma' },
-  { key: 'chatzot',           label: 'חצות היום',               group: 'day' },
-  { key: 'minchaGedola',      label: 'מנחה גדולה',              group: 'day' },
-  { key: 'minchaKetana',      label: 'מנחה קטנה',               group: 'day' },
-  { key: 'plagHamincha',      label: 'פלג המנחה (גר"א)',        group: 'day' },
-  { key: 'plagHaminchaMga',   label: 'פלג המנחה (מג"א)',        group: 'day' },
-  { key: 'plagHaminchaBeforeTzet', label: 'פלג המנחה (אור החיים)', group: 'day' },
-  { key: 'shkia',             label: 'שקיעה',                   group: 'day' },
-  { key: 'tzetHakochavim',    label: 'צאת הכוכבים',             group: 'night' },
-  { key: 'tzetHakochavim18',  label: "צאת הכוכבים — 18 דק' זמניות", group: 'night' },
-  { key: 'tzetRabbenuTam',    label: 'רבנו תם',                 group: 'night' },
-  { key: 'chatzotLayla',      label: 'חצות הלילה',              group: 'night' },
-  { key: 'candleLighting',    label: 'הדלקת נרות',              group: 'shabbat' },
-  { key: 'tzetShabbat',       label: 'צאת השבת',                group: 'shabbat' },
+  { key: 'alot', get label() { return i18n.t('zman.alot'); }, group: 'morning' },
+  { key: 'misheyakir', get label() { return i18n.t('zman.misheyakir'); }, group: 'morning' },
+  { key: 'netz', get label() { return i18n.t('zman.netz'); }, group: 'morning' },
+  { key: 'sofZmanShmaMga', get label() { return i18n.t('zman.sofZmanShmaMga'); }, group: 'shma' },
+  { key: 'sofZmanShma', get label() { return i18n.t('zman.sofZmanShma'); }, group: 'shma' },
+  { key: 'sofZmanTfilaMga', get label() { return i18n.t('zman.sofZmanTfilaMga'); }, group: 'shma' },
+  { key: 'sofZmanTfila', get label() { return i18n.t('zman.sofZmanTfila'); }, group: 'shma' },
+  { key: 'chatzot', get label() { return i18n.t('zman.chatzot'); }, group: 'day' },
+  { key: 'minchaGedola', get label() { return i18n.t('zman.minchaGedola'); }, group: 'day' },
+  { key: 'minchaKetana', get label() { return i18n.t('zman.minchaKetana'); }, group: 'day' },
+  { key: 'plagHamincha', get label() { return i18n.t('zman.plagHamincha'); }, group: 'day' },
+  { key: 'plagHaminchaMga', get label() { return i18n.t('zman.plagHaminchaMga'); }, group: 'day' },
+  { key: 'plagHaminchaBeforeTzet', get label() { return i18n.t('zman.plagHaminchaBeforeTzet'); }, group: 'day' },
+  { key: 'shkia', get label() { return i18n.t('zman.shkia'); }, group: 'day' },
+  { key: 'tzetHakochavim', get label() { return i18n.t('zman.tzetHakochavim'); }, group: 'night' },
+  { key: 'tzetHakochavim18', get label() { return i18n.t('zman.tzetHakochavim18'); }, group: 'night' },
+  { key: 'tzetRabbenuTam', get label() { return i18n.t('zman.tzetRabbenuTam'); }, group: 'night' },
+  { key: 'chatzotLayla', get label() { return i18n.t('zman.chatzotLayla'); }, group: 'night' },
+  { key: 'candleLighting', get label() { return i18n.t('zman.candleLighting'); }, group: 'shabbat' },
+  { key: 'tzetShabbat', get label() { return i18n.t('zman.tzetShabbat'); }, group: 'shabbat' },
 ];
 
 export const ZMANIM_GROUP_LABEL: Record<CatalogZman['group'], string> = {
-  morning: 'בוקר', shma: 'קריאת שמע ותפילה', day: 'יום', night: 'לילה', shabbat: 'שבת',
+  get morning() { return i18n.t('zman.g_morning'); },
+  get shma() { return i18n.t('zman.g_shma'); },
+  get day() { return i18n.t('zman.g_day'); },
+  get night() { return i18n.t('zman.g_night'); },
+  get shabbat() { return i18n.t('zman.g_shabbat'); },
 };
 
 // A method only has the times it defines: a GRA calendar has no MGA shma and

@@ -1,3 +1,4 @@
+import { tr } from '../i18n/tr';
 import { DayKey, HoursBlock, OpeningHours } from '../types';
 import { resolveSlotTime, formatAnchorFormula } from './prayerUtils';
 import { ZmanimResult } from './zmanim';
@@ -157,7 +158,7 @@ const MONTHS_SHORT = [
 /** "יום שלישי, 9 ביוני 2026" */
 export function formatDateHeLong(dateStr: string): string {
   const d = parseLocalDate(dateStr);
-  return `יום ${DAYS_LONG[d.getDay()]}, ${d.getDate()} ב${MONTHS_HE[d.getMonth()]} ${d.getFullYear()}`;
+  return tr("יום {{p0}}, {{d}} ב{{m}} {{y}}", { p0: tr(DAYS_LONG[d.getDay()]), d: d.getDate(), m: tr(MONTHS_HE[d.getMonth()]), y: d.getFullYear() });
 }
 
 /** "09.06 (ג')" */
@@ -165,17 +166,17 @@ export function formatDateHeShort(dateStr: string): string {
   const d = parseLocalDate(dateStr);
   const day = String(d.getDate()).padStart(2, '0');
   const mo  = String(d.getMonth() + 1).padStart(2, '0');
-  return `${day}.${mo} (${DAYS_SHORT[d.getDay()]})`;
+  return `${day}.${mo} (${tr(DAYS_SHORT[d.getDay()])})`;
 }
 
 /** Returns short day letter "א'" etc. */
 export function dayLetterFromDate(dateStr: string): string {
-  return DAYS_SHORT[parseLocalDate(dateStr).getDay()];
+  return tr(DAYS_SHORT[parseLocalDate(dateStr).getDay()]);
 }
 
 /** Returns short month "יוני" etc. */
 export function monthShortFromDate(dateStr: string): string {
-  return MONTHS_SHORT[parseLocalDate(dateStr).getMonth()];
+  return tr(MONTHS_SHORT[parseLocalDate(dateStr).getMonth()]);
 }
 
 // ─── Slot-past logic ──────────────────────────────────────────────────────────
@@ -329,11 +330,11 @@ export function openStatus(
 /** Short Hebrew wording for an OpenStatus, shared by the cards and details. */
 export function openStatusLabel(st: OpenStatus): string {
   switch (st.kind) {
-    case 'open':           return `פתוח עכשיו · עד ${st.until}`;
-    case 'opensLater':     return `סגור כעת · ייפתח ב-${st.at}`;
-    case 'closedForToday': return 'סגור כעת';
-    case 'closedToday':    return 'סגור היום';
-    case 'unknown':        return 'שעות לא זמינות';
+    case 'open':           return tr("פתוח עכשיו · עד {{until}}", { until: st.until });
+    case 'opensLater':     return tr("סגור כעת · ייפתח ב-{{at}}", { at: st.at });
+    case 'closedForToday': return tr('סגור כעת');
+    case 'closedToday':    return tr('סגור היום');
+    case 'unknown':        return tr('שעות לא זמינות');
     case 'unclear':        return '';
   }
 }

@@ -14,6 +14,7 @@ import React from 'react';
 import { Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 interface Props {
   active: boolean;
@@ -23,7 +24,7 @@ interface Props {
 }
 
 export default function FavoriteFilterChip({
-  active, count, onPress, label = 'מועדפים',
+  active, count, onPress, label = tr("מועדפים"),
 }: Props) {
   // Stay put while the filter is on even if the last star is removed —
   // otherwise the chip disappears, the filter stays applied, and the user is

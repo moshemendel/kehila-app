@@ -599,3 +599,4 @@ export const sendPush = onCall({ region: REGION }, async (request) => {
   const { ok, failReasons } = await sendExpoPush(entries, title, body ?? '', data ?? {}, channelId);
   return { targeted: entries.length, sent: ok, failReasons };
 });
+export * from './translateContent';

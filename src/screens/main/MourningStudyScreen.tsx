@@ -4,6 +4,7 @@ import {
   NativeSyntheticEvent, NativeScrollEvent, LayoutChangeEvent, BackHandler,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { currentLang } from '../../i18n';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from '../../components/ScreenHeader';
@@ -21,6 +22,7 @@ import {
   liturgyFor, AGGADAH, STUDY_NUSACH_LABELS, StudyNusach, SoulLetter, MishnahPart,
 } from '../../utils/soulLetters';
 import { Colors, Spacing, Radius, CardShell } from '../../utils/theme';
+import { tr } from '../../i18n/tr';
 
 const ACCENT = Colors.cemetery;
 
@@ -52,7 +54,7 @@ function PartHead({ icon, title, hint, open, onPress, onLayout, checked }: {
         style={[s.card, s.partHead, (open || checked) && s.partHeadOpen]} onPress={onPress} activeOpacity={0.7}
         accessibilityRole={choosing ? 'checkbox' : 'button'}
         accessibilityState={choosing ? { checked } : { expanded: open }}
-        accessibilityLabel={choosing ? title : open ? `סגירת ${title}` : `פתיחת ${title}`}
+        accessibilityLabel={choosing ? title : open ? tr("סגירת {{title}}", { title }) : tr("פתיחת {{title}}", { title })}
       >
         <Ionicons name={icon} size={20} color={ACCENT} />
         <View style={{ flex: 1 }}>
@@ -63,7 +65,7 @@ function PartHead({ icon, title, hint, open, onPress, onLayout, checked }: {
           <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={24} color={checked ? ACCENT : Colors.textMuted} />
         ) : (
           <>
-            {open && <Text style={s.closeTxt}>סגירה</Text>}
+            {open && <Text style={s.closeTxt}>{tr("סגירה")}</Text>}
             <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={open ? ACCENT : Colors.textMuted} />
           </>
         )}
@@ -127,9 +129,9 @@ function MishnahBlock({ letter, part }: { letter?: string; part: MishnahPart }) 
   );
 }
 
-const nusachLabel = (n: StudyNusach) => STUDY_NUSACH_LABELS.find(([k]) => k === n)?.[1] ?? '';
+const nusachLabel = (n: StudyNusach) => tr(STUDY_NUSACH_LABELS.find(([k]) => k === n)?.[1] ?? '');
 const missingText = (n: StudyNusach) =>
-  `נוסח ${nusachLabel(n)} עדיין לא נוסף, ואנחנו לא מציגים נוסח של עדה אחרת במקומו. הוא ייכנס בתיאום עם המועצה הדתית — עד אז אפשר להשתמש בסידור.`;
+  tr("נוסח {{p0}} עדיין לא נוסף, ואנחנו לא מציגים נוסח של עדה אחרת במקומו. הוא ייכנס בתיאום עם המועצה הדתית — עד אז אפשר להשתמש בסידור.", { p0: nusachLabel(n) });
 
 // The order of the study. The Eastern communities open with לשם ייחוד and say
 // a Kaddish after the psalms and another after the Mishnayot; Ashkenaz and
@@ -277,7 +279,7 @@ export default function MourningStudyScreen() {
       <>
         {found.draft && (
           <Text style={s.draft}>
-            {found.credit ? `מקור: ${found.credit}. ` : ''}הנוסח טרם אושר על ידי המועצה הדתית.
+            {found.credit ? tr("מקור: {{credit}}. ", { credit: found.credit }) : ''}{tr("הנוסח טרם אושר על ידי המועצה הדתית.")}
           </Text>
         )}
         {found.lines.map((line, i) => (
@@ -289,25 +291,25 @@ export default function MourningStudyScreen() {
       </>
     );
   };
-  const withNusach = (note: string) => `${note} · נוסח ${nusachLabel(nusach)}`;
+  const withNusach = (note: string) => tr("{{note}} · נוסח {{p1}}", { note, p1: nusachLabel(nusach) });
 
   const all: Record<string, Omit<PartDef, 'key'>> = {
     leShemYichud: {
-      icon: 'chatbubble-ellipses-outline', title: 'לשם ייחוד', hint: 'פתיחה', body: prayer('leShemYichud'),
+      icon: 'chatbubble-ellipses-outline', title: tr("לשם ייחוד"), hint: tr("פתיחה"), body: prayer('leShemYichud'),
     },
     psalm119: {
-      icon: 'book-outline', title: 'תהילים קי״ט',
-      hint: hasName ? `אותיות: ${letterList(psalmLetters)}` : 'כל האלף־בית',
+      icon: 'book-outline', title: tr("תהילים קי״ט"),
+      hint: hasName ? tr("אותיות: {{p0}}", { p0: letterList(psalmLetters) }) : tr("כל האלף־בית"),
       body: () => psalmLetters.map((l, i) => (
         <View key={i} style={s.block}>
-          {hasName && i === own.length && <Text style={s.groupLabel}>נשמה</Text>}
-          <BlockHead letter={l.letter} text={`פסוקים ${hebrewDayLabel(l.from)}–${hebrewDayLabel(l.to)}`} />
+          {hasName && i === own.length && <Text style={s.groupLabel}>{tr("נשמה")}</Text>}
+          <BlockHead letter={l.letter} text={tr("פסוקים {{p0}}–{{p1}}", { p0: hebrewDayLabel(l.from), p1: hebrewDayLabel(l.to) })} />
           <Numbered items={versesOf(l)} starred />
         </View>
       )),
     },
     psalms: {
-      icon: 'flower-outline', title: 'מזמורי תהילים', hint: 'לג, טז, יז, עב, צא, קד, קל · גם בבית העלמין',
+      icon: 'flower-outline', title: tr("מזמורי תהילים"), hint: tr("לג, טז, יז, עב, צא, קד, קל · גם בבית העלמין"),
       body: () => CEMETERY_PSALMS.map((p) => (
         <View key={p.n} style={s.block}>
           <BlockHead text={p.title} />
@@ -316,34 +318,34 @@ export default function MourningStudyScreen() {
       )),
     },
     mishnayot: {
-      icon: 'library-outline', title: 'פרקי משנה לפי האלף־בית',
-      hint: hasName ? `אותיות: ${letterList(mishnahLetters)}` : 'פרק לכל אות',
+      icon: 'library-outline', title: tr("פרקי משנה לפי האלף־בית"),
+      hint: hasName ? tr("אותיות: {{p0}}", { p0: letterList(mishnahLetters) }) : tr("פרק לכל אות"),
       body: () => mishnahLetters.map((l, i) => <MishnahBlock key={i} letter={l.letter} part={mishnahOf(l)} />),
     },
     mikvaot: {
-      icon: 'library-outline', title: 'מקואות פרק ז׳, משניות ד׳–ז׳', hint: 'פותחות באותיות נשמה',
+      icon: 'library-outline', title: tr("מקואות פרק ז׳, משניות ד׳–ז׳"), hint: tr("פותחות באותיות נשמה"),
       body: () => <MishnahBlock part={NESHAMA_MISHNAYOT} />,
     },
     kelim: {
-      icon: 'library-outline', title: nusach === 'edot' ? 'כלים פרק כ״ד' : 'כלים פרק כ״ד, משניות א׳–ג׳',
+      icon: 'library-outline', title: nusach === 'edot' ? tr("כלים פרק כ״ד") : tr("כלים פרק כ״ד, משניות א׳–ג׳"),
       body: () => <MishnahBlock part={kelimFor(nusach)} />,
     },
     aggadah: {
-      icon: 'chatbubble-ellipses-outline', title: 'רבי חנניה בן עקשיא', hint: 'לפני הקדיש',
+      icon: 'chatbubble-ellipses-outline', title: tr("רבי חנניה בן עקשיא"), hint: tr("לפני הקדיש"),
       body: () => AGGADAH.map((line, i) => <Prose key={i}>{line}</Prose>),
     },
     kaddishYatom: {
-      icon: 'people-outline', title: nusach === 'edot' ? 'קדיש יהא שלמא (במניין בלבד)' : 'קדיש יתום (במניין בלבד)',
-      hint: withNusach(nusach === 'edot' ? 'בסיום התהילים' : 'כשאומרים תהילים בלבד'),
+      icon: 'people-outline', title: nusach === 'edot' ? tr("קדיש יהא שלמא (במניין בלבד)") : tr("קדיש יתום (במניין בלבד)"),
+      hint: withNusach(nusach === 'edot' ? tr("בסיום התהילים") : tr("כשאומרים תהילים בלבד")),
       body: prayer('kaddishYatom'),
     },
     kaddish: {
-      icon: 'people-outline', title: nusach === 'edot' ? 'קדיש על ישראל (במניין בלבד)' : 'קדיש דרבנן (במניין בלבד)',
-      hint: withNusach('בסיום הלימוד'), body: prayer('kaddish'),
+      icon: 'people-outline', title: nusach === 'edot' ? tr("קדיש על ישראל (במניין בלבד)") : tr("קדיש דרבנן (במניין בלבד)"),
+      hint: withNusach(tr("בסיום הלימוד")), body: prayer('kaddish'),
     },
     hashkava: {
-      icon: 'people-outline', title: nusach === 'edot' ? 'השכבה' : 'אל מלא רחמים',
-      hint: withNusach('במניין'), body: prayer('hashkava'),
+      icon: 'people-outline', title: nusach === 'edot' ? tr("השכבה") : tr("אל מלא רחמים"),
+      hint: withNusach(tr("במניין")), body: prayer('hashkava'),
     },
   };
   const parts: PartDef[] = STUDY_ORDER[nusach].map((key) => ({ key, ...all[key] }));
@@ -360,37 +362,36 @@ export default function MourningStudyScreen() {
   // followed by its body when open. The buttons are the sticky ones.
   const children: React.ReactNode[] = [
     <View key="name" style={[s.card, { marginBottom: 12 }]}>
-      <Text style={s.nameLabel}>שם הנפטר/ת</Text>
+      <Text style={s.nameLabel}>{tr("שם הנפטר/ת")}</Text>
       <TextInput
         style={s.input} value={name} onChangeText={setName}
-        placeholder="לדוגמה: משה בן אריה" placeholderTextColor={Colors.textMuted}
+        placeholder={tr("לדוגמה: משה בן אריה")} placeholderTextColor={Colors.textMuted}
         textAlign="right" autoCorrect={false}
       />
       <Text style={s.hint}>
-        עם השם, התהילים והמשניות מצטמצמים לאותיות השם. בלי שם מוצג כל האלף־בית.
-        לא רוצים חלק? פשוט לא לוחצים עליו וממשיכים לבא אחריו.
+        {tr("עם השם, התהילים והמשניות מצטמצמים לאותיות השם. בלי שם מוצג כל האלף־בית. לא רוצים חלק? פשוט לא לוחצים עליו וממשיכים לבא אחריו.")}
       </Text>
-      <Text style={[s.nameLabel, { marginTop: 14 }]}>נוסח התפילות והקדיש</Text>
+      <Text style={[s.nameLabel, { marginTop: 14 }]}>{tr("נוסח התפילות והקדיש")}</Text>
       <View style={s.chipRow}>
         {STUDY_NUSACH_LABELS.map(([k, label]) => (
           <TouchableOpacity
             key={k} style={[s.chip, nusach === k && s.chipOn]} onPress={() => setNusach(k)}
             activeOpacity={0.75} accessibilityRole="button" accessibilityState={{ selected: nusach === k }}
           >
-            <Text style={[s.chipTxt, nusach === k && s.chipTxtOn]} numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
+            <Text style={[s.chipTxt, nusach === k && s.chipTxtOn]} numberOfLines={1} adjustsFontSizeToFit>{tr(label)}</Text>
           </TouchableOpacity>
         ))}
       </View>
     </View>,
     choosing ? (
-      <Text key="choose" style={s.chooseHint}>סמנו את החלקים לקריאה רצופה.</Text>
+      <Text key="choose" style={s.chooseHint}>{tr("סמנו את החלקים לקריאה רצופה.")}</Text>
     ) : (
       <TouchableOpacity
         key="choose" style={s.chooseBtn} onPress={() => setChoosing(true)}
         activeOpacity={0.75} accessibilityRole="button"
       >
         <Ionicons name="checkbox-outline" size={20} color={ACCENT} />
-        <Text style={s.chooseBtnTxt}>בחירה לקריאה</Text>
+        <Text style={s.chooseBtnTxt}>{tr("בחירה לקריאה")}</Text>
       </TouchableOpacity>
     ),
   ];
@@ -427,8 +428,8 @@ export default function MourningStudyScreen() {
     <View style={s.container}>
       <ScreenHeader
         color={ACCENT}
-        title="לימוד לעילוי נשמה"
-        subtitle="תהילים, משניות ומזמורי בית העלמין"
+        title={tr("לימוד לעילוי נשמה")}
+        subtitle={tr("תהילים, משניות ומזמורי בית העלמין")}
         onBack={() => navigation.goBack()}
       />
 
@@ -441,6 +442,12 @@ export default function MourningStudyScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          {currentLang() !== 'he' && (
+            <View style={s.langNotice}>
+              <Ionicons name="information-circle-outline" size={18} color={ACCENT} />
+              <Text style={s.langNoticeTxt}>{tr("הטקסטים בעמוד זה — תהילים, משניות, קדיש ותפילות — נמצאים בעברית בלבד. אין להם תרגום באפליקציה.")}</Text>
+            </View>
+          )}
           {children}
         </ScrollView>
         {!choosing && (
@@ -457,13 +464,13 @@ export default function MourningStudyScreen() {
             style={[s.readBtn, !chosen.length && s.readBtnOff]} disabled={!chosen.length}
             onPress={() => setReading(true)} activeOpacity={0.8} accessibilityRole="button"
           >
-            <Text style={s.readBtnTxt}>קריאה רצופה ({chosen.length})</Text>
+            <Text style={s.readBtnTxt}>{tr("קריאה רצופה (")}{chosen.length})</Text>
           </TouchableOpacity>
           <TouchableOpacity style={s.cancelBtn} onPress={chooseAll} accessibilityRole="button">
-            <Text style={s.chooseAllTxt}>{allChosen ? 'נקה הכל' : 'בחר הכל'}</Text>
+            <Text style={s.chooseAllTxt}>{allChosen ? tr("נקה הכל") : tr("בחר הכל")}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={s.cancelBtn} onPress={() => setChoosing(false)} accessibilityRole="button">
-            <Text style={s.cancelTxt}>ביטול</Text>
+            <Text style={s.cancelTxt}>{tr("ביטול")}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -471,8 +478,8 @@ export default function MourningStudyScreen() {
       {reading && (
         <ReadingModal
           accent={ACCENT}
-          title="קריאה רצופה"
-          subtitle={hasName ? `לעילוי נשמת ${name.trim()}` : `נוסח ${nusachLabel(nusach)}`}
+          title={tr("קריאה רצופה")}
+          subtitle={hasName ? tr("לעילוי נשמת {{p0}}", { p0: name.trim() }) : tr("נוסח {{p0}}", { p0: nusachLabel(nusach) })}
           onClose={() => setReading(false)}
         >
           {chosen.map((p) => (
@@ -488,6 +495,8 @@ export default function MourningStudyScreen() {
 }
 
 const s = StyleSheet.create({
+  langNotice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: ACCENT + '14', borderRadius: Radius.md, padding: 12, marginBottom: 12 },
+  langNoticeTxt: { flex: 1, fontSize: 13, lineHeight: 19, color: Colors.textSecondary },
   container: { flex: 1, backgroundColor: Colors.background },
   list: { paddingHorizontal: Spacing.md, paddingTop: Spacing.md },
   card: { ...CardShell },

@@ -5,6 +5,7 @@ import { AppAlert as Alert } from './AppAlert';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 /**
  * Shared "בקרוב" presentation for features gated by `utils/comingSoon`.
@@ -33,7 +34,7 @@ export function ComingSoonBadge({
         style,
       ]}
     >
-      <Text style={[filled ? s.badgeTxtFilled : s.badgeTxt, !filled && { color }]}>בקרוב</Text>
+      <Text style={[filled ? s.badgeTxtFilled : s.badgeTxt, !filled && { color }]}>{tr("בקרוב")}</Text>
     </View>
   );
 }
@@ -41,9 +42,9 @@ export function ComingSoonBadge({
 /** Popup for a control that stays visible but can't act yet. */
 export function comingSoonAlert(feature: string, detail?: string) {
   Alert.alert(
-    `${feature} · בקרוב`,
-    detail ?? 'התכונה נמצאת בהכנה ותיפתח בקרוב. תודה על הסבלנות!',
-    [{ text: 'הבנתי' }],
+    tr("{{feature}} · בקרוב", { feature }),
+    detail ?? tr("התכונה נמצאת בהכנה ותיפתח בקרוב. תודה על הסבלנות!"),
+    [{ text: tr("הבנתי") }],
   );
 }
 
@@ -68,10 +69,10 @@ export default function ComingSoonScreen({
       <View style={[s.iconRing, { borderColor: color }]}>
         <Ionicons name={icon as any} size={44} color={color} />
       </View>
-      <Text style={[s.tag, { color }]}>בקרוב</Text>
+      <Text style={[s.tag, { color }]}>{tr("בקרוב")}</Text>
       <Text style={s.title}>{title}</Text>
       {!!description && <Text style={s.desc}>{description}</Text>}
-      <Text style={s.foot}>נעדכן אתכם ברגע שהשירות ייפתח</Text>
+      <Text style={s.foot}>{tr("נעדכן אתכם ברגע שהשירות ייפתח")}</Text>
     </View>
   );
 }

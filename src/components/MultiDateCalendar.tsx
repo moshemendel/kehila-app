@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { JewishCalendar, HebrewDateFormatter } from 'kosher-zmanim';
 import { Colors, Spacing, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 const DAY_LETTERS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
 const GREG_MONTHS = [
@@ -91,7 +92,7 @@ export default function MultiDateCalendar({
       const jc = new JewishCalendar(first);
       label = `${hebFmt.formatMonth(jc)} ${hebFmt.formatHebrewNumber(jc.getJewishYear())}`;
     } else {
-      label = `${GREG_MONTHS[first.getMonth()]} ${first.getFullYear()}`;
+      label = `${tr(GREG_MONTHS[first.getMonth()])} ${first.getFullYear()}`;
     }
 
     // The last day of the displayed month is still in the future → can page back
@@ -128,7 +129,7 @@ export default function MultiDateCalendar({
             onPress={() => setMode(m)}
           >
             <Text style={[s.modeTxt, mode === m && s.modeTxtOn]}>
-              {m === 'hebrew' ? 'עברי' : 'לועזי'}
+              {m === 'hebrew' ? tr("עברי") : tr("לועזי")}
             </Text>
           </TouchableOpacity>
         ))}
@@ -150,7 +151,7 @@ export default function MultiDateCalendar({
       </View>
 
       <View style={s.weekRow}>
-        {DAY_LETTERS.map((l) => <Text key={l} style={s.weekTxt}>{l}</Text>)}
+        {DAY_LETTERS.map((l) => <Text key={l} style={s.weekTxt}>{tr(l)}</Text>)}
       </View>
 
       <View style={s.grid}>
@@ -185,9 +186,9 @@ export default function MultiDateCalendar({
 
       {value.length > 0 && (
         <View style={s.summaryRow}>
-          <Text style={s.summaryTxt}>{value.length === 1 ? 'נבחר תאריך אחד' : `נבחרו ${value.length} תאריכים`}</Text>
+          <Text style={s.summaryTxt}>{value.length === 1 ? tr("נבחר תאריך אחד") : tr("נבחרו {{length}} תאריכים", { length: value.length })}</Text>
           <TouchableOpacity onPress={() => onChange([])}>
-            <Text style={[s.clearTxt, { color }]}>נקה</Text>
+            <Text style={[s.clearTxt, { color }]}>{tr("נקה")}</Text>
           </TouchableOpacity>
         </View>
       )}

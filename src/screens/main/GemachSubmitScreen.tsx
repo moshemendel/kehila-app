@@ -18,19 +18,20 @@ import { GemachCategory } from '../../types';
 import type { City } from '../../types';
 import TimeRangePicker from '../../components/TimeRangePicker';
 import NeighborhoodPickerModal from '../../components/NeighborhoodPickerModal';
+import { tr } from '../../i18n/tr';
 
 const GEMACH_COLOR = '#B06B3A';
 
 const CATEGORIES: { key: GemachCategory; label: string }[] = [
-  { key: 'clothing',  label: 'ביגוד' },
-  { key: 'baby',      label: 'תינוקות' },
-  { key: 'medical',   label: 'ציוד רפואי' },
-  { key: 'food',      label: 'מזון' },
-  { key: 'books',     label: 'ספרים' },
-  { key: 'wedding',   label: 'חתנות' },
-  { key: 'household', label: 'ציוד בית' },
-  { key: 'tools',     label: 'כלים' },
-  { key: 'other',     label: 'אחר' },
+  { key: 'clothing',  get label() { return tr("ביגוד"); } },
+  { key: 'baby',      get label() { return tr("תינוקות"); } },
+  { key: 'medical',   get label() { return tr("ציוד רפואי"); } },
+  { key: 'food',      get label() { return tr("מזון"); } },
+  { key: 'books',     get label() { return tr("ספרים"); } },
+  { key: 'wedding',   get label() { return tr("חתנות"); } },
+  { key: 'household', get label() { return tr("ציוד בית"); } },
+  { key: 'tools',     get label() { return tr("כלים"); } },
+  { key: 'other',     get label() { return tr("אחר"); } },
 ];
 
 export default function GemachSubmitScreen() {
@@ -59,10 +60,10 @@ export default function GemachSubmitScreen() {
   }, [cityId]);
 
   async function handleSubmit() {
-    if (!cityId)             { Alert.alert('שגיאה', 'לא נמצאה עיר — נסה לבחור עיר בפרופיל'); return; }
-    if (!name.trim())        { Alert.alert('שגיאה', 'יש להזין שם גמ"ח'); return; }
-    if (!contactName.trim()) { Alert.alert('שגיאה', 'יש להזין שם איש קשר'); return; }
-    if (!phone.trim())       { Alert.alert('שגיאה', 'יש להזין מספר טלפון'); return; }
+    if (!cityId)             { Alert.alert(tr("שגיאה"), tr("לא נמצאה עיר — נסה לבחור עיר בפרופיל")); return; }
+    if (!name.trim())        { Alert.alert(tr("שגיאה"), tr("יש להזין שם גמ\"ח")); return; }
+    if (!contactName.trim()) { Alert.alert(tr("שגיאה"), tr("יש להזין שם איש קשר")); return; }
+    if (!phone.trim())       { Alert.alert(tr("שגיאה"), tr("יש להזין מספר טלפון")); return; }
 
     setSaving(true);
     try {
@@ -81,15 +82,15 @@ export default function GemachSubmitScreen() {
         status: 'pending',
       });
       Alert.alert(
-        'תודה!',
-        'הגמ"ח נשלח לאישור. לאחר בדיקה הוא יופיע ברשימה.',
-        [{ text: 'סגור', onPress: () => navigation.goBack() }],
+        tr("תודה!"),
+        tr("הגמ\"ח נשלח לאישור. לאחר בדיקה הוא יופיע ברשימה."),
+        [{ text: tr("סגור"), onPress: () => navigation.goBack() }],
       );
     } catch (err: any) {
       const msg = err?.code === 'permission-denied'
-        ? 'אין הרשאה לשלוח — ודא שהינך מחובר'
-        : 'לא ניתן לשלוח. נסה שנית.';
-      Alert.alert('שגיאה', msg);
+        ? tr("אין הרשאה לשלוח — ודא שהינך מחובר")
+        : tr("לא ניתן לשלוח. נסה שנית.");
+      Alert.alert(tr("שגיאה"), msg);
     } finally {
       setSaving(false);
     }
@@ -99,8 +100,8 @@ export default function GemachSubmitScreen() {
     <View style={s.root}>
       <ScreenHeader
         color={Colors.gemachDeep}
-        title='הוספת גמ"ח'
-        subtitle="הבקשה תשלח לאישור מנהל"
+        title={tr("הוספת גמ\"ח")}
+        subtitle={tr("הבקשה תשלח לאישור מנהל")}
         onBack={() => navigation.goBack()}
       />
 
@@ -110,7 +111,7 @@ export default function GemachSubmitScreen() {
         keyboardShouldPersistTaps="handled"
       >
         {/* Category picker */}
-        <Text style={s.label}>קטגוריה</Text>
+        <Text style={s.label}>{tr("קטגוריה")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categoryChips}>
           {CATEGORIES.map(cat => (
             <TouchableOpacity
@@ -125,27 +126,27 @@ export default function GemachSubmitScreen() {
           ))}
         </ScrollView>
 
-        <Text style={s.label}>שם הגמ"ח <Text style={s.required}>*</Text></Text>
+        <Text style={s.label}>{tr("שם הגמ\"ח")}{' '}<Text style={s.required}>*</Text></Text>
         <TextInput scrollEnabled={false}
           style={s.input}
           value={name}
           onChangeText={setName}
-          placeholder='לדוגמה: גמ"ח בגדי ילדים'
+          placeholder={tr("לדוגמה: גמ\"ח בגדי ילדים")}
           placeholderTextColor={Colors.textMuted}
           textAlign="right"
         />
 
-        <Text style={s.label}>שם איש קשר <Text style={s.required}>*</Text></Text>
+        <Text style={s.label}>{tr("שם איש קשר")}{' '}<Text style={s.required}>*</Text></Text>
         <TextInput scrollEnabled={false}
           style={s.input}
           value={contactName}
           onChangeText={setContactName}
-          placeholder="שם מלא"
+          placeholder={tr("שם מלא")}
           placeholderTextColor={Colors.textMuted}
           textAlign="right"
         />
 
-        <Text style={s.label}>טלפון <Text style={s.required}>*</Text></Text>
+        <Text style={s.label}>{tr("טלפון")}{' '}<Text style={s.required}>*</Text></Text>
         <TextInput scrollEnabled={false}
           style={s.input}
           value={phone}
@@ -158,10 +159,10 @@ export default function GemachSubmitScreen() {
 
         {neighborhoods.length > 0 && (
           <>
-            <Text style={s.label}>שכונה</Text>
+            <Text style={s.label}>{tr("שכונה")}</Text>
             <TouchableOpacity style={s.dropdownField} onPress={() => setNeighborhoodPickerOpen(true)} activeOpacity={0.7}>
               <Text style={neighborhood ? s.dropdownValue : s.dropdownPlaceholder}>
-                {neighborhood || 'לא רלוונטי'}
+                {neighborhood || tr("לא רלוונטי")}
               </Text>
               <Ionicons name="chevron-down" size={18} color={Colors.textMuted} />
             </TouchableOpacity>
@@ -178,15 +179,15 @@ export default function GemachSubmitScreen() {
           </>
         )}
 
-        <Text style={s.label}>שעות פעילות</Text>
+        <Text style={s.label}>{tr("שעות פעילות")}</Text>
         <TimeRangePicker value={hours} onChange={setHours} />
 
-        <Text style={s.label}>תיאור</Text>
+        <Text style={s.label}>{tr("תיאור")}</Text>
         <TextInput scrollEnabled={false}
           style={[s.input, s.textarea]}
           value={description}
           onChangeText={setDescription}
-          placeholder={'פרטים נוספים על הגמ"ח...'}
+          placeholder={tr("פרטים נוספים על הגמ\"ח...")}
           placeholderTextColor={Colors.textMuted}
           multiline
           numberOfLines={3}
@@ -202,7 +203,7 @@ export default function GemachSubmitScreen() {
         >
           {saving
             ? <ActivityIndicator color={Colors.white} />
-            : <Text style={s.submitTxt}>שלח לאישור</Text>}
+            : <Text style={s.submitTxt}>{tr("שלח לאישור")}</Text>}
         </TouchableOpacity>
       </ScrollView>
     </View>

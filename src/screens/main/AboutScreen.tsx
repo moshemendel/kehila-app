@@ -12,6 +12,9 @@ import { Colors, Spacing, Radius } from '../../utils/theme';
 import { useCity } from '../../hooks/useCity';
 import { useCityId } from '../../hooks/useCityId';
 import { PRIVACY_POLICY_URL, ABOUT_URL, SUPPORT_EMAIL } from '../../utils/links';
+import { dateLocale } from '../../i18n';
+import { fwdIcon } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 /**
  * What the app is, which build of it this is, and how to reach us.
@@ -31,16 +34,16 @@ import { PRIVACY_POLICY_URL, ABOUT_URL, SUPPORT_EMAIL } from '../../utils/links'
 export const APP_VERSION = Constants.expoConfig?.version ?? '';
 
 function formatUpdateDate(d: Date): string {
-  return d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric' })
-    + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'numeric', year: 'numeric' })
+    + ' ' + d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
 }
 
 /** Which JavaScript this phone runs: the one baked into the install, or an OTA
  *  update published on a given date. Null in development, where neither applies. */
 function bundleDescription(): string | null {
-  if (__DEV__) return 'פיתוח';
-  if (Updates.isEmbeddedLaunch) return 'מובנית בהתקנה';
-  return Updates.createdAt ? `עדכון מ-${formatUpdateDate(Updates.createdAt)}` : null;
+  if (__DEV__) return tr("פיתוח");
+  if (Updates.isEmbeddedLaunch) return tr("מובנית בהתקנה");
+  return Updates.createdAt ? tr("עדכון מ-{{p0}}", { p0: formatUpdateDate(Updates.createdAt) }) : null;
 }
 
 function InfoRow({ label, value }: { label: string; value: string }) {
@@ -59,7 +62,7 @@ function LinkRow({ icon, label, onPress, last }: {
     <TouchableOpacity style={[s.linkRow, last && s.linkRowLast]} onPress={onPress} activeOpacity={0.7}>
       <Ionicons name={icon as any} size={20} color={Colors.primary} />
       <Text style={s.linkLabel}>{label}</Text>
-      <Ionicons name="chevron-back-outline" size={16} color={Colors.textMuted} style={{ marginLeft: 'auto' }} />
+      <Ionicons name={fwdIcon(true)} size={16} color={Colors.textMuted} style={{ marginEnd: 'auto' }} />
     </TouchableOpacity>
   );
 }
@@ -68,7 +71,7 @@ async function open(url: string) {
   try {
     await Linking.openURL(url);
   } catch {
-    Alert.alert('לא ניתן לפתוח את הקישור', url);
+    Alert.alert(tr("לא ניתן לפתוח את הקישור"), url);
   }
 }
 
@@ -82,14 +85,14 @@ export default function AboutScreen() {
   const platform = `${Platform.OS === 'ios' ? 'iOS' : 'Android'} ${Platform.Version}`;
 
   const details = [
-    `גרסה: ${APP_VERSION}`,
-    bundle && `קוד: ${bundle}`,
-    channel && `ערוץ: ${channel}`,
-    Updates.updateId && `מזהה עדכון: ${Updates.updateId}`,
-    `מכשיר: ${platform}`,
-    city?.name && `עיר: ${city.name}`,
+    tr("גרסה: {{APP_VERSION}}", { APP_VERSION }),
+    bundle && tr("קוד: {{bundle}}", { bundle }),
+    channel && tr("ערוץ: {{channel}}", { channel }),
+    Updates.updateId && tr("מזהה עדכון: {{updateId}}", { updateId: Updates.updateId }),
+    tr("מכשיר: {{platform}}", { platform }),
+    city?.name && tr("עיר: {{name}}", { name: city.name }),
   ].filter(Boolean).join('\n');
-  const supportText = `קהילה - פרטים טכניים לתמיכה\n${details}`;
+  const supportText = tr("קהילה - פרטים טכניים לתמיכה\n{{details}}", { details });
 
   /** The system share sheet — it has a Copy action, plus every messenger. */
   async function shareDetails() {
@@ -108,80 +111,76 @@ export default function AboutScreen() {
   }
 
   function contactSupport() {
-    const body = `\n\n\n— פרטים טכניים, כדי שנוכל לעזור —\n${details}`;
-    open(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('קהילה - פנייה')}&body=${encodeURIComponent(body)}`);
+    const body = tr("\n\n\n— פרטים טכניים, כדי שנוכל לעזור —\n{{details}}", { details });
+    open(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(tr("קהילה - פנייה"))}&body=${encodeURIComponent(body)}`);
   }
 
   return (
     <View style={s.screen}>
-      <ScreenHeader color={Colors.primary} title="אודות" onBack={() => navigation.goBack()} />
+      <ScreenHeader color={Colors.primary} title={tr("אודות")} onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={s.body}>
         <View style={s.hero}>
           <Image source={require('../../../assets/icon.png')} style={s.icon} />
-          <Text style={s.appName}>קהילה</Text>
+          <Text style={s.appName}>{tr("קהילה")}</Text>
           <Text style={s.tagline}>
-            בתי כנסת וזמני תפילה, זמני היום, כשרות, מקוואות, עירוב ואירועים: כל מה
-            שהקהילה צריכה, במקום אחד.
+            {tr("בתי כנסת וזמני תפילה, זמני היום, כשרות, מקוואות, עירוב ואירועים: כל מה שהקהילה צריכה, במקום אחד.")}
           </Text>
           <View style={s.versionChip}>
-            <Text style={s.versionChipText}>גרסה {APP_VERSION} · פיילוט</Text>
+            <Text style={s.versionChipText}>{tr("גרסה")}{' '}{APP_VERSION}{' '}{tr("· פיילוט")}</Text>
           </View>
         </View>
 
         <View style={s.card}>
-          <Text style={s.cardTitle}>פרטי הגרסה</Text>
-          <InfoRow label="גרסה" value={APP_VERSION} />
-          {bundle && <InfoRow label="קוד" value={bundle} />}
-          {channel && <InfoRow label="ערוץ" value={channel} />}
-          <InfoRow label="מכשיר" value={platform} />
-          {city?.name && <InfoRow label="עיר" value={city.name} />}
+          <Text style={s.cardTitle}>{tr("פרטי הגרסה")}</Text>
+          <InfoRow label={tr("גרסה")} value={APP_VERSION} />
+          {bundle && <InfoRow label={tr("קוד")} value={bundle} />}
+          {channel && <InfoRow label={tr("ערוץ")} value={channel} />}
+          <InfoRow label={tr("מכשיר")} value={platform} />
+          {city?.name && <InfoRow label={tr("עיר")} value={city.name} />}
           <View style={s.detailActions}>
             <TouchableOpacity style={s.detailBtn} onPress={shareDetails} activeOpacity={0.8}>
               <Ionicons name="copy-outline" size={17} color={Colors.primary} />
-              <Text style={s.detailBtnText}>העתקה / שיתוף</Text>
+              <Text style={s.detailBtnText}>{tr("העתקה / שיתוף")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.detailBtn} onPress={whatsappDetails} activeOpacity={0.8}>
               <Ionicons name="logo-whatsapp" size={17} color="#25D366" />
-              <Text style={s.detailBtnText}>וואטסאפ</Text>
+              <Text style={s.detailBtnText}>{tr("וואטסאפ")}</Text>
             </TouchableOpacity>
           </View>
         </View>
 
         <View style={s.card}>
-          <Text style={s.cardTitle}>יצירת קשר</Text>
+          <Text style={s.cardTitle}>{tr("יצירת קשר")}</Text>
           <Text style={s.cardNote}>
-            מצאת טעות בזמני תפילה, בכתובת או בכשרות? יש לך רעיון? נשמח לשמוע. פרטי
-            הגרסה מצורפים למייל אוטומטית.
+            {tr("מצאת טעות בזמני תפילה, בכתובת או בכשרות? יש לך רעיון? נשמח לשמוע. פרטי הגרסה מצורפים למייל אוטומטית.")}
           </Text>
           <TouchableOpacity style={s.contactBtn} onPress={contactSupport} activeOpacity={0.8}>
             <Ionicons name="mail-outline" size={18} color={Colors.white} />
-            <Text style={s.contactText}>שליחת מייל</Text>
+            <Text style={s.contactText}>{tr("שליחת מייל")}</Text>
           </TouchableOpacity>
           <Text style={s.email} selectable>{SUPPORT_EMAIL}</Text>
           <Text style={s.cardHint}>
-            לטעות בפרטים של מקום מסוים אפשר גם ללחוץ על "דיווח על מידע שגוי" בדף שלו.
-            הדיווח מגיע ישר למי שמנהל אותו.
+            {tr("לטעות בפרטים של מקום מסוים אפשר גם ללחוץ על \"דיווח על מידע שגוי\" בדף שלו. הדיווח מגיע ישר למי שמנהל אותו.")}
           </Text>
         </View>
 
         <View style={[s.card, s.linksCard]}>
           {!!ABOUT_URL && (
-            <LinkRow icon="globe-outline" label="אתר האפליקציה" onPress={() => open(ABOUT_URL)} />
+            <LinkRow icon="globe-outline" label={tr("אתר האפליקציה")} onPress={() => open(ABOUT_URL)} />
           )}
-          <LinkRow icon="shield-outline" label="מדיניות פרטיות"
+          <LinkRow icon="shield-outline" label={tr("מדיניות פרטיות")}
             onPress={() => open(PRIVACY_POLICY_URL)} last />
         </View>
 
         <View style={s.card}>
-          <Text style={s.cardTitle}>תודות</Text>
+          <Text style={s.cardTitle}>{tr("תודות")}</Text>
           <Text style={s.cardNote}>
-            זמני היום, התאריך העברי והלוח מחושבים בספריית KosherZmanim בקוד פתוח.
-            המפות של Google Maps.
+            {tr("זמני היום, התאריך העברי והלוח מחושבים בספריית KosherZmanim בקוד פתוח. המפות של Google Maps.")}
           </Text>
         </View>
 
-        <Text style={s.footer}>© {new Date().getFullYear()} קהילה</Text>
+        <Text style={s.footer}>© {new Date().getFullYear()}{' '}{tr("קהילה")}</Text>
       </ScrollView>
     </View>
   );
@@ -210,9 +209,9 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.border,
   },
   linksCard: { paddingVertical: 0 },
-  cardTitle: { fontSize: 15, fontWeight: '800', color: Colors.text, marginBottom: Spacing.sm, textAlign: 'right' },
-  cardNote: { fontSize: 13.5, color: Colors.textSecondary, lineHeight: 20, textAlign: 'right' },
-  cardHint: { fontSize: 12.5, color: Colors.textMuted, lineHeight: 18, textAlign: 'right', marginTop: Spacing.sm },
+  cardTitle: { fontSize: 15, fontWeight: '800', color: Colors.text, marginBottom: Spacing.sm, textAlign: 'auto' },
+  cardNote: { fontSize: 13.5, color: Colors.textSecondary, lineHeight: 20, textAlign: 'auto' },
+  cardHint: { fontSize: 12.5, color: Colors.textMuted, lineHeight: 18, textAlign: 'auto', marginTop: Spacing.sm },
 
   infoRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',

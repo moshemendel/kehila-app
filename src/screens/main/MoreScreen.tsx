@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,13 +23,14 @@ interface MoreItem {
 }
 
 const MORE_ITEMS: MoreItem[] = [
-  { icon: 'restaurant-outline', label: 'כשרות',   sublabel: 'מסעדות ועסקים',    tab: 'Businesses', color: Colors.kosher  },
-  { icon: 'water-outline',      label: 'מקווה',    sublabel: 'שעות ומידע',       tab: 'Mikveh',      color: Colors.mikveh  },
-  { icon: 'calendar-outline',   label: 'אירועים',  sublabel: 'שיעורים ואירועים', tab: 'Events',      color: Colors.events  },
-  { icon: 'person-outline',     label: 'פרופיל',   sublabel: 'הגדרות חשבון',     tab: 'Profile',     color: Colors.primary },
+  { icon: 'restaurant-outline', label: 'nav.kashrut', sublabel: 'more.kashrutSub',    tab: 'Businesses', color: Colors.kosher  },
+  { icon: 'water-outline',      label: 'nav.mikveh', sublabel: 'more.mikvehSub',       tab: 'Mikveh',      color: Colors.mikveh  },
+  { icon: 'calendar-outline',   label: 'nav.events', sublabel: 'more.eventsSub', tab: 'Events',      color: Colors.events  },
+  { icon: 'person-outline',     label: 'nav.profile', sublabel: 'more.profileSub',     tab: 'Profile',     color: Colors.primary },
 ];
 
 export default function MoreScreen() {
+  const { t }       = useTranslation();
   const navigation  = useNavigation<Nav>();
   const { top }     = useSafeAreaInsets();
   const { events }  = useEventsFeed();
@@ -45,9 +47,9 @@ export default function MoreScreen() {
     >
       {/* Header */}
       <View style={[styles.header, { paddingTop: top + 20 }]}>
-        <Text style={styles.title}>שירותים נוספים</Text>
+        <Text style={styles.title}>{t('more.title')}</Text>
         {appUser?.displayName ? (
-          <Text style={styles.subtitle}>שלום, {appUser.displayName}</Text>
+          <Text style={styles.subtitle}>{t('more.hello', { name: appUser.displayName })}</Text>
         ) : null}
       </View>
 
@@ -68,10 +70,10 @@ export default function MoreScreen() {
                 </View>
               )}
             </View>
-            <Text style={styles.cardLabel}>{item.label}</Text>
+            <Text style={styles.cardLabel}>{t(item.label)}</Text>
             {isComingSoon(modules, item.tab as ModuleKey)
               ? <ComingSoonBadge color={item.color} style={{ marginTop: 4 }} />
-              : <Text style={styles.cardSub}>{item.sublabel}</Text>}
+              : <Text style={styles.cardSub}>{t(item.sublabel)}</Text>}
           </TouchableOpacity>
         ))}
       </View>

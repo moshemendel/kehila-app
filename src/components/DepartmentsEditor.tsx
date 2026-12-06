@@ -4,24 +4,25 @@ import { Ionicons } from '@expo/vector-icons';
 import { BusinessDepartment, KosherLevel } from '../types';
 import { CATEGORY_META } from '../services/businesses';
 import { Colors, Spacing, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 const LEVELS: { key: KosherLevel; label: string }[] = [
-  { key: 'mehadrin',      label: 'מהדרין' },
-  { key: 'regular',       label: 'רגיל' },
-  { key: 'chalav_israel', label: 'חלב ישראל' },
-  { key: 'bishul_israel', label: 'בישול ישראל' },
-  { key: 'glatt',         label: 'גלאט' },
+  { key: 'mehadrin',      get label() { return tr("מהדרין"); } },
+  { key: 'regular',       get label() { return tr("רגיל"); } },
+  { key: 'chalav_israel', get label() { return tr("חלב ישראל"); } },
+  { key: 'bishul_israel', get label() { return tr("בישול ישראל"); } },
+  { key: 'glatt',         get label() { return tr("גלאט"); } },
 ];
 
 // One tap adds a department with a sensible category already chosen.
 const QUICK: { name: string; cat: string }[] = [
-  { name: 'פירות וירקות', cat: 'produce' },
-  { name: 'מעדנייה',      cat: 'deli' },
-  { name: 'בשר ועופות',   cat: 'butcher' },
-  { name: 'דגים',         cat: 'fish' },
-  { name: 'אוכל מוכן',    cat: 'prepared' },
-  { name: 'מאפייה',       cat: 'bakery' },
-  { name: 'פיצוחים',      cat: 'nuts' },
+  { get name() { return tr("פירות וירקות"); }, cat: 'produce' },
+  { get name() { return tr("מעדנייה"); },      cat: 'deli' },
+  { get name() { return tr("בשר ועופות"); },   cat: 'butcher' },
+  { get name() { return tr("דגים"); },         cat: 'fish' },
+  { get name() { return tr("אוכל מוכן"); },    cat: 'prepared' },
+  { get name() { return tr("מאפייה"); },       cat: 'bakery' },
+  { get name() { return tr("פיצוחים"); },      cat: 'nuts' },
 ];
 
 interface Props {
@@ -47,7 +48,7 @@ export default function DepartmentsEditor({ value, onChange }: Props) {
 
   return (
     <View>
-      {value.length === 0 && <Text style={s.empty}>אין מחלקות — העסק מוצג עם כשרות אחת</Text>}
+      {value.length === 0 && <Text style={s.empty}>{tr("אין מחלקות — העסק מוצג עם כשרות אחת")}</Text>}
 
       {value.map((d) => (
         <View key={d.id} style={s.card}>
@@ -57,7 +58,7 @@ export default function DepartmentsEditor({ value, onChange }: Props) {
               style={[s.input, { flex: 1 }]}
               value={d.name}
               onChangeText={(t) => update(d.id, { name: t })}
-              placeholder="שם המחלקה"
+              placeholder={tr("שם המחלקה")}
               textAlign="right"
             />
             <TouchableOpacity onPress={() => remove(d.id)} hitSlop={8} style={s.del}>
@@ -93,7 +94,7 @@ export default function DepartmentsEditor({ value, onChange }: Props) {
               style={[s.input, { flex: 1 }]}
               value={d.mashgiachName ?? ''}
               onChangeText={(t) => update(d.id, { mashgiachName: t || undefined })}
-              placeholder="שם המשגיח"
+              placeholder={tr("שם המשגיח")}
               textAlign="right"
             />
             <TextInput
@@ -101,7 +102,7 @@ export default function DepartmentsEditor({ value, onChange }: Props) {
               style={[s.input, { flex: 1 }]}
               value={d.mashgiachPhone ?? ''}
               onChangeText={(t) => update(d.id, { mashgiachPhone: t || undefined })}
-              placeholder="טלפון"
+              placeholder={tr("טלפון")}
               keyboardType="phone-pad"
               textAlign="right"
             />
@@ -118,7 +119,7 @@ export default function DepartmentsEditor({ value, onChange }: Props) {
         ))}
         <TouchableOpacity style={s.quick} onPress={() => add()}>
           <Ionicons name="add" size={13} color={Colors.kosher} />
-          <Text style={s.quickTxt}>מחלקה אחרת</Text>
+          <Text style={s.quickTxt}>{tr("מחלקה אחרת")}</Text>
         </TouchableOpacity>
       </View>
     </View>

@@ -8,11 +8,12 @@ import { getGuestCityId, setGuestCityId } from '../services/guestCity';
 import { initAnalytics, clearAnalytics, touchLastActive } from '../services/analytics';
 import { AppUser, Gender } from '../types';
 import { mark } from '../utils/startupTrace';
+import { tr } from '../i18n/tr';
 
 export const DEMO_USER: AppUser = {
   uid: 'demo',
   email: 'demo@kehila.app',
-  displayName: 'משתמש הדגמה',
+  get displayName() { return tr("משתמש הדגמה"); },
   cityId: 'city-1',
   role: 'city_admin',
   managedSynagogueIds: ['syn-1', 'syn-2'],

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import BottomSheetModal from '../BottomSheetModal';
 import { HOME_CARDS, HomeCardId, moveHomeCard } from '../../utils/homeCards';
 import { Colors, Spacing, Radius } from '../../utils/theme';
+import { tr } from '../../i18n/tr';
 
 /** 'all' arranges every card; a card id opens that card's own menu. */
 export type HomeCardsSheetTarget = 'all' | HomeCardId;
@@ -28,17 +29,17 @@ export default function HomeCardsSheet({ target, cards, available, onChange, onC
     const index = shown.indexOf(id);
     const act = (fn: () => void) => () => { fn(); onClose(); };
     if (index < 0) {
-      return <MenuRow icon="add-circle-outline" label="הוסף כרטיס למסך הבית" onPress={act(() => add(id))} />;
+      return <MenuRow icon="add-circle-outline" label={tr("הוסף כרטיס למסך הבית")} onPress={act(() => add(id))} />;
     }
     return (
       <>
         {index > 0 && (
-          <MenuRow icon="arrow-up" label="הזז למעלה" onPress={act(() => move(id, -1))} />
+          <MenuRow icon="arrow-up" label={tr("הזז למעלה")} onPress={act(() => move(id, -1))} />
         )}
         {index < shown.length - 1 && (
-          <MenuRow icon="arrow-down" label="הזז למטה" onPress={act(() => move(id, 1))} />
+          <MenuRow icon="arrow-down" label={tr("הזז למטה")} onPress={act(() => move(id, 1))} />
         )}
-        <MenuRow icon="trash-outline" label="הסר מהמסך" color={Colors.danger} onPress={act(() => remove(id))} />
+        <MenuRow icon="trash-outline" label={tr("הסר מהמסך")} color={Colors.danger} onPress={act(() => remove(id))} />
       </>
     );
   }
@@ -48,7 +49,7 @@ export default function HomeCardsSheet({ target, cards, available, onChange, onC
     const rows = [...shown, ...available.filter((id) => !shown.includes(id))];
     return (
       <>
-        <Text style={s.subtitle}>בחרו אילו כרטיסים יוצגו במסך הבית ובאיזה סדר</Text>
+        <Text style={s.subtitle}>{tr("בחרו אילו כרטיסים יוצגו במסך הבית ובאיזה סדר")}</Text>
         {rows.map((id) => {
           const { title, icon, color } = HOME_CARDS[id];
           const index = shown.indexOf(id);
@@ -61,15 +62,15 @@ export default function HomeCardsSheet({ target, cards, available, onChange, onC
               <Text style={[s.label, !on && s.labelOff]}>{title}</Text>
               {on && (
                 <>
-                  <IconBtn icon="arrow-up" label={`הזז למעלה: ${title}`}
+                  <IconBtn icon="arrow-up" label={tr("הזז למעלה: {{title}}", { title })}
                     disabled={index === 0} onPress={() => move(id, -1)} />
-                  <IconBtn icon="arrow-down" label={`הזז למטה: ${title}`}
+                  <IconBtn icon="arrow-down" label={tr("הזז למטה: {{title}}", { title })}
                     disabled={index === shown.length - 1} onPress={() => move(id, 1)} />
                 </>
               )}
               <IconBtn
                 icon={on ? 'remove-circle' : 'add-circle'}
-                label={on ? `הסר: ${title}` : `הוסף: ${title}`}
+                label={on ? tr("הסר: {{title}}", { title }) : tr("הוסף: {{title}}", { title })}
                 color={on ? Colors.danger : Colors.primary}
                 onPress={() => (on ? remove(id) : add(id))}
               />
@@ -84,7 +85,7 @@ export default function HomeCardsSheet({ target, cards, available, onChange, onC
     <BottomSheetModal
       visible={target !== null}
       onClose={onClose}
-      title={target && target !== 'all' ? HOME_CARDS[target].title : 'התאמת מסך הבית'}
+      title={target && target !== 'all' ? HOME_CARDS[target].title : tr("התאמת מסך הבית")}
       sheetStyle={s.sheet}
     >
       {target === null ? null : target === 'all' ? editor() : menu(target)}

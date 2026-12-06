@@ -3,6 +3,7 @@ import { Image, StyleSheet, View } from 'react-native';
 import { useCityId } from '../hooks/useCityId';
 import { useCity } from '../hooks/useCity';
 import { LOGO_SCALE_MAX, resolveLogoFrame, resolveLogoScale } from '../utils/cityHeader';
+import { tr } from '../i18n/tr';
 
 /**
  * The religious council's emblem, taken from the city document, so every
@@ -35,7 +36,7 @@ export default function CouncilLogo({ size = 44 }: { size?: number }) {
           style={{ width: size * scale, height: size * scale }}
           resizeMode="contain"
           onError={() => setFailed(true)}
-          accessibilityLabel="סמל המועצה הדתית"
+          accessibilityLabel={tr("סמל המועצה הדתית")}
         />
       </View>
     );
@@ -53,7 +54,7 @@ export default function CouncilLogo({ size = 44 }: { size?: number }) {
         style={{ width: (size / LOGO_SCALE_MAX) * scale, height: (size / LOGO_SCALE_MAX) * scale }}
         resizeMode="contain"
         onError={() => setFailed(true)}
-        accessibilityLabel="סמל המועצה הדתית"
+        accessibilityLabel={tr("סמל המועצה הדתית")}
       />
     </View>
   );

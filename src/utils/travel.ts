@@ -1,3 +1,4 @@
+import { tr } from '../i18n/tr';
 /**
  * Travel-time estimates, and whether a minyan is still reachable.
  *
@@ -95,10 +96,10 @@ export function drivingMinutes(km: number): number {
 
 /** "~9 דק׳" / "~1 שע׳ 5 דק׳". The ~ is doing honest work. */
 export function formatMinutes(m: number): string {
-  if (m < 60) return `~${m} דק׳`;
+  if (m < 60) return tr("~{{m}} דק׳", { m });
   const h = Math.floor(m / 60);
   const rem = m % 60;
-  return rem ? `~${h} שע׳ ${rem} דק׳` : `~${h} שע׳`;
+  return rem ? tr("~{{h}} שע׳ {{rem}} דק׳", { h, rem }) : tr("~{{h}} שע׳", { h });
 }
 
 export type ReachKind =

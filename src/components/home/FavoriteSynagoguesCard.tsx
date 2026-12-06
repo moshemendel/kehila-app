@@ -11,6 +11,7 @@ import {
 import type { Synagogue } from '../../types';
 import { HOME_CARDS } from '../../utils/homeCards';
 import HomeCardShell, { HomeCardProps, HomeCardRow, homeCardText } from './HomeCardShell';
+import { tr } from '../../i18n/tr';
 
 const MAX_ROWS = 3;
 
@@ -65,7 +66,7 @@ export default function FavoriteSynagoguesCard({ tick, onLongPress }: HomeCardPr
       onLongPress={onLongPress}
     >
       {rows.length === 0 ? (
-        <Text style={homeCardText.detail}>סמנו בית כנסת כמועדף כדי לראות כאן את המניין הבא שלו</Text>
+        <Text style={homeCardText.detail}>{tr("סמנו בית כנסת כמועדף כדי לראות כאן את המניין הבא שלו")}</Text>
       ) : (
         rows.slice(0, MAX_ROWS).map(({ syn, prayer, pending }) => (
           <HomeCardRow
@@ -75,14 +76,14 @@ export default function FavoriteSynagoguesCard({ tick, onLongPress }: HomeCardPr
             time={prayer?.nextTime ?? '—'}
             title={syn.name}
             detail={prayer
-              ? `${formatPrayerLabel(prayer.type)}${prayer.tomorrow ? ' · מחר' : ''}`
-              : pending ? 'טוען נתונים…' : 'אין זמני תפילה קרובים'}
+              ? `${formatPrayerLabel(prayer.type)}${prayer.tomorrow ? tr(" · מחר") : ''}`
+              : pending ? tr("טוען נתונים…") : tr("אין זמני תפילה קרובים")}
             onPress={() => navigation.navigate('SynagogueDetail', { synagogue: syn })}
             onLongPress={onLongPress}
           />
         ))
       )}
-      {hidden > 0 && <Text style={homeCardText.detail}>ועוד {hidden}</Text>}
+      {hidden > 0 && <Text style={homeCardText.detail}>{tr("ועוד")}{' '}{hidden}</Text>}
     </HomeCardShell>
   );
 }

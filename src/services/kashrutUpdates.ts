@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { KashrutUpdate } from '../types';
+import { tr } from '../i18n/tr';
 
 const COL = 'kashrutUpdates';
 
@@ -41,18 +42,18 @@ type FormattableUpdate = Pick<KashrutUpdate, 'direction' | 'certType' | 'tags'>;
 
 export function formatKashrutUpdateTitle(u: FormattableUpdate): string {
   const down = u.direction === 'down';
-  if (u.certType === 'local_rabbanut') return down ? 'שינוי כשרות רבנות' : 'שדרוג כשרות רבנות';
-  if (u.certType === 'badatz')         return down ? 'הסרת בד"ץ'         : 'הוספת בד"ץ';
-  return down ? 'ירידת כשרות' : 'שדרוג כשרות';
+  if (u.certType === 'local_rabbanut') return down ? tr("שינוי כשרות רבנות") : tr("שדרוג כשרות רבנות");
+  if (u.certType === 'badatz')         return down ? tr("הסרת בד\"ץ")         : tr("הוספת בד\"ץ");
+  return down ? tr("ירידת כשרות") : tr("שדרוג כשרות");
 }
 
 export function formatKashrutUpdateDetail(u: FormattableUpdate): string {
-  const tag = u.tags.join(' · ');
+  const tag = u.tags.map((x) => tr(x)).join(' · ');
   if (u.certType === 'local_rabbanut') {
-    return u.direction === 'up' ? `שודרגה ל${tag}` : `שונתה ל${tag}`;
+    return u.direction === 'up' ? tr("שודרגה ל{{tag}}", { tag }) : tr("שונתה ל{{tag}}", { tag });
   }
   if (u.certType === 'badatz') {
-    return u.direction === 'up' ? `נוסף: ${tag}` : `הוסר: ${tag}`;
+    return u.direction === 'up' ? tr("נוסף: {{tag}}", { tag }) : tr("הוסר: {{tag}}", { tag });
   }
-  return (u.direction === 'down' ? 'הוסרה כשרות: ' : 'נוספה כשרות: ') + tag;
+  return (u.direction === 'down' ? tr("הוסרה כשרות: ") : tr("נוספה כשרות: ")) + tag;
 }

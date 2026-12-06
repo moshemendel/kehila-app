@@ -5,6 +5,7 @@ import type { ImageCrop } from '../types';
 import { Colors, Radius, Spacing } from '../utils/theme';
 import { cropForImage } from '../utils/moodCrop';
 import MoodCropModal from './MoodCropModal';
+import { tr } from '../i18n/tr';
 
 /**
  * "Fit the main picture" row for the manager forms: opens the full-screen
@@ -25,8 +26,8 @@ export default function MoodCropField({ uri, crop, onChange, frameHeight, keepDe
     <View style={st.wrap}>
       <TouchableOpacity style={st.btn} onPress={() => setOpen(true)} activeOpacity={0.8}>
         <Ionicons name="crop-outline" size={18} color={Colors.primary} />
-        <Text style={st.txt}>התאמת תמונת המצב</Text>
-        {adjusted && <Text style={st.badge}>הותאמה</Text>}
+        <Text style={st.txt}>{tr("התאמת תמונת המצב")}</Text>
+        {adjusted && <Text style={st.badge}>{tr("הותאמה")}</Text>}
       </TouchableOpacity>
       <MoodCropModal
         visible={open}

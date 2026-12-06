@@ -14,19 +14,20 @@ import { Gemach, GemachCategory } from '../types';
 import TimeRangePicker from './TimeRangePicker';
 import { useNeighborhoodOptions } from '../hooks/useNeighborhoodOptions';
 import NeighborhoodPickerModal from './NeighborhoodPickerModal';
+import { tr } from '../i18n/tr';
 
 const GEMACH_COLOR = '#B06B3A';
 
 const CATEGORIES: { key: GemachCategory; label: string; icon: string }[] = [
-  { key: 'clothing',  label: 'ביגוד',       icon: 'shirt-outline' },
-  { key: 'baby',      label: 'תינוקות',     icon: 'happy-outline' },
-  { key: 'medical',   label: 'ציוד רפואי',  icon: 'medkit-outline' },
-  { key: 'food',      label: 'מזון',         icon: 'nutrition-outline' },
-  { key: 'books',     label: 'ספרים',        icon: 'book-outline' },
-  { key: 'wedding',   label: 'חתנות',        icon: 'heart-outline' },
-  { key: 'household', label: 'ציוד בית',     icon: 'home-outline' },
-  { key: 'tools',     label: 'כלים',         icon: 'construct-outline' },
-  { key: 'other',     label: 'אחר',          icon: 'apps-outline' },
+  { key: 'clothing',  get label() { return tr("ביגוד"); },       icon: 'shirt-outline' },
+  { key: 'baby',      get label() { return tr("תינוקות"); },     icon: 'happy-outline' },
+  { key: 'medical',   get label() { return tr("ציוד רפואי"); },  icon: 'medkit-outline' },
+  { key: 'food',      get label() { return tr("מזון"); },         icon: 'nutrition-outline' },
+  { key: 'books',     get label() { return tr("ספרים"); },        icon: 'book-outline' },
+  { key: 'wedding',   get label() { return tr("חתנות"); },        icon: 'heart-outline' },
+  { key: 'household', get label() { return tr("ציוד בית"); },     icon: 'home-outline' },
+  { key: 'tools',     get label() { return tr("כלים"); },         icon: 'construct-outline' },
+  { key: 'other',     get label() { return tr("אחר"); },          icon: 'apps-outline' },
 ];
 
 interface Props {
@@ -64,7 +65,7 @@ export default function GemachEditModal({ gemach, visible, onClose, onSaved, onD
   }, [visible, gemach]);
 
   async function handleSave() {
-    if (!name.trim()) { Alert.alert('שגיאה', 'יש להזין שם גמ"ח'); return; }
+    if (!name.trim()) { Alert.alert(tr("שגיאה"), tr("יש להזין שם גמ\"ח")); return; }
     setSaving(true);
     try {
       await updateDoc(doc(db, 'gemachs', gemach.id), {
@@ -80,24 +81,24 @@ export default function GemachEditModal({ gemach, visible, onClose, onSaved, onD
       onSaved();
       onClose();
     } catch (e: any) {
-      Alert.alert('שגיאה', e.message ?? 'לא ניתן לשמור');
+      Alert.alert(tr("שגיאה"), e.message ?? tr("לא ניתן לשמור"));
     } finally {
       setSaving(false);
     }
   }
 
   function handleDelete() {
-    Alert.alert('מחיקת גמ"ח', `למחוק את "${gemach.name}"?`, [
-      { text: 'ביטול', style: 'cancel' },
+    Alert.alert(tr("מחיקת גמ\"ח"), tr("למחוק את \"{{name}}\"?", { name: gemach.name }), [
+      { text: tr("ביטול"), style: 'cancel' },
       {
-        text: 'מחק', style: 'destructive',
+        text: tr("מחק"), style: 'destructive',
         onPress: async () => {
           try {
             await deleteDoc(doc(db, 'gemachs', gemach.id));
             onDeleted();
             onClose();
           } catch (e: any) {
-            Alert.alert('שגיאה', e.message ?? 'לא ניתן למחוק');
+            Alert.alert(tr("שגיאה"), e.message ?? tr("לא ניתן למחוק"));
           }
         },
       },
@@ -108,16 +109,16 @@ export default function GemachEditModal({ gemach, visible, onClose, onSaved, onD
     <BottomSheetModal
       visible={visible}
       onClose={onClose}
-      title='עריכת הגמ"ח שלי'
+      title={tr("עריכת הגמ\"ח שלי")}
       maxHeight="85%"
       avoidKeyboard
     >
       <ScrollView contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
-        <Text style={s.label}>שם הגמ"ח *</Text>
+        <Text style={s.label}>{tr("שם הגמ\"ח *")}</Text>
         <TextInput scrollEnabled={false} style={s.input} value={name} onChangeText={setName}
           placeholderTextColor={Colors.textMuted} textAlign="right" />
 
-        <Text style={s.label}>קטגוריה</Text>
+        <Text style={s.label}>{tr("קטגוריה")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.catRow}>
           {CATEGORIES.map(({ key, label, icon }) => {
             const active = category === key;
@@ -136,21 +137,21 @@ export default function GemachEditModal({ gemach, visible, onClose, onSaved, onD
 
         <View style={s.rowTwo}>
           <View style={{ flex: 1 }}>
-            <Text style={s.label}>שם איש קשר</Text>
+            <Text style={s.label}>{tr("שם איש קשר")}</Text>
             <TextInput scrollEnabled={false} style={s.input} value={contactName} onChangeText={setContactName}
               placeholderTextColor={Colors.textMuted} textAlign="right" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={s.label}>טלפון</Text>
+            <Text style={s.label}>{tr("טלפון")}</Text>
             <TextInput scrollEnabled={false} style={s.input} value={phone} onChangeText={setPhone}
               placeholderTextColor={Colors.textMuted} textAlign="right" keyboardType="phone-pad" />
           </View>
         </View>
 
-        <Text style={s.label}>שכונה</Text>
+        <Text style={s.label}>{tr("שכונה")}</Text>
         <TouchableOpacity style={s.dropdownField} onPress={() => setNeighborhoodPickerOpen(true)} activeOpacity={0.7}>
           <Text style={neighborhood ? s.dropdownValue : s.dropdownPlaceholder}>
-            {neighborhood || 'בחר שכונה'}
+            {neighborhood || tr("בחר שכונה")}
           </Text>
           <Ionicons name="chevron-down" size={18} color={Colors.textMuted} />
         </TouchableOpacity>
@@ -165,25 +166,25 @@ export default function GemachEditModal({ gemach, visible, onClose, onSaved, onD
           onClose={() => setNeighborhoodPickerOpen(false)}
         />
 
-        <Text style={s.label}>שעות פעילות</Text>
+        <Text style={s.label}>{tr("שעות פעילות")}</Text>
         <TimeRangePicker value={hours} onChange={setHours} />
 
-        <Text style={s.label}>תיאור</Text>
+        <Text style={s.label}>{tr("תיאור")}</Text>
         <TextInput scrollEnabled={false} style={[s.input, s.textarea]} value={description} onChangeText={setDescription}
           placeholderTextColor={Colors.textMuted} textAlign="right" multiline textAlignVertical="top" />
 
         <View style={s.activeRow}>
           <Switch value={isActive} onValueChange={setIsActive} trackColor={{ true: GEMACH_COLOR }} thumbColor={Colors.white} />
-          <Text style={s.activeLabel}>{isActive ? 'פעיל — מוצג ברשימה' : 'לא פעיל — מוסתר מהרשימה'}</Text>
+          <Text style={s.activeLabel}>{isActive ? tr("פעיל — מוצג ברשימה") : tr("לא פעיל — מוסתר מהרשימה")}</Text>
         </View>
 
         <TouchableOpacity style={s.saveBtn} onPress={handleSave} disabled={saving}>
-          {saving ? <ActivityIndicator color={Colors.white} /> : <Text style={s.saveBtnTxt}>שמור</Text>}
+          {saving ? <ActivityIndicator color={Colors.white} /> : <Text style={s.saveBtnTxt}>{tr("שמור")}</Text>}
         </TouchableOpacity>
 
         <TouchableOpacity style={s.deleteBtn} onPress={handleDelete}>
           <Ionicons name="trash-outline" size={16} color={Colors.danger} />
-          <Text style={s.deleteBtnTxt}>מחק גמ"ח</Text>
+          <Text style={s.deleteBtnTxt}>{tr("מחק גמ\"ח")}</Text>
         </TouchableOpacity>
   </ScrollView>
     </BottomSheetModal>

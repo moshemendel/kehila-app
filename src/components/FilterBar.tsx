@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 export interface FilterOption { key: string; label: string }
 
@@ -124,7 +125,7 @@ export default function FilterBar({
               style={[s.chip, isAll && { backgroundColor: color, borderColor: color }]}
               onPress={() => handleChipPress(openFilter.key, '__all__')}
             >
-              <Text style={[s.chipText, isAll && s.chipTextActive]}>הכל</Text>
+              <Text style={[s.chipText, isAll && s.chipTextActive]}>{tr("הכל")}</Text>
             </TouchableOpacity>
 
             {openFilter.options.map((opt) => {

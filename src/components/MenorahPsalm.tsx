@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from './ScreenHeader';
 import { Colors, Radius } from '../utils/theme';
+import { tr } from '../i18n/tr';
 
 /**
  * The menorah of a שויתי sheet (psalm 67 in unpointed סת״ם letters) by MShotz,
@@ -45,7 +46,7 @@ function MenorahModal({ accent, onClose }: { accent: string; onClose: () => void
   return (
     <Modal visible animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <View style={s.page}>
-        <ScreenHeader color={accent} title="למנצח בצורת המנורה" subtitle="תהילים ס״ז" onBack={onClose} />
+        <ScreenHeader color={accent} title={tr("למנצח בצורת המנורה")} subtitle={tr("תהילים ס״ז")} onBack={onClose} />
         <ScrollView
           style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
           onLayout={e => setRoom(e.nativeEvent.layout.height)}
@@ -56,14 +57,14 @@ function MenorahModal({ accent, onClose }: { accent: string; onClose: () => void
           >
             <Image
               source={PICTURE} style={{ width: w, height: w * RATIO }} resizeMode="contain"
-              accessibilityLabel="מזמור ס״ז כתוב בצורת מנורה בת שבעה קנים"
+              accessibilityLabel={tr("מזמור ס״ז כתוב בצורת מנורה בת שבעה קנים")}
             />
           </ScrollView>
         </ScrollView>
         <View style={[s.bar, { paddingBottom: bottom + 8 }]}>
-          {button('remove', 'הקטנה', at - 1)}
-          <Text style={s.zoomTxt}>{`הגדלה ${at + 1}`}</Text>
-          {button('add', 'הגדלה', at + 1)}
+          {button('remove', tr('הקטנה'), at - 1)}
+          <Text style={s.zoomTxt}>{tr("הגדלה {{n}}", { n: at + 1 })}</Text>
+          {button('add', tr('הגדלה'), at + 1)}
         </View>
       </View>
     </Modal>
@@ -77,14 +78,14 @@ export default function MenorahPsalm({ accent }: { accent: string }) {
     <View>
       <TouchableOpacity
         onPress={() => setOpen(true)} activeOpacity={0.85}
-        accessibilityRole="button" accessibilityLabel="פתיחת המנורה במסך מלא"
+        accessibilityRole="button" accessibilityLabel={tr("פתיחת המנורה במסך מלא")}
       >
         <View style={s.frame}>
           <Image source={PICTURE} style={s.small} resizeMode="contain" />
         </View>
         <View style={[s.openBtn, { backgroundColor: accent }]}>
           <Ionicons name="expand" size={20} color={Colors.white} />
-          <Text style={s.openTxt}>קריאה מתוך המנורה</Text>
+          <Text style={s.openTxt}>{tr("קריאה מתוך המנורה")}</Text>
         </View>
       </TouchableOpacity>
       {open && <MenorahModal accent={accent} onClose={() => setOpen(false)} />}

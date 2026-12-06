@@ -23,6 +23,7 @@ import {
 import { useTodayZmanim } from '../../hooks/useTodayZmanim';
 import { Mikveh, MikvehAppointment } from '../../types';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
+import { tr } from '../../i18n/tr';
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
@@ -155,7 +156,7 @@ export default function AppointmentBookingScreen() {
   function describeError(e: any, fallback: string): string {
     const msg = (e?.message ?? '') as string;
     if (msg.includes('permission') || msg.includes('insufficient')) {
-      return 'אין הרשאה לפעולה זו. ודא/י שכללי האבטחה של Firestore מאפשרים קביעת תורים, ושאת/ה מחובר/ת עם חשבון (לא מצב הדגמה).';
+      return tr("אין הרשאה לפעולה זו. ודא/י שכללי האבטחה של Firestore מאפשרים קביעת תורים, ושאת/ה מחובר/ת עם חשבון (לא מצב הדגמה).");
     }
     return msg || fallback;
   }
@@ -166,12 +167,12 @@ export default function AppointmentBookingScreen() {
     if (!canWrite) {
       setConfirmSlot(null);
       Alert.alert(
-        'נדרשת התחברות',
-        'כדי לקבוע תור יש להתחבר עם חשבון.',
+        tr("נדרשת התחברות"),
+        tr("כדי לקבוע תור יש להתחבר עם חשבון."),
         [
-          { text: 'ביטול', style: 'cancel' },
+          { text: tr("ביטול"), style: 'cancel' },
           {
-            text: 'התחבר',
+            text: tr("התחבר"),
             onPress: () => navigation.navigate('Auth', {
               returnTo: 'AppointmentBooking',
               returnParams: { mikvehId },
@@ -196,7 +197,7 @@ export default function AppointmentBookingScreen() {
       setUpcoming(upcomingAppts);
       setConfirmSlot(null);
     } catch (e: any) {
-      Alert.alert('שגיאה', describeError(e, 'לא ניתן לקבוע תור'));
+      Alert.alert(tr("שגיאה"), describeError(e, tr("לא ניתן לקבוע תור")));
       // Most likely cause: someone grabbed the slot first (the deterministic
       // mirror-id guard rejects the batch) — refresh so the grid reflects it.
       setConfirmSlot(null);
@@ -212,7 +213,7 @@ export default function AppointmentBookingScreen() {
   // ── Cancel ────────────────────────────────────────────────────────────────
   async function handleCancel(appt: MikvehAppointment) {
     if (!canWrite) {
-      Alert.alert('נדרשת התחברות', 'כדי לבטל תור יש להתחבר עם חשבון.');
+      Alert.alert(tr("נדרשת התחברות"), tr("כדי לבטל תור יש להתחבר עם חשבון."));
       setCancelTarget(null);
       return;
     }
@@ -228,7 +229,7 @@ export default function AppointmentBookingScreen() {
       setUpcoming(upcomingAppts);
       setCancelTarget(null);
     } catch (e: any) {
-      Alert.alert('שגיאה', describeError(e, 'לא ניתן לבטל'));
+      Alert.alert(tr("שגיאה"), describeError(e, tr("לא ניתן לבטל")));
     } finally {
       setCancelling(false);
     }
@@ -255,7 +256,7 @@ export default function AppointmentBookingScreen() {
 
       {/* ── Header ───────────────────────────────────────────────────────── */}
       <View style={s.header}>
-        <Text style={s.headerTitle}>קביעת תור</Text>
+        <Text style={s.headerTitle}>{tr("קביעת תור")}</Text>
         <Text style={s.headerSub} numberOfLines={1}>{mikveh?.name}</Text>
         {/* Today's date inside header */}
         <View style={s.headerDatePill}>
@@ -276,9 +277,9 @@ export default function AppointmentBookingScreen() {
                 <Ionicons name="checkmark-circle" size={22} color={Colors.mikveh} />
               </View>
               <View>
-                <Text style={s.upcomingLabel}>התור הקרוב שלך</Text>
+                <Text style={s.upcomingLabel}>{tr("התור הקרוב שלך")}</Text>
                 <Text style={s.upcomingValue}>
-                  {formatDateHeShort(nextAppt.date)} · שעה {nextAppt.time}
+                  {formatDateHeShort(nextAppt.date)}{' '}{tr("· שעה")}{' '}{nextAppt.time}
                   {(nextAppt.slotsCount ?? 1) > 1 ? `–${addMinutesToTime(nextAppt.time, (nextAppt.slotsCount ?? 1) * slotDur)}` : ''}
                 </Text>
               </View>
@@ -287,7 +288,7 @@ export default function AppointmentBookingScreen() {
               style={s.upcomingCancelBtn}
               onPress={() => setCancelTarget(nextAppt)}
             >
-              <Text style={s.upcomingCancelTxt}>בטל תור</Text>
+              <Text style={s.upcomingCancelTxt}>{tr("בטל תור")}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -296,8 +297,8 @@ export default function AppointmentBookingScreen() {
         {hasConfig && slots.length > 0 && (
           <View style={s.modeRow}>
             {([
-              { key: 'quick', label: 'טבילה בלבד' },
-              { key: 'prep',  label: `הכנה במקווה (${slotDur * prepMultiplier} דק')` },
+              { key: 'quick', label: tr("טבילה בלבד") },
+              { key: 'prep',  label: tr("הכנה במקווה ({{p0}} דק')", { p0: slotDur * prepMultiplier }) },
             ] as const).map(({ key, label }) => (
               <TouchableOpacity
                 key={key}
@@ -315,16 +316,16 @@ export default function AppointmentBookingScreen() {
         {!hasConfig ? (
           <View style={s.emptyBox}>
             <Ionicons name="calendar-outline" size={44} color={Colors.textMuted} />
-            <Text style={s.emptyTitle}>קביעת תורים טרם הוגדרה</Text>
-            <Text style={s.emptySub}>פנה/י למנהל המקווה לפרטים</Text>
+            <Text style={s.emptyTitle}>{tr("קביעת תורים טרם הוגדרה")}</Text>
+            <Text style={s.emptySub}>{tr("פנה/י למנהל המקווה לפרטים")}</Text>
           </View>
         ) : slotsLoading ? (
           <ActivityIndicator color={Colors.mikveh} style={{ marginTop: 50 }} size="large" />
         ) : slots.length === 0 ? (
           <View style={s.emptyBox}>
             <Text style={s.emptyEmoji}>🚫</Text>
-            <Text style={s.emptyTitle}>אין תורים להיום</Text>
-            <Text style={s.emptySub}>המקווה סגור היום לתורים</Text>
+            <Text style={s.emptyTitle}>{tr("אין תורים להיום")}</Text>
+            <Text style={s.emptySub}>{tr("המקווה סגור היום לתורים")}</Text>
           </View>
         ) : mode === 'quick' ? (
           <View style={s.slotsSection}>
@@ -365,7 +366,7 @@ export default function AppointmentBookingScreen() {
                       st === 'available' && { color: 'rgba(255,255,255,0.85)' },
                       (st === 'booked' || st === 'past') && { color: Colors.textMuted },
                     ]}>
-                      {st === 'mine' ? 'שלי · לחץ לביטול' : st === 'available' ? 'פנוי' : st === 'booked' ? 'תפוס' : 'עבר'}
+                      {st === 'mine' ? tr("שלי · לחץ לביטול") : st === 'available' ? tr("פנוי") : st === 'booked' ? tr("תפוס") : tr("עבר")}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -376,16 +377,16 @@ export default function AppointmentBookingScreen() {
             <View style={s.slotFooter}>
               <Ionicons name="time-outline" size={13} color={Colors.textMuted} />
               <Text style={s.slotFooterTxt}>
-                משך כל תור: {slotDur} דקות
+                {tr("משך כל תור:")}{' '}{slotDur}{' '}{tr("דקות")}
               </Text>
             </View>
 
             {/* Legend */}
             <View style={s.legend}>
               {[
-                { color: Colors.mikveh,                  label: 'פנוי' },
-                { color: Colors.border,                   label: 'תפוס' },
-                { color: Colors.success + '40', border: Colors.success, label: 'שלי' },
+                { color: Colors.mikveh,                  label: tr("פנוי") },
+                { color: Colors.border,                   label: tr("תפוס") },
+                { color: Colors.success + '40', border: Colors.success, label: tr("שלי") },
               ].map(({ color, border, label }) => (
                 <View key={label} style={s.legendItem}>
                   <View style={[s.legendDot, { backgroundColor: color }, border ? { borderWidth: 1.5, borderColor: border } : {}]} />
@@ -396,8 +397,8 @@ export default function AppointmentBookingScreen() {
           </View>
         ) : prepGroups.length === 0 ? (
           <View style={s.emptyBox}>
-            <Text style={s.emptyTitle}>אין תורי הכנה פנויים היום</Text>
-            <Text style={s.emptySub}>נסה/י טבילה בלבד, או יום אחר</Text>
+            <Text style={s.emptyTitle}>{tr("אין תורי הכנה פנויים היום")}</Text>
+            <Text style={s.emptySub}>{tr("נסה/י טבילה בלבד, או יום אחר")}</Text>
           </View>
         ) : (
           <View style={s.slotsSection}>
@@ -418,7 +419,7 @@ export default function AppointmentBookingScreen() {
                   </Text>
                   <View style={{ flex: 1 }} />
                   <Text style={[s.prepHint, status === 'mine' && { color: Colors.success }]}>
-                    {status === 'mine' ? 'שלי · לחץ לביטול' : 'פנוי'}
+                    {status === 'mine' ? tr("שלי · לחץ לביטול") : tr("פנוי")}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -428,7 +429,7 @@ export default function AppointmentBookingScreen() {
             <View style={s.slotFooter}>
               <Ionicons name="time-outline" size={13} color={Colors.textMuted} />
               <Text style={s.slotFooterTxt}>
-                תור הכנה = {prepMultiplier} תורים רצופים · {slotDur * prepMultiplier} דקות
+                {tr("תור הכנה =")}{' '}{prepMultiplier}{' '}{tr("תורים רצופים ·")}{' '}{slotDur * prepMultiplier}{' '}{tr("דקות")}
               </Text>
             </View>
           </View>
@@ -442,7 +443,7 @@ export default function AppointmentBookingScreen() {
             <View style={s.modalIconWrap}>
               <Ionicons name="calendar" size={28} color={Colors.mikveh} />
             </View>
-            <Text style={s.modalTitle}>אישור קביעת תור</Text>
+            <Text style={s.modalTitle}>{tr("אישור קביעת תור")}</Text>
             <View style={s.modalDetail}>
               <Ionicons name="calendar-outline" size={16} color={Colors.textSecondary} />
               <Text style={s.modalDetailTxt}>{formatDateHeLong(today)}</Text>
@@ -451,19 +452,19 @@ export default function AppointmentBookingScreen() {
               <Ionicons name="time-outline" size={16} color={Colors.textSecondary} />
               <Text style={s.modalDetailTxt}>
                 {confirmSlot && confirmSlot.slotsCount > 1
-                  ? `שעה ${confirmSlot.time} – ${addMinutesToTime(confirmSlot.end, slotDur)} · ${slotDur * confirmSlot.slotsCount} דקות`
-                  : `שעה ${confirmSlot?.time} · ${slotDur} דקות`}
+                  ? tr("שעה {{time}} – {{p1}} · {{p2}} דקות", { time: confirmSlot.time, p1: addMinutesToTime(confirmSlot.end, slotDur), p2: slotDur * confirmSlot.slotsCount })
+                  : tr("שעה {{time}} · {{slotDur}} דקות", { time: confirmSlot?.time, slotDur })}
               </Text>
             </View>
-            <Text style={s.modalNote}>ניתן לבטל את התור בכל עת מתוך מסך זה.</Text>
+            <Text style={s.modalNote}>{tr("ניתן לבטל את התור בכל עת מתוך מסך זה.")}</Text>
             <View style={s.modalBtns}>
               <TouchableOpacity style={s.modalBtnGhost} onPress={() => setConfirmSlot(null)} disabled={booking}>
-                <Text style={s.modalBtnGhostTxt}>ביטול</Text>
+                <Text style={s.modalBtnGhostTxt}>{tr("ביטול")}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[s.modalBtnPrimary, booking && { opacity: 0.7 }]} onPress={handleConfirmBook} disabled={booking}>
                 {booking
                   ? <ActivityIndicator size="small" color="#fff" />
-                  : <Text style={s.modalBtnPrimaryTxt}>קבע תור</Text>}
+                  : <Text style={s.modalBtnPrimaryTxt}>{tr("קבע תור")}</Text>}
               </TouchableOpacity>
             </View>
           </View>
@@ -477,7 +478,7 @@ export default function AppointmentBookingScreen() {
             <View style={[s.modalIconWrap, { backgroundColor: Colors.danger + '15' }]}>
               <Ionicons name="close-circle" size={28} color={Colors.danger} />
             </View>
-            <Text style={s.modalTitle}>ביטול תור</Text>
+            <Text style={s.modalTitle}>{tr("ביטול תור")}</Text>
             {cancelTarget && (
               <>
                 <View style={s.modalDetail}>
@@ -487,21 +488,21 @@ export default function AppointmentBookingScreen() {
                 <View style={s.modalDetail}>
                   <Ionicons name="time-outline" size={16} color={Colors.textSecondary} />
                   <Text style={s.modalDetailTxt}>
-                    שעה {cancelTarget.time}
+                    {tr("שעה")}{' '}{cancelTarget.time}
                     {(cancelTarget.slotsCount ?? 1) > 1 ? ` – ${addMinutesToTime(cancelTarget.time, (cancelTarget.slotsCount ?? 1) * slotDur)}` : ''}
                   </Text>
                 </View>
               </>
             )}
-            <Text style={s.modalNote}>האם לבטל את התור?</Text>
+            <Text style={s.modalNote}>{tr("האם לבטל את התור?")}</Text>
             <View style={s.modalBtns}>
               <TouchableOpacity style={s.modalBtnGhost} onPress={() => setCancelTarget(null)} disabled={cancelling}>
-                <Text style={s.modalBtnGhostTxt}>חזור</Text>
+                <Text style={s.modalBtnGhostTxt}>{tr("חזור")}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[s.modalBtnDanger, cancelling && { opacity: 0.7 }]} onPress={() => cancelTarget && handleCancel(cancelTarget)} disabled={cancelling}>
                 {cancelling
                   ? <ActivityIndicator size="small" color="#fff" />
-                  : <Text style={s.modalBtnPrimaryTxt}>בטל תור</Text>}
+                  : <Text style={s.modalBtnPrimaryTxt}>{tr("בטל תור")}</Text>}
               </TouchableOpacity>
             </View>
           </View>

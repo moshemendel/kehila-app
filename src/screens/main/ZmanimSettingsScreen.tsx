@@ -17,6 +17,7 @@ import { useCities } from '../../hooks/useCities';
 import { useCityId } from '../../hooks/useCityId';
 import { useAreas } from '../../hooks/useAreas';
 import { ZMANIM_PRESETS, presetByKey } from '../../utils/zmanim';
+import { tr } from '../../i18n/tr';
 
 export default function ZmanimSettingsScreen() {
   const navigation = useNavigation();
@@ -44,13 +45,13 @@ export default function ZmanimSettingsScreen() {
       // Check if location services are on at the OS level (separate from app permission)
       const servicesEnabled = await Location.hasServicesEnabledAsync();
       if (!servicesEnabled) {
-        Alert.alert('שירות מיקום כבוי', 'יש להפעיל את שירות המיקום בהגדרות המכשיר.');
+        Alert.alert(tr("שירות מיקום כבוי"), tr("יש להפעיל את שירות המיקום בהגדרות המכשיר."));
         return;
       }
 
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('הרשאת מיקום', 'יש לאפשר גישה למיקום בהגדרות האפליקציה.');
+        Alert.alert(tr("הרשאת מיקום"), tr("יש לאפשר גישה למיקום בהגדרות האפליקציה."));
         return;
       }
 
@@ -65,7 +66,7 @@ export default function ZmanimSettingsScreen() {
       }
 
       if (!coords) {
-        Alert.alert('מיקום לא זמין', 'לא ניתן לקבל מיקום. נסה שנית בחוץ.');
+        Alert.alert(tr("מיקום לא זמין"), tr("לא ניתן לקבל מיקום. נסה שנית בחוץ."));
         return;
       }
 
@@ -81,7 +82,7 @@ export default function ZmanimSettingsScreen() {
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       await setGpsLocation({ lat: latitude, lon: longitude, name, timezone });
     } catch (err) {
-      Alert.alert('שגיאה', 'לא ניתן לקבל מיקום. ודא שה-GPS פעיל ונסה שנית.');
+      Alert.alert(tr("שגיאה"), tr("לא ניתן לקבל מיקום. ודא שה-GPS פעיל ונסה שנית."));
     } finally {
       setGpsLoading(false);
     }
@@ -92,7 +93,7 @@ export default function ZmanimSettingsScreen() {
       {/* ── Header ── */}
       <ScreenHeader
         color={Colors.primary}
-        title="הגדרות זמנים"
+        title={tr("הגדרות זמנים")}
         subtitle={activePreset ? `${activePreset.label} · ${activePreset.posek}` : undefined}
         onBack={() => navigation.goBack()}
       />
@@ -102,7 +103,7 @@ export default function ZmanimSettingsScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* ── Location ── */}
-        <Text style={s.sectionTitle}>מיקום</Text>
+        <Text style={s.sectionTitle}>{tr("מיקום")}</Text>
         <View style={s.card}>
           {/* GPS row */}
           <TouchableOpacity
@@ -125,10 +126,10 @@ export default function ZmanimSettingsScreen() {
             />
             <View style={s.rowContent}>
               <Text style={[s.rowTitle, !!gpsLocation && s.rowTitleActive]}>
-                {gpsLocation ? gpsLocation.name : 'מיקום נוכחי (GPS)'}
+                {gpsLocation ? gpsLocation.name : tr("מיקום נוכחי (GPS)")}
               </Text>
               <Text style={s.rowSub}>
-                {gpsLocation ? 'מיקום נקבע לפי GPS המכשיר' : 'לחץ לזיהוי מיקום אוטומטי'}
+                {gpsLocation ? tr("מיקום נקבע לפי GPS המכשיר") : tr("לחץ לזיהוי מיקום אוטומטי")}
               </Text>
             </View>
             {gpsLocation && <Ionicons name="checkmark-circle" size={20} color={Colors.primary} />}
@@ -164,8 +165,8 @@ export default function ZmanimSettingsScreen() {
         {/* ── Area (only for multi-area tenants — a regional council) ── */}
         {areas.length > 1 && (
           <>
-            <Text style={[s.sectionTitle, { marginTop: 28 }]}>היישוב שלי</Text>
-            <Text style={s.sectionHint}>לחישוב מדויק יותר של זמני היום לפי היישוב שבו אתה גר</Text>
+            <Text style={[s.sectionTitle, { marginTop: 28 }]}>{tr("היישוב שלי")}</Text>
+            <Text style={s.sectionHint}>{tr("לחישוב מדויק יותר של זמני היום לפי היישוב שבו אתה גר")}</Text>
             <View style={s.card}>
               {areas.map((area, idx) => {
                 const active = appUser?.homeAreaId
@@ -193,7 +194,7 @@ export default function ZmanimSettingsScreen() {
         )}
 
         {/* ── Method ── */}
-        <Text style={[s.sectionTitle, { marginTop: 28 }]}>שיטת חישוב</Text>
+        <Text style={[s.sectionTitle, { marginTop: 28 }]}>{tr("שיטת חישוב")}</Text>
         <View style={s.card}>
           {/* Default: the city's own method, so the zmanim here match what the
               council publishes. Picking a method below is a personal choice that
@@ -209,10 +210,10 @@ export default function ZmanimSettingsScreen() {
             </View>
             <View style={s.rowContent}>
               <Text style={[s.rowTitle, followsCity && s.rowTitleActive]}>
-                לפי העיר
-                <Text style={s.rowPosek}> · {cityPreset?.label ?? 'שיטת העיר'}</Text>
+                {tr("לפי העיר")}
+                <Text style={s.rowPosek}> · {cityPreset?.label ?? tr("שיטת העיר")}</Text>
               </Text>
-              <Text style={s.rowSub}>הזמנים כפי שמפרסמת המועצה</Text>
+              <Text style={s.rowSub}>{tr("הזמנים כפי שמפרסמת המועצה")}</Text>
             </View>
           </TouchableOpacity>
           {ZMANIM_PRESETS.map((preset, idx) => {
@@ -242,17 +243,17 @@ export default function ZmanimSettingsScreen() {
         </View>
 
         {/* ── Steppers header ── */}
-        <Text style={[s.sectionTitle, { marginTop: 28 }]}>תצוגה</Text>
+        <Text style={[s.sectionTitle, { marginTop: 28 }]}>{tr("תצוגה")}</Text>
 
         {/* ── Tzeit stepper — minutes only; a degrees method has no minutes to nudge ── */}
         {settings.tzetMethod !== 'degrees' && (
         <View style={s.stepperCard}>
           <View>
-            <Text style={s.stepperTitle}>צאת הכוכבים</Text>
+            <Text style={s.stepperTitle}>{tr("צאת הכוכבים")}</Text>
             <Text style={s.stepperSub}>
-              {settings.tzetMethod === 'proportional' ? "דקות זמניות"
-                : settings.tzetMethod === 'longer' ? 'דקות (זמניות בקיץ, קבועות בחורף)'
-                : "דקות קבועות"}
+              {settings.tzetMethod === 'proportional' ? tr("דקות זמניות")
+                : settings.tzetMethod === 'longer' ? tr("דקות (זמניות בקיץ, קבועות בחורף)")
+                : tr("דקות קבועות")}
             </Text>
           </View>
           <View style={s.stepper}>
@@ -281,11 +282,11 @@ export default function ZmanimSettingsScreen() {
         {/* ── Taanis look-ahead stepper ── */}
         <View style={[s.stepperCard, settings.tzetMethod !== 'degrees' && { marginTop: 1, borderTopWidth: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0 }]}>
           <View style={{ flex: 1 }}>
-            <Text style={s.stepperTitle}>הצגת צומות מראש</Text>
+            <Text style={s.stepperTitle}>{tr("הצגת צומות מראש")}</Text>
             <Text style={s.stepperSub}>
               {(settings.taanisLookAheadDays ?? 1) === 0
-                ? 'רק ביום הצום עצמו'
-                : `עד ${settings.taanisLookAheadDays ?? 1} ${(settings.taanisLookAheadDays ?? 1) === 1 ? 'יום' : 'ימים'} לפני הצום`}
+                ? tr("רק ביום הצום עצמו")
+                : tr("עד {{p0}} {{p1}} לפני הצום", { p0: settings.taanisLookAheadDays ?? 1, p1: (settings.taanisLookAheadDays ?? 1) === 1 ? tr("יום") : tr("ימים") })}
             </Text>
           </View>
           <View style={s.stepper}>

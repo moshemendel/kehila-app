@@ -25,6 +25,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius } from '../utils/theme';
 import { uploadImage } from '../utils/uploadImage';
+import { tr } from '../i18n/tr';
 
 // ── Slot geometry ──────────────────────────────────────────────────────────────
 // Three slots + two 8-px gaps inside 16-px horizontal padding on each side.
@@ -57,10 +58,10 @@ export default function ImageGalleryEditor({
 
   // ── Add button pressed ────────────────────────────────────────────────────────
   function handleAddPress() {
-    Alert.alert('הוסף תמונה', '', [
-      { text: '📷 בחר מהגלריה',   onPress: pickFromGallery },
-      { text: '🔗 הכנס כתובת URL', onPress: () => setUrlMode(true) },
-      { text: 'ביטול',             style: 'cancel' },
+    Alert.alert(tr("הוסף תמונה"), '', [
+      { text: tr("📷 בחר מהגלריה"),   onPress: pickFromGallery },
+      { text: tr("🔗 הכנס כתובת URL"), onPress: () => setUrlMode(true) },
+      { text: tr("ביטול"),             style: 'cancel' },
     ]);
   }
 
@@ -68,7 +69,7 @@ export default function ImageGalleryEditor({
   async function pickFromGallery() {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('הרשאה נדרשת', 'יש לאפשר גישה לגלריה בהגדרות המכשיר.');
+      Alert.alert(tr("הרשאה נדרשת"), tr("יש לאפשר גישה לגלריה בהגדרות המכשיר."));
       return;
     }
 
@@ -91,7 +92,7 @@ export default function ImageGalleryEditor({
       const url = await uploadImage(asset.uri, path, setProgress);
       onChange([...images, url]);
     } catch (e: any) {
-      Alert.alert('שגיאת העלאה', e.message ?? 'אנא נסה שוב');
+      Alert.alert(tr("שגיאת העלאה"), e.message ?? tr("אנא נסה שוב"));
     } finally {
       setUploading(false);
     }
@@ -156,7 +157,7 @@ export default function ImageGalleryEditor({
               <Ionicons name="add" size={26} color={Colors.primary} />
             </View>
             {images.length === 0 && !uploading && (
-              <Text style={styles.addHint}>הוסף תמונה</Text>
+              <Text style={styles.addHint}>{tr("הוסף תמונה")}</Text>
             )}
           </TouchableOpacity>
         )}
@@ -196,7 +197,7 @@ export default function ImageGalleryEditor({
 
       {/* Counter hint for multi-image slots */}
       {maxImages > 1 && images.length > 0 && (
-        <Text style={styles.counter}>{images.length}/{maxImages} תמונות</Text>
+        <Text style={styles.counter}>{images.length}/{maxImages}{' '}{tr("תמונות")}</Text>
       )}
     </View>
   );

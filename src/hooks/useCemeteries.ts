@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { localizeList } from '../i18n/localize';
+import type { Lang } from '../i18n';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { Cemetery } from '../types';
@@ -26,5 +29,8 @@ export function useCemeteries(cityId: string, active = true) {
     return unsub;
   }, [cityId, active]);
 
-  return { cemeteries, loading, error };
+    const { i18n } = useTranslation();
+  const shown = useMemo(() => localizeList(cemeteries as object[], i18n.language as Lang) as typeof cemeteries, [cemeteries, i18n.language]);
+
+  return { cemeteries: shown, loading, error };
 }

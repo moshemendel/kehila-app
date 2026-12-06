@@ -1,5 +1,6 @@
 import { Linking, Platform } from 'react-native';
 import { Area } from '../types';
+import { tr } from '../i18n/tr';
 
 /**
  * Opening a destination in whatever navigation app the user prefers.
@@ -129,7 +130,7 @@ export interface NavApp {
 }
 
 export const IOS_NAV_APPS: NavApp[] = [
-  { id: 'apple',  label: 'מפות',        icon: 'compass',  color: '#0A84FF' },
+  { id: 'apple',  get label() { return tr("מפות"); },        icon: 'compass',  color: '#0A84FF' },
   { id: 'waze',   label: 'Waze',        icon: 'navigate', color: '#33CCFF' },
   { id: 'google', label: 'Google Maps', icon: 'map',      color: '#34A853' },
 ];

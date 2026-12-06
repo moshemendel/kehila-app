@@ -6,6 +6,7 @@ import {
   ZMANIM_PRESETS, ZMANIM_CATALOG, PRESET_ABOUT, relevantKeys, calcZmanim, describeSettings, minToStr,
   ZmanimSettings, ZmanimRule, RuleMethod, MisheyakirMethod, AlotMethod,
 } from '../utils/zmanim';
+import { tr } from '../i18n/tr';
 
 /**
  * Edits one zmanim method: pick a ready-made one (חזון שמים, אור החיים, …), then
@@ -19,17 +20,17 @@ import {
  */
 
 const METHOD_LABEL: Record<RuleMethod, string> = {
-  fixed: 'קבועות', proportional: 'זמניות', degrees: 'מעלות', longer: 'הארוך (זמניות/קבועות)',
+  get fixed() { return tr("קבועות"); }, get proportional() { return tr("זמניות"); }, get degrees() { return tr("מעלות"); }, get longer() { return tr("הארוך (זמניות/קבועות)"); },
 };
 const UNIT: Record<RuleMethod, string> = {
-  fixed: "דק' קבועות", proportional: "דק' זמניות", degrees: '° מתחת לאופק', longer: "דק' (הארוך מבין השניים)",
+  get fixed() { return tr("דק' קבועות"); }, get proportional() { return tr("דק' זמניות"); }, get degrees() { return tr("° מתחת לאופק"); }, get longer() { return tr("דק' (הארוך מבין השניים)"); },
 };
 const MISHEYAKIR_LABEL: Record<MisheyakirMethod, string> = {
-  third: 'שליש מעלות→נץ', degrees: 'מעלות', fixed: "דק' לפני הנץ", afterAlotProportional: "דק' זמניות אחרי עלות",
+  get third() { return tr("שליש מעלות→נץ"); }, get degrees() { return tr("מעלות"); }, get fixed() { return tr("דק' לפני הנץ"); }, get afterAlotProportional() { return tr("דק' זמניות אחרי עלות"); },
 };
 const MGA_END_KEYS = ['13.5', '18', '72', 'custom'] as const;
 const MGA_END_LABEL: Record<(typeof MGA_END_KEYS)[number], string> = {
-  '13.5': "הגאונים — 13.5 דק' זמניות", '18': "הגאונים — 18 דק' זמניות", '72': "רבנו תם — 72 דק' זמניות", custom: 'מותאם',
+  get ['13.5']() { return tr("הגאונים — 13.5 דק' זמניות"); }, get ['18']() { return tr("הגאונים — 18 דק' זמניות"); }, get ['72']() { return tr("רבנו תם — 72 דק' זמניות"); }, get custom() { return tr("מותאם"); },
 };
 const ALL_METHODS: RuleMethod[] = ['fixed', 'proportional', 'degrees', 'longer'];
 
@@ -90,7 +91,7 @@ function OptionalRuleRow({ title, offLabel, rule, onChange }: {
       <View style={s.optHead}>
         <Text style={s.blockTitle}>{title}</Text>
         <TouchableOpacity onPress={() => onChange(rule ? undefined : { method: 'degrees', value: 8.5 })} activeOpacity={0.7}>
-          <Text style={s.link}>{rule ? offLabel : 'התאמה אישית'}</Text>
+          <Text style={s.link}>{rule ? offLabel : tr("התאמה אישית")}</Text>
         </TouchableOpacity>
       </View>
       {rule
@@ -147,7 +148,7 @@ export default function ZmanimMethodEditor({ value, onChange, point, shown, onSh
 
   return (
     <View>
-      <Text style={s.section}>שיטה מוכנה</Text>
+      <Text style={s.section}>{tr("שיטה מוכנה")}</Text>
       <View style={s.card}>
         {ZMANIM_PRESETS.map((p, i) => {
           const on = activeKey === p.key;
@@ -163,7 +164,7 @@ export default function ZmanimMethodEditor({ value, onChange, point, shown, onSh
                 <Text style={[s.presetTitle, on && s.presetTitleOn]}>{p.label}<Text style={s.posek}> · {p.posek}</Text></Text>
                 <Text style={s.hint}>{p.description}</Text>
               </View>
-              <TouchableOpacity onPress={() => setInfoKey(p.key)} hitSlop={10} accessibilityLabel={`הסבר על שיטת ${p.label}`}>
+              <TouchableOpacity onPress={() => setInfoKey(p.key)} hitSlop={10} accessibilityLabel={tr("הסבר על שיטת {{label}}", { label: p.label })}>
                 <Ionicons name="information-circle-outline" size={22} color={Colors.primary} />
               </TouchableOpacity>
             </TouchableOpacity>
@@ -172,27 +173,27 @@ export default function ZmanimMethodEditor({ value, onChange, point, shown, onSh
         {activeKey === 'custom' && (
           <View style={[s.presetRow, s.divider]}>
             <View style={[s.radio, s.radioOn]}><View style={s.radioDot} /></View>
-            <Text style={s.presetTitleOn}>מותאם אישית</Text>
+            <Text style={s.presetTitleOn}>{tr("מותאם אישית")}</Text>
           </View>
         )}
       </View>
 
       <TouchableOpacity style={[s.card, s.customHead]} onPress={() => setCustomOpen((o) => !o)} activeOpacity={0.7}>
         <View style={{ flex: 1 }}>
-          <Text style={s.blockTitle}>התאמה אישית</Text>
-          <Text style={s.hint}>לשנות הגדרה אחת בשיטה שנבחרה — צאת השבת, הדלקת נרות ועוד</Text>
+          <Text style={s.blockTitle}>{tr("התאמה אישית")}</Text>
+          <Text style={s.hint}>{tr("לשנות הגדרה אחת בשיטה שנבחרה — צאת השבת, הדלקת נרות ועוד")}</Text>
         </View>
         <Ionicons name={customOpen ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textMuted} />
       </TouchableOpacity>
       {customOpen && <View style={[s.card, { marginTop: 8 }]}>
         <RuleRow
-          title="עלות השחר"
+          title={tr("עלות השחר")}
           rule={{ method: value.alotMethod, value: value.alotValue }}
           methods={['fixed', 'proportional', 'degrees']}
           onChange={(r) => edit({ alotMethod: r.method as AlotMethod, alotValue: r.value })}
         />
         <View style={s.block}>
-          <Text style={s.blockTitle}>זמן טלית ותפילין</Text>
+          <Text style={s.blockTitle}>{tr("זמן טלית ותפילין")}</Text>
           <Chips
             options={['third', 'degrees', 'fixed', 'afterAlotProportional'] as const}
             labels={MISHEYAKIR_LABEL}
@@ -202,36 +203,36 @@ export default function ZmanimMethodEditor({ value, onChange, point, shown, onSh
           {mish.method !== 'third' && (
             <NumberField
               value={mish.value}
-              suffix={mish.method === 'degrees' ? '° מתחת לאופק' : mish.method === 'fixed' ? "דק' לפני הנץ" : "דק' זמניות אחרי עלות"}
+              suffix={mish.method === 'degrees' ? tr("° מתחת לאופק") : mish.method === 'fixed' ? tr("דק' לפני הנץ") : tr("דק' זמניות אחרי עלות")}
               onCommit={(v) => edit({ misheyakir: { method: mish.method, value: v } })}
             />
           )}
         </View>
         <RuleRow
-          title="מנחה גדולה (אחרי חצות)"
+          title={tr("מנחה גדולה (אחרי חצות)")}
           rule={value.minchaGedola ?? { method: 'proportional', value: 30 }}
           methods={['fixed', 'proportional', 'longer']}
           onChange={(r) => edit({ minchaGedola: r })}
         />
         <RuleRow
-          title="צאת הכוכבים"
+          title={tr("צאת הכוכבים")}
           rule={{ method: value.tzetMethod, value: value.tzetMinutes }}
           onChange={(r) => edit({ tzetMethod: r.method, tzetMinutes: r.value })}
         />
         <OptionalRuleRow
-          title="צאת השבת"
-          offLabel="כמו צאת הכוכבים"
+          title={tr("צאת השבת")}
+          offLabel={tr("כמו צאת הכוכבים")}
           rule={value.shabbatExit}
           onChange={(r) => edit({ shabbatExit: r })}
         />
         <RuleRow
-          title="רבנו תם"
+          title={tr("רבנו תם")}
           rule={value.rabbenuTam ?? { method: 'proportional', value: 72 }}
           onChange={(r) => edit({ rabbenuTam: r })}
         />
         <View style={s.block}>
-          <Text style={s.blockTitle}>יום המג"א (לחישוב סוף זמן ק"ש, תפילה ופלג)</Text>
-          <Text style={s.hint}>סוף היום — צאת הכוכבים:</Text>
+          <Text style={s.blockTitle}>{tr("יום המג\"א (לחישוב סוף זמן ק\"ש, תפילה ופלג)")}</Text>
+          <Text style={s.hint}>{tr("סוף היום — צאת הכוכבים:")}</Text>
           <Chips
             options={MGA_END_KEYS}
             labels={MGA_END_LABEL}
@@ -242,12 +243,12 @@ export default function ZmanimMethodEditor({ value, onChange, point, shown, onSh
           />
           {!!value.mgaDay && mgaChoice === 'custom' && (
             <>
-              <Text style={s.hint}>תחילת היום (עלות)</Text>
+              <Text style={s.hint}>{tr("תחילת היום (עלות)")}</Text>
               <Chips options={ALL_METHODS} labels={METHOD_LABEL} value={value.mgaDay.alot.method}
                 onPick={(method) => edit({ mgaDay: { ...value.mgaDay!, alot: { ...value.mgaDay!.alot, method } } })} />
               <NumberField value={value.mgaDay.alot.value} suffix={UNIT[value.mgaDay.alot.method]}
                 onCommit={(v) => edit({ mgaDay: { ...value.mgaDay!, alot: { ...value.mgaDay!.alot, value: v } } })} />
-              <Text style={[s.hint, { marginTop: 8 }]}>סוף היום (צאת)</Text>
+              <Text style={[s.hint, { marginTop: 8 }]}>{tr("סוף היום (צאת)")}</Text>
               <Chips options={ALL_METHODS} labels={METHOD_LABEL} value={value.mgaDay.tzet.method}
                 onPick={(method) => edit({ mgaDay: { ...value.mgaDay!, tzet: { ...value.mgaDay!.tzet, method } } })} />
               <NumberField value={value.mgaDay.tzet.value} suffix={UNIT[value.mgaDay.tzet.method]}
@@ -256,10 +257,10 @@ export default function ZmanimMethodEditor({ value, onChange, point, shown, onSh
           )}
         </View>
         <View style={[s.block, { borderBottomWidth: 0 }]}>
-          <Text style={s.blockTitle}>הדלקת נרות</Text>
-          <NumberField value={value.candleLightingMin ?? 20} suffix="דק' לפני השקיעה (מנהג העיר)"
+          <Text style={s.blockTitle}>{tr("הדלקת נרות")}</Text>
+          <NumberField value={value.candleLightingMin ?? 20} suffix={tr("דק' לפני השקיעה (מנהג העיר)")}
             onCommit={(v) => edit({ candleLightingMin: v })} />
-          <NumberField value={value.candleLightingAltMin ?? 0} suffix="דק' לפני השקיעה — לנוהגים להקדים (0 = אין מנהג כזה בעיר)"
+          <NumberField value={value.candleLightingAltMin ?? 0} suffix={tr("דק' לפני השקיעה — לנוהגים להקדים (0 = אין מנהג כזה בעיר)")}
             onCommit={(v) => edit({ candleLightingAltMin: v })} />
         </View>
       </View>}
@@ -275,7 +276,7 @@ export default function ZmanimMethodEditor({ value, onChange, point, shown, onSh
             </View>
             <ScrollView contentContainerStyle={{ padding: Spacing.md, gap: 14 }}>
               {!!infoAbout && <Text style={s.aboutTxt}>{infoAbout.about}</Text>}
-              <Text style={s.blockTitle}>איך מחושב כל זמן</Text>
+              <Text style={s.blockTitle}>{tr("איך מחושב כל זמן")}</Text>
               <View style={s.card}>
                 {infoPreset && describeSettings(infoPreset.settings).map((r, i, a) => (
                   <View key={r.label} style={[s.descRow, i < a.length - 1 && s.divider]}>
@@ -286,7 +287,7 @@ export default function ZmanimMethodEditor({ value, onChange, point, shown, onSh
               </View>
               {!!infoAbout?.source && (
                 <Text style={s.hint}>
-                  מקור:{' '}
+                  {tr("מקור:")}{' '}
                   {infoAbout.source.url
                     ? <Text style={{ color: Colors.primary, textDecorationLine: 'underline' }} onPress={() => Linking.openURL(infoAbout.source!.url!)}>{infoAbout.source.label}</Text>
                     : infoAbout.source.label}
@@ -297,7 +298,7 @@ export default function ZmanimMethodEditor({ value, onChange, point, shown, onSh
                 onPress={() => { if (infoPreset) pick(infoPreset.settings); setInfoKey(null); }}
                 activeOpacity={0.8}
               >
-                <Text style={s.pickBtnTxt}>בחירת שיטה זו</Text>
+                <Text style={s.pickBtnTxt}>{tr("בחירת שיטה זו")}</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -306,8 +307,8 @@ export default function ZmanimMethodEditor({ value, onChange, point, shown, onSh
 
       {preview && (
         <>
-          <Text style={s.section}>תצוגה מקדימה להיום</Text>
-          {!!shown && <Text style={[s.hint, { marginBottom: 8, paddingHorizontal: 4 }]}>סמנו את הזמנים שיוצגו לתושבים</Text>}
+          <Text style={s.section}>{tr("תצוגה מקדימה להיום")}</Text>
+          {!!shown && <Text style={[s.hint, { marginBottom: 8, paddingHorizontal: 4 }]}>{tr("סמנו את הזמנים שיוצגו לתושבים")}</Text>}
           <View style={s.card}>
             {ZMANIM_CATALOG.map((z, i, a) => {
               const on = !shown || shown.has(z.key);

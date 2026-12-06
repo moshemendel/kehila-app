@@ -9,12 +9,15 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
 import { SynagogueEventRef } from '../context/SynagogueEventRemindersContext';
+import { dateLocale } from '../i18n';
+import { fwdIcon } from '../i18n';
+import { tr } from '../i18n/tr';
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'short' })
+  return d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
     + ' · '
-    + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+    + d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
 }
 
 function countdownChip(iso: string): { text: string; urgent: boolean } | null {
@@ -23,10 +26,10 @@ function countdownChip(iso: string): { text: string; urgent: boolean } | null {
   const mins = Math.floor(diff / 60_000);
   const hours = Math.floor(diff / 3_600_000);
   const days = Math.floor(diff / 86_400_000);
-  if (mins < 60) return { text: `בעוד ${mins} דק'`, urgent: true };
-  if (hours < 24) return { text: 'היום', urgent: true };
-  if (days === 1) return { text: 'מחר', urgent: false };
-  if (days <= 3) return { text: `${days} ימים`, urgent: false };
+  if (mins < 60) return { text: tr("בעוד {{mins}} דק'", { mins }), urgent: true };
+  if (hours < 24) return { text: tr("היום"), urgent: true };
+  if (days === 1) return { text: tr("מחר"), urgent: false };
+  if (days <= 3) return { text: tr("{{days}} ימים", { days }), urgent: false };
   return null;
 }
 
@@ -59,7 +62,7 @@ export default function SynagogueEventCard({ event, onPress, onRemove }: Props) 
             <Text style={styles.synagogueLabel} numberOfLines={1}>{event.synagogueName}</Text>
             {event.isAlert && (
               <View style={styles.alertBadge}>
-                <Text style={styles.alertBadgeText}>דחוף</Text>
+                <Text style={styles.alertBadgeText}>{tr("דחוף")}</Text>
               </View>
             )}
           </View>
@@ -90,19 +93,19 @@ export default function SynagogueEventCard({ event, onPress, onRemove }: Props) 
           </View>
         )}
 
-        <Ionicons name="chevron-back" size={16} color={Colors.textMuted} style={{ marginLeft: 4 }} />
+        <Ionicons name={fwdIcon()} size={16} color={Colors.textMuted} style={{ marginEnd: 4 }} />
       </View>
 
       <View style={styles.remindRow}>
         <Ionicons name="notifications" size={12} color={Colors.events} />
-        <Text style={styles.remindText}>מזכיר · דרך בית הכנסת</Text>
+        <Text style={styles.remindText}>{tr("מזכיר · דרך בית הכנסת")}</Text>
         {onRemove && (
           <TouchableOpacity
             onPress={onRemove}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={{ marginRight: 'auto' }}
           >
-            <Text style={styles.removeText}>הסר תזכורת</Text>
+            <Text style={styles.removeText}>{tr("הסר תזכורת")}</Text>
           </TouchableOpacity>
         )}
       </View>

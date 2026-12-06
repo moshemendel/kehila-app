@@ -23,6 +23,8 @@ import { useTodayZmanim } from '../../hooks/useTodayZmanim';
 import { useModule } from '../../utils/modules';
 import { comingSoonAlert } from '../../components/ComingSoon';
 import MoodImage from '../../components/MoodImage';
+import { fwdIcon } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 // ─── Layout constants (identical to BusinessDetailScreen) ───────────────────
 
@@ -38,7 +40,7 @@ const TYPE_ICONS: Record<string, string> = {
   women: '👩', men: '👨', both: '♾',
 };
 const TYPE_LABELS: Record<string, string> = {
-  women: 'נשים', men: 'גברים', both: 'גברים ונשים',
+  get women() { return tr("נשים"); }, get men() { return tr("גברים"); }, get both() { return tr("גברים ונשים"); },
 };
 
 const DAY_KEYS: DayKey[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -69,19 +71,19 @@ export default function MikvehDetailScreen() {
     // reads. The phone number above stays — that's the working route today.
     if (bookingSoon) {
       comingSoonAlert(
-        'קביעת תור אונליין',
-        'קביעת תור דרך האפליקציה תיפתח בקרוב.\nבינתיים ניתן לקבוע תור טלפונית מול המקווה.',
+        tr("קביעת תור אונליין"),
+        tr("קביעת תור דרך האפליקציה תיפתח בקרוב.\nבינתיים ניתן לקבוע תור טלפונית מול המקווה."),
       );
       return;
     }
     if (isGuest) {
       Alert.alert(
-        'נדרשת התחברות',
-        'כדי לקבוע תור יש להתחבר עם חשבון.',
+        tr("נדרשת התחברות"),
+        tr("כדי לקבוע תור יש להתחבר עם חשבון."),
         [
-          { text: 'ביטול', style: 'cancel' },
+          { text: tr("ביטול"), style: 'cancel' },
           {
-            text: 'התחבר',
+            text: tr("התחבר"),
             onPress: () => navigation.navigate('Auth', {
               returnTo: 'AppointmentBooking',
               returnParams: { mikvehId: mikveh!.id },
@@ -146,7 +148,7 @@ export default function MikvehDetailScreen() {
       <View style={styles.loader}>
         <StatusBar style="light" />
         <Ionicons name="alert-circle-outline" size={52} color={Colors.textMuted} />
-        <Text style={styles.notFound}>המקווה לא נמצא</Text>
+        <Text style={styles.notFound}>{tr("המקווה לא נמצא")}</Text>
       </View>
     );
   }
@@ -160,11 +162,11 @@ export default function MikvehDetailScreen() {
   const status        = openStatus(mikveh, new Date(), todayZmanim);
   // Same pill as BusinessDetailScreen: open now, opens later today, or closed.
   const pill = status.kind === 'open'
-      ? { text: 'פתוח עכשיו', box: styles.statusPillOpen, dot: styles.dotOpen, txt: styles.statusTxtOpen }
+      ? { text: tr("פתוח עכשיו"), box: styles.statusPillOpen, dot: styles.dotOpen, txt: styles.statusTxtOpen }
     : status.kind === 'opensLater'
-      ? { text: `ייפתח ב-${status.at}`, box: styles.statusPillLater, dot: styles.dotLater, txt: styles.statusTxtLater }
+      ? { text: tr("ייפתח ב-{{at}}", { at: status.at }), box: styles.statusPillLater, dot: styles.dotLater, txt: styles.statusTxtLater }
     : status.kind === 'closedForToday' || status.kind === 'closedToday'
-      ? { text: 'סגור', box: styles.statusPillClosed, dot: styles.dotClosed, txt: styles.statusTxtClosed }
+      ? { text: tr("סגור"), box: styles.statusPillClosed, dot: styles.dotClosed, txt: styles.statusTxtClosed }
     : null;
 
   const allImages: string[] = [
@@ -199,7 +201,7 @@ export default function MikvehDetailScreen() {
                   {TYPE_ICONS[mikveh.type] ?? '💧'}
                 </Text>
                 <Text style={styles.moodTypeLabel}>
-                  מקווה {TYPE_LABELS[mikveh.type] ?? mikveh.type}
+                  {tr("מקווה")}{' '}{TYPE_LABELS[mikveh.type] ?? mikveh.type}
                 </Text>
               </View>
             )}
@@ -225,7 +227,7 @@ export default function MikvehDetailScreen() {
                 <View style={styles.typeRow}>
                   <Text style={styles.typeIcon}>{TYPE_ICONS[mikveh.type] ?? '💧'}</Text>
                   <Text style={styles.typeLabel}>
-                    מקווה {TYPE_LABELS[mikveh.type] ?? mikveh.type}
+                    {tr("מקווה")}{' '}{TYPE_LABELS[mikveh.type] ?? mikveh.type}
                   </Text>
                 </View>
                 <Text style={styles.name}>{mikveh.name}</Text>
@@ -247,7 +249,7 @@ export default function MikvehDetailScreen() {
             {mikveh.requiresAppointment && (
               <View style={styles.apptBanner}>
                 <Ionicons name="calendar-outline" size={14} color={Colors.warning} />
-                <Text style={styles.apptBannerTxt}>נדרשת הזמנה מראש</Text>
+                <Text style={styles.apptBannerTxt}>{tr("נדרשת הזמנה מראש")}</Text>
                 {mikveh.appointmentPhone && (
                   <TouchableOpacity
                     style={styles.apptPhoneBtn}
@@ -267,18 +269,18 @@ export default function MikvehDetailScreen() {
             >
               <Ionicons name="location-outline" size={15} color={Colors.mikveh} />
               <Text style={styles.metaText}>{mikveh.address}</Text>
-              <Ionicons name="chevron-back" size={13} color={Colors.textMuted} />
+              <Ionicons name={fwdIcon()} size={13} color={Colors.textMuted} />
             </TouchableOpacity>
 
             {/* Today's hours */}
             <View style={styles.metaRow}>
               <Ionicons name="time-outline" size={15} color={Colors.textSecondary} />
-              <Text style={styles.metaLabel}>שעות היום:</Text>
+              <Text style={styles.metaLabel}>{tr("שעות היום:")}</Text>
               <Text style={[
                 styles.metaValue,
                 !hoursKnown ? { color: Colors.textMuted } : isClosedToday && { color: Colors.danger },
               ]}>
-                {!hoursKnown ? 'לא זמינות' : isClosedToday ? 'סגור היום' : todayHours}
+                {!hoursKnown ? tr("לא זמינות") : isClosedToday ? tr("סגור היום") : todayHours}
               </Text>
             </View>
 
@@ -315,7 +317,7 @@ export default function MikvehDetailScreen() {
                   onPress={() => Linking.openURL(`tel:${mikveh.phone}`)}
                 >
                   <Ionicons name="call-outline" size={18} color={Colors.mikveh} />
-                  <Text style={styles.actionBtnTxt}>חייג</Text>
+                  <Text style={styles.actionBtnTxt}>{tr("חייג")}</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity
@@ -323,7 +325,7 @@ export default function MikvehDetailScreen() {
                 onPress={() => navigateTo({ latitude: mikveh.latitude, longitude: mikveh.longitude, address: mikveh.address })}
               >
                 <Ionicons name="navigate" size={18} color="#fff" />
-                <Text style={[styles.actionBtnTxt, { color: '#fff' }]}>ניווט</Text>
+                <Text style={[styles.actionBtnTxt, { color: '#fff' }]}>{tr("ניווט")}</Text>
               </TouchableOpacity>
               {mikveh.requiresAppointment && mikveh.appointmentPhone && (
                 <TouchableOpacity
@@ -331,7 +333,7 @@ export default function MikvehDetailScreen() {
                   onPress={() => Linking.openURL(`tel:${mikveh.appointmentPhone}`)}
                 >
                   <Ionicons name="calendar-outline" size={18} color={Colors.mikveh} />
-                  <Text style={styles.actionBtnTxt}>הזמנה</Text>
+                  <Text style={styles.actionBtnTxt}>{tr("הזמנה")}</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -343,11 +345,11 @@ export default function MikvehDetailScreen() {
               activeOpacity={0.85}
             >
               <Ionicons name="calendar" size={20} color="#fff" />
-              <Text style={styles.bookingBtnTxt}>קביעת תור אונליין</Text>
+              <Text style={styles.bookingBtnTxt}>{tr("קביעת תור אונליין")}</Text>
               {bookingSoon ? (
-                <View style={styles.bookingSoonTag}><Text style={styles.bookingSoonTxt}>בקרוב</Text></View>
+                <View style={styles.bookingSoonTag}><Text style={styles.bookingSoonTxt}>{tr("בקרוב")}</Text></View>
               ) : (
-                <Ionicons name="chevron-back" size={16} color="rgba(255,255,255,0.7)" />
+                <Ionicons name={fwdIcon()} size={16} color="rgba(255,255,255,0.7)" />
               )}
             </TouchableOpacity>
           </View>
@@ -357,12 +359,12 @@ export default function MikvehDetailScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHdr}>
             <Ionicons name="calendar-outline" size={18} color={Colors.mikveh} />
-            <Text style={styles.sectionTitle}>שעות פעילות</Text>
+            <Text style={styles.sectionTitle}>{tr("שעות פעילות")}</Text>
           </View>
           {!hoursKnown ? (
             <View style={styles.hoursCard}>
               <Text style={[styles.hoursValue, styles.hoursClosed, { textAlign: 'center', paddingVertical: 8 }]}>
-                שעות הפעילות לא פורסמו
+                {tr("שעות הפעילות לא פורסמו")}
               </Text>
             </View>
           ) : (
@@ -376,12 +378,12 @@ export default function MikvehDetailScreen() {
                   <View style={styles.hoursLeft}>
                     {isToday && <View style={styles.todayDot} />}
                     <Text style={[styles.hoursDay, isToday && styles.hoursDayToday]}>
-                      יום {DAY_HE[i]}
+                      {tr("יום")}{' '}{tr(DAY_HE[i])}
                     </Text>
                   </View>
                   {closed ? (
                     <Text style={[styles.hoursValue, styles.hoursClosed, isToday && styles.hoursValueToday]}>
-                      סגור
+                      {tr("סגור")}
                     </Text>
                   ) : hours.includes(',') ? (
                     <View style={{ alignItems: 'flex-start' }}>

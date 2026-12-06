@@ -1,4 +1,5 @@
 import { JewishCalendar } from 'kosher-zmanim';
+import { tr } from '../i18n/tr';
 
 /**
  * Selichot season maths.
@@ -213,9 +214,9 @@ export function selichotDayLabel(dayNum: number, time: string): string {
   const idx = ((dayNum - 1) % 7 + 7) % 7;
   if (isAfterMidnight(time)) {
     const prev = (idx + 6) % 7;
-    return prev === 6 ? 'מוצ״ש' : `ליל ${DAY_LABELS[idx]}`;
+    return prev === 6 ? tr("מוצ״ש") : tr("ליל {{p0}}", { p0: tr(DAY_LABELS[idx]) });
   }
-  return `יום ${DAY_LABELS[idx]}`;
+  return tr("יום {{p0}}", { p0: tr(DAY_LABELS[idx]) });
 }
 
 /**

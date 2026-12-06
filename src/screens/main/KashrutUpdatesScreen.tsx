@@ -9,12 +9,14 @@ import { useKashrutUpdates } from '../../context/KashrutUpdatesContext';
 import { formatKashrutUpdateTitle as formatTitle, formatKashrutUpdateDetail as formatDetail } from '../../services/kashrutUpdates';
 import { KashrutUpdate } from '../../types';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
+import { dateLocale } from '../../i18n';
+import { tr } from '../../i18n/tr';
 
 function formatWhen(u: KashrutUpdate): string {
   const c: any = u.createdAt;
   const d = c?.toDate ? c.toDate() : (c?.seconds ? new Date(c.seconds * 1000) : new Date());
-  const date = d.toLocaleDateString('he-IL', { day: '2-digit', month: '2-digit' });
-  const time = d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+  const date = d.toLocaleDateString(dateLocale(), { day: '2-digit', month: '2-digit' });
+  const time = d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
   return `${date} · ${time}`;
 }
 
@@ -26,9 +28,9 @@ export default function KashrutUpdatesScreen() {
   const hasUnread = updates.some((u) => !isRead(u.id));
 
   function handleClearAll() {
-    Alert.alert('נקה הכל', 'להסתיר את כל העדכונים לצמיתות?', [
-      { text: 'ביטול', style: 'cancel' },
-      { text: 'הסתר הכל', style: 'destructive', onPress: dismissAll },
+    Alert.alert(tr("נקה הכל"), tr("להסתיר את כל העדכונים לצמיתות?"), [
+      { text: tr("ביטול"), style: 'cancel' },
+      { text: tr("הסתר הכל"), style: 'destructive', onPress: dismissAll },
     ]);
   }
 
@@ -41,13 +43,13 @@ export default function KashrutUpdatesScreen() {
           {hasUnread && (
             <TouchableOpacity style={s.markAllBtn} onPress={markAllRead} activeOpacity={0.8}>
               <Ionicons name="checkmark-done-outline" size={15} color={Colors.primary} />
-              <Text style={s.markAllTxt}>סמן הכל כנקרא</Text>
+              <Text style={s.markAllTxt}>{tr("סמן הכל כנקרא")}</Text>
             </TouchableOpacity>
           )}
           <View style={{ flex: 1 }} />
           <TouchableOpacity style={s.clearAllBtn} onPress={handleClearAll}>
             <Ionicons name="archive-outline" size={15} color={Colors.textSecondary} />
-            <Text style={s.clearAllTxt}>הסתר הכל</Text>
+            <Text style={s.clearAllTxt}>{tr("הסתר הכל")}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -56,8 +58,8 @@ export default function KashrutUpdatesScreen() {
         {updates.length === 0 ? (
           <View style={s.empty}>
             <Ionicons name="shield-checkmark-outline" size={52} color={Colors.textMuted} />
-            <Text style={s.emptyTitle}>אין עדכוני כשרות</Text>
-            <Text style={s.emptySub}>כל העדכונים הוסתרו</Text>
+            <Text style={s.emptyTitle}>{tr("אין עדכוני כשרות")}</Text>
+            <Text style={s.emptySub}>{tr("כל העדכונים הוסתרו")}</Text>
           </View>
         ) : (
           updates.map((u) => {
@@ -113,7 +115,7 @@ export default function KashrutUpdatesScreen() {
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
                     <Ionicons name="archive-outline" size={13} color={Colors.textSecondary} />
-                    <Text style={s.hideBtnTxt}>הסתר</Text>
+                    <Text style={s.hideBtnTxt}>{tr("הסתר")}</Text>
                   </TouchableOpacity>
 
                   {/* Read / Unread toggle */}
@@ -124,7 +126,7 @@ export default function KashrutUpdatesScreen() {
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     >
                       <Ionicons name="checkmark-circle" size={15} color={Colors.primary} />
-                      <Text style={s.readBtnTxt}>קראתי · בטל</Text>
+                      <Text style={s.readBtnTxt}>{tr("קראתי · בטל")}</Text>
                     </TouchableOpacity>
                   ) : (
                     <TouchableOpacity
@@ -133,7 +135,7 @@ export default function KashrutUpdatesScreen() {
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     >
                       <Ionicons name="ellipse-outline" size={15} color={Colors.primary} />
-                      <Text style={s.markReadTxt}>קראתי</Text>
+                      <Text style={s.markReadTxt}>{tr("קראתי")}</Text>
                     </TouchableOpacity>
                   )}
                 </View>
