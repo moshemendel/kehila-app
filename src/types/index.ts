@@ -146,6 +146,12 @@ export interface City {
    * app holds no contact details of its own. Absent or empty = none shown.
    */
   mourningServices?: MourningService[];
+  /**
+   * The council's marriage-registration services (opening a file, documents, the
+   * discount…), same shape as the mourning ones, shown above the list in the
+   * mikveh tab — where a bride-to-be already looks. Absent or empty = none.
+   */
+  marriageServices?: MourningService[];
   /** Prayer texts the religious council approved for the mourning study, by
    *  part and nusach — {kaddish: {sefard: ['…']}}. Each is a list of
    *  paragraphs. Overrides the app's built-in text; see utils/soulLetters. */

@@ -12,6 +12,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useAnalyticsTrack } from '../../services/analytics';
 import MikvehCard from '../../components/MikvehCard';
 import FilterBar from '../../components/FilterBar';
+import CouncilServiceCard from '../../components/CouncilServiceCard';
 import ScreenHeader, { HeaderButton } from '../../components/ScreenHeader';
 import { useMikvaot } from '../../hooks/useMikvaot';
 import { useCityId } from '../../hooks/useCityId';
@@ -240,6 +241,9 @@ export default function MikvehScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          {(city?.marriageServices ?? []).map((sv) => (
+            <CouncilServiceCard key={sv.id} item={sv} accent={Colors.mikveh} />
+          ))}
           {visible.length === 0 && (
             <View style={s.empty}>
               <Ionicons name="water-outline" size={48} color={Colors.textMuted} />
