@@ -349,6 +349,12 @@ export interface Shiur {
   anchor?: ZmanimAnchor;
   offsetMin?: number;
   proportional?: boolean;
+  /**
+   * Start relative to one of this synagogue's own minyanim ("30 min after
+   * Maariv"). Negative offsetMin = before. Resolved against the minyan running
+   * that day, so it follows the prayer when its time moves. `time` is '' then.
+   */
+  relativeTo?: ShiurPrayerRef;
   description?: string;
   /** Subject, one of SHIUR_TOPICS (utils/shiurim.ts). Absent on every shiur
    *  written before the field existed — the Torah-classes screen then infers it
@@ -359,6 +365,12 @@ export interface Shiur {
 }
 
 export type ShiurAudience = 'men' | 'women' | 'all';
+
+export interface ShiurPrayerRef {
+  prayer: 'shacharit' | 'mincha' | 'maariv';
+  /** Minutes after the prayer's start; negative = before. */
+  offsetMin: number;
+}
 
 /**
  * A standing study framework that is not a shiur: a kollel (hours of study at a

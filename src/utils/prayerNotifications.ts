@@ -207,7 +207,7 @@ export async function schedulePrayerNotifications(
       const allShiurim = collectShiurim(syn);
       for (const sh of allShiurim) {
         if (!shiurAppliesToday(sh, dayNum) || !suits(sh)) continue;
-        const timeMin = parseTimeToMinutes(resolveShiurTime(sh, zmanim));
+        const timeMin = parseTimeToMinutes(resolveShiurTime(sh, zmanim, { synagogue: syn, date: now }));
         if (timeMin < 0) continue;
         enqueue(
           `shiur-${sh.id}-${timeMin}`,
@@ -250,7 +250,7 @@ export async function schedulePrayerNotifications(
     for (const idx of selIndices) {
       const sh = allShiurim[idx];
       if (!sh || !shiurAppliesToday(sh, dayNum) || !suits(sh)) continue;
-      const timeMin = parseTimeToMinutes(resolveShiurTime(sh, zmanim));
+      const timeMin = parseTimeToMinutes(resolveShiurTime(sh, zmanim, { synagogue: syn, date: now }));
       if (timeMin < 0) continue;
       enqueue(
         `shiur-${sh.id}-${timeMin}`,

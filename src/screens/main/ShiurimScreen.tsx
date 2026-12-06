@@ -138,7 +138,7 @@ export default function ShiurimScreen() {
   const all = useMemo(() => {
     const day = new Date();
     if (view === 'tomorrow') day.setDate(day.getDate() + 1);
-    return collectCityShiurim(synagogues, parseTimeToMinutes, (syn) => zmanimFor(syn, day));
+    return collectCityShiurim(synagogues, parseTimeToMinutes, (syn) => zmanimFor(syn, day), day);
   }, [synagogues, zmanimFor, view]);
 
   const neighborhoods = useMemo(() => {
