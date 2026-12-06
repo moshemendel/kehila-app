@@ -265,15 +265,16 @@ function AnnouncementRow({ ann, synagogueId }: { ann: SynagogueAnnouncement; syn
 }
 
 /** `hideDay` is for the Shabbat board, where the day is the section, not the row. */
-function ShiurRow({ sh, hideDay = false, zmanim, syn }: { sh: Shiur; hideDay?: boolean; zmanim?: ZmanimResult | null; syn: Synagogue }) {
+function ShiurRow({ sh, hideDay = false, zmanim }: { sh: Shiur; hideDay?: boolean; zmanim?: ZmanimResult | null }) {
   const baseDay = hideDay
     ? ''
     : sh.days === 'daily' ? 'יומי' : formatDays(sh.days as number[]);
   // Anchored: the day's resolved time big, the rule beneath it.
-  const timeLabel = sh.anchor || sh.relativeTo
-    ? (resolveShiurTime(sh, zmanim, { synagogue: syn, date: new Date() }) || shiurRuleLabel(sh))
+  const timeLabel = sh.anchor
+    ? (resolveShiurTime(sh, zmanim) || shiurRuleLabel(sh))
     : sh.endTime ? `${sh.time}–${sh.endTime}` : sh.time;
-  const dayLabel = sh.anchor || sh.relativeTo ? [baseDay, shiurRuleLabel(sh)].filter(Boolean).join(' · ') : baseDay;
+  const seasonLabel = sh.season === 'summer' ? 'שעון קיץ' : sh.season === 'winter' ? 'שעון חורף' : '';
+  const dayLabel = [sh.anchor ? [baseDay, shiurRuleLabel(sh)].filter(Boolean).join(' · ') : baseDay, seasonLabel].filter(Boolean).join(' · ');
   return (
     <View style={st.shiurRow}>
       <View style={st.shiurLeft}>
@@ -763,7 +764,7 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
               {shabbatShiurim.length > 0 && (
                 <View style={st.prayerSection}>
                   <Text style={st.prayerSectionLabel}>שיעורים</Text>
-                  {shabbatShiurim.map((sh) => <ShiurRow key={sh.id} sh={sh} hideDay zmanim={shabbatZmanim} syn={syn} />)}
+                  {shabbatShiurim.map((sh) => <ShiurRow key={sh.id} sh={sh} hideDay zmanim={shabbatZmanim} />)}
                 </View>
               )}
               {!!syn.shabbatSchedule.notes && (
@@ -843,7 +844,7 @@ function FrameworkRow({ fw }: { fw: StudyFramework }) {
               </Text>
             </View>
             <View style={st.sectionCard}>
-              {weekdayShiurim.map((sh) => <ShiurRow key={sh.id} sh={sh} zmanim={todayZmanim} syn={syn} />)}
+              {weekdayShiurim.map((sh) => <ShiurRow key={sh.id} sh={sh} zmanim={todayZmanim} />)}
             </View>
           </View>
         )}
