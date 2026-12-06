@@ -543,6 +543,14 @@ function SlotCard({ slot, onPress, hideDays = false }: {
 }
 
 // ─── Shiur edit modal ─────────────────────────────────────────────────────────
+/** What a shiur is still missing — shown as tags in the list so a gabbai sees what to fill in. */
+function shiurMissing(sh: Shiur): string[] {
+  const out: string[] = [];
+  if (!sh.anchor && !isValidTime(sh.time ?? '')) out.push('חסר זמן — בלי זמן השיעור לא יופיע ברשימת השיעורים של העיר');
+  if (!sh.rabbi?.trim()) out.push('חסר שם מוסר השיעור');
+  return out;
+}
+
 function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
   visible: boolean;
   shiur: Partial<Shiur>;
@@ -594,15 +602,31 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
     if (!title.trim()) { Alert.alert('שגיאה', 'יש להזין שם שיעור'); return; }
     if (!rabbi.trim()) { Alert.alert('שגיאה', 'יש להזין שם מוסר השיעור'); return; }
     if (isRelative && !anchor) { Alert.alert('שגיאה', 'יש לבחור עוגן זמן'); return; }
-    if (!isRelative && !isValidTime(time)) { Alert.alert('שגיאה', 'יש להזין שעה תקינה (לדוגמה: 20:00)'); return; }
-    if (!isRelative && endTime && !isValidTime(endTime)) { Alert.alert('שגיאה', 'שעת הסיום אינה תקינה'); return; }
-    const [h, m] = isRelative ? ['', ''] : time.split(':');
-    const [eh, em] = endTime && !isRelative ? endTime.split(':') : ['', ''];
+    if (!isRelative && time.trim() && !isValidTime(time)) { Alert.alert('שגיאה', 'יש להזין שעה תקינה (לדוגמה: 20:00)'); return; }
+    if (!isRelative && time.trim() && endTime && !isValidTime(endTime)) { Alert.alert('שגיאה', 'שעת הסיום אינה תקינה'); return; }
+    // No time is allowed — the shiur still shows on the synagogue page — but the
+    // city-wide list needs one, so say so before saving.
+    if (!isRelative && !time.trim()) {
+      Alert.alert(
+        'כדאי להוסיף זמן',
+        'בלי זמן השיעור לא יופיע ברשימת השיעורים של העיר, אלא רק בדף בית הכנסת.',
+        [
+          { text: 'חזרה להוספת זמן', style: 'cancel' },
+          { text: 'שמור בלי זמן', onPress: () => commitSave(['', '']) },
+        ],
+      );
+      return;
+    }
+    commitSave(isRelative ? ['', ''] : time.split(':'));
+  }
+
+  function commitSave([h, m]: string[]) {
+    const [eh, em] = endTime && !isRelative && h ? endTime.split(':') : ['', ''];
     onSave({
       id:          shiur.id ?? `sh_${Date.now()}`,
       title:       title.trim(),
       rabbi:       rabbi.trim(),
-      time:        isRelative ? '' : `${h.padStart(2, '0')}:${m.padStart(2, '0')}`,
+      time:        isRelative || !h ? '' : `${h.padStart(2, '0')}:${m.padStart(2, '0')}`,
       endTime:     eh ? `${eh.padStart(2, '0')}:${em.padStart(2, '0')}` : undefined,
       anchor:      isRelative ? anchor : undefined,
       offsetMin:   isRelative ? offset : undefined,
@@ -1962,6 +1986,9 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
                       <Text style={sm.slotCardDays}>{sh.rabbi} · {shiurRuleLabel(sh)}</Text>
                       {!!sh.description && <Text style={sm.slotCardNote} numberOfLines={1}>{sh.description}</Text>}
                     </View>
+                      {shiurMissing(sh).map((m) => (
+                        <Text key={m} style={sm.missingTag}>⚠ {m}</Text>
+                      ))}
                     <Text style={{ fontSize: 11, color: Colors.textMuted, textAlign: 'center', marginHorizontal: 6 }}>
                       {sh.days === 'daily' ? 'יומי' :
                         (sh.days as number[]).map((d) => DAYS_ALL.find((da) => da.num === d)?.label ?? '').join(' ')}
@@ -2523,6 +2550,7 @@ const sm = StyleSheet.create({
   emptySlots:   { fontSize: 12, color: Colors.textMuted, paddingVertical: 4 },
   pastDivider:  {
     fontSize: 11, fontWeight: '700', color: Colors.textMuted, textAlign: 'right',
+  missingTag: { fontSize: 11, color: Colors.warning, fontWeight: '600', marginTop: 3 },
     marginTop: 10, marginBottom: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: Colors.border,
   },
 });

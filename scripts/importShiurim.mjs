@@ -20,7 +20,9 @@
  *          "שעה לפני צאת שבת", "50 דקות לפני צאת שבת", "צאת שבת ..."
  *          -> anchor tzeit with an offset. Anything relative to a minyan
  *          ("אחרי ערבית", "שעה לפני מנחה") has no fixed time we can compute, so
- *          it is NOT imported — it is listed under "needs a human".
+ *          it is imported with no time and the council's wording in `description`.
+ *          The synagogue page shows it; the city-wide list skips it until a
+ *          gabbai sets a time.
  *   days   א..ו = 1..6, ש = 7; "א-ה" is a range, "א,ב,ד" a list.
  *   title  the council's topic column; a blank one becomes "שיעור".
  *   audience  "women" when the topic names נשים / מדרשה / בנות / רווקות / נשואות.
@@ -119,14 +121,20 @@ for (const r of src) {
   if (isKollelRow(r) && KOLLEL_DROP[kollelKey(r)]) { notShiurim.push({ ...r, why: KOLLEL_DROP[kollelKey(r)], shiurId: id(r) }); continue; }
   const syn = byName.get(norm(ALIAS[r.synagogue] ?? r.synagogue));
   if (!syn) { noSynagogue.push(r); continue; }
-  const days = parseDays(r.days), t = parseTime(r.time);
-  if (!days || !t) { needsHuman.push({ ...r, why: !days ? 'days' : 'time' }); continue; }
+  const days = parseDays(r.days), t0 = parseTime(r.time);
+  if (!days) { needsHuman.push({ ...r, why: 'days' }); continue; }
+  // A time relative to a minyan ("אחרי ערבית") cannot be computed: the shiur is
+  // kept with no time and the council's wording in `description`, so the
+  // synagogue page shows it. The city-wide list skips timeless shiurim until a
+  // gabbai gives them a time.
+  const t = t0 ?? { time: '' };
   const shiur = {
     id: id(r),
     title: r.topic || 'שיעור',
     rabbi: r.rabbi,
     days,
     time: t.time,
+    ...(t0 ? {} : { description: norm(r.time) }),
     ...(t.anchor ? { anchor: t.anchor, offsetMin: t.offsetMin } : {}),
     ...(t.time ? { endTime: t.end ?? plusMinutes(t.time, DEFAULT_MIN) } : {}),
     ...(WOMEN.test(r.topic) ? { audience: 'women' } : {}),
