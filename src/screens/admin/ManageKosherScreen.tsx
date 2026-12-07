@@ -13,14 +13,14 @@ import { useBusinessesFeed } from '../../context/BusinessesContext';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useCityId } from '../../hooks/useCityId';
 import { useAuth } from '../../context/AuthContext';
-import { updateBusiness, addBusiness, deleteBusiness, businessCategories, detectCertChanges, CertChange, BADATZ_LIST, isLocalRabbanut, CATEGORY_META, BUSINESS_TYPE_META } from '../../services/businesses';
+import { updateBusiness, addBusiness, deleteBusiness, businessCategories, allCategoryKeys, isLegacyFoodTypeKey, kindCategoriesFor, DIET_CATEGORIES, FOOD_TYPE_META, CATEGORY_ICONS, detectCertChanges, CertChange, BADATZ_LIST, isLocalRabbanut, CATEGORY_META, BUSINESS_TYPE_META } from '../../services/businesses';
 import { getUserByEmail, getBusinessManagers, setManagedRestaurants, setUserRole } from '../../services/users';
 import { createKashrutUpdate, formatKashrutUpdateTitle, formatKashrutUpdateDetail } from '../../services/kashrutUpdates';
 import { sendPushToCity } from '../../services/pushNotifications';
 import { addBadatz, addRabbanut } from '../../services/kashrutConfig';
 import { useCity } from '../../hooks/useCity';
 import { useKashrutConfig } from '../../hooks/useKashrutConfig';
-import { Business, BusinessDepartment, KosherCertificate, KosherLevel, BusinessType, AppUser } from '../../types';
+import { Business, BusinessDepartment, KosherCertificate, FoodType, KosherLevel, BusinessType, AppUser } from '../../types';
 import ImageGalleryEditor from '../../components/ImageGalleryEditor';
 import AddItemModal from '../../components/AddItemModal';
 import BottomSheetModal from '../../components/BottomSheetModal';
@@ -38,7 +38,9 @@ const KOSHER_LEVELS: { key: KosherLevel; label: string }[] = [
 
 const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(CATEGORY_META.map((c) => [c.key, `${c.icon} ${c.label}`]));
 
-const CAT_OPTIONS = CATEGORY_META.map((c) => ({ value: c.key, label: `${c.icon} ${c.label}` }));
+const catOptions = (keys: string[]) => CATEGORY_META
+  .filter((c) => keys.includes(c.key))
+  .map((c) => ({ value: c.key, label: `${c.icon} ${c.label}` }));
 
 const BUSINESS_TYPE_CHIPS: { key: BusinessType; label: string }[] = BUSINESS_TYPE_META.map((t) => ({ key: t.key, label: `${t.icon} ${t.label}` }));
 
@@ -51,7 +53,7 @@ function CertEditor({ rest, onBack, onDelete }: { rest: Business; onBack: () => 
   const [mashgiachPhone, setMashgiachPhone] = useState(rest.mashgiachPhone ?? '');
   const [businessType, setBusinessType]     = useState<BusinessType>(rest.businessType ?? 'serving');
   const [departments, setDepartments]         = useState<BusinessDepartment[]>(rest.departments ?? []);
-  const [categories, setCategories]         = useState<string[]>(businessCategories(rest));
+  const [categories, setCategories]         = useState<string[]>(allCategoryKeys(rest)); // keeps the hidden legacy keys
   const [saving, setSaving]         = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [expandedIdx, setExpandedIdx]             = useState<number | null>(null);
@@ -170,6 +172,13 @@ function CertEditor({ rest, onBack, onDelete }: { rest: Business; onBack: () => 
     setCerts((p) => p.map((c, i) => (i === idx ? { ...c, ...patch } : c)));
   }
 
+  function toggleFoodType(idx: number, type: FoodType) {
+    setCerts((p) => p.map((c, i) => (i !== idx ? c : {
+      ...c,
+      foodTypes: c.foodTypes?.includes(type) ? c.foodTypes.filter((t) => t !== type) : [...(c.foodTypes ?? []), type],
+    })));
+  }
+
   function toggleLevel(idx: number, level: KosherLevel) {
     const cert = certs[idx];
     const has = cert.kosherLevel.includes(level);
@@ -283,7 +292,7 @@ function CertEditor({ rest, onBack, onDelete }: { rest: Business; onBack: () => 
         businessType,
         departments: cleanDepartments(departments),
         categories,
-        category: categories[0] ?? rest.category ?? 'meat',
+        category: categories.find((c) => !isLegacyFoodTypeKey(c)) ?? categories[0] ?? '',
         ...(rabbanutDeactivated ? { isHidden: true  } : {}),
         ...(rabbanutReactivated ? { isHidden: false } : {}),
       });
@@ -362,21 +371,29 @@ function CertEditor({ rest, onBack, onDelete }: { rest: Business; onBack: () => 
           </View>
         </View>
 
-        <Text style={[s.sectionTitle, { marginTop: Spacing.lg }]}>סוג כשרות (בחירה מרובה)</Text>
-        <View style={s.certCard}>
-          <View style={s.certBody}>
-            <View style={s.levelsRow}>
-              {CAT_OPTIONS.map(({ value, label }) => {
-                const active = categories.includes(value);
-                return (
-                  <TouchableOpacity key={value} style={[s.levelChip, active && s.levelChipActive]} onPress={() => toggleCategory(value)}>
-                    <Text style={[s.levelChipText, active && s.levelChipTextActive]}>{label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
+        {([
+          { title: businessType === 'store' ? 'סוג חנות (בחירה מרובה)' : 'סוג אוכל (בחירה מרובה)', keys: kindCategoriesFor([businessType]) },
+          ...(businessType === 'serving' || businessType === 'catering'
+            ? [{ title: 'אפשרויות בתפריט', keys: DIET_CATEGORIES }] : []),
+        ]).map(({ title, keys }) => (
+          <View key={title}>
+            <Text style={[s.sectionTitle, { marginTop: Spacing.lg }]}>{title}</Text>
+            <View style={s.certCard}>
+              <View style={s.certBody}>
+                <View style={s.levelsRow}>
+                  {catOptions(keys).map(({ value, label }) => {
+                    const active = categories.includes(value);
+                    return (
+                      <TouchableOpacity key={value} style={[s.levelChip, active && s.levelChipActive]} onPress={() => toggleCategory(value)}>
+                        <Text style={[s.levelChipText, active && s.levelChipTextActive]}>{label}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
             </View>
           </View>
-        </View>
+        ))}
 
         {/* Departments — a supermarket/chain whose sections have different kashrut */}
         <Text style={[s.sectionTitle, { marginTop: Spacing.lg }]}>מחלקות עם כשרות נפרדת</Text>
@@ -565,6 +582,18 @@ function CertEditor({ rest, onBack, onDelete }: { rest: Business; onBack: () => 
                       />
                     </View>
                   ))}
+
+                  <Text style={s.levelsTitle}>בשרי / חלבי / פרווה</Text>
+                  <View style={s.levelsRow}>
+                    {FOOD_TYPE_META.map(({ key, label, icon }) => {
+                      const active = cert.foodTypes?.includes(key);
+                      return (
+                        <TouchableOpacity key={key} style={[s.levelChip, active && s.levelChipActive]} onPress={() => toggleFoodType(idx, key)}>
+                          <Text style={[s.levelChipText, active && s.levelChipTextActive]}>{icon} {label}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
 
                   <Text style={s.levelsTitle}>רמות כשרות</Text>
                   <View style={s.levelsRow}>
@@ -761,8 +790,8 @@ export default function ManageKosherScreen() {
         cityId,
         name: values.name.trim(),
         address: values.address.trim(),
-        category: cats[0] ?? 'meat',
-        categories: cats.length ? cats : ['meat'],
+        category: cats[0] ?? '',
+        categories: cats,
         businessType: (values.businessType as BusinessType) || 'serving',
         openingHours: {},
         kosherCertificates: [localCert],
@@ -859,7 +888,7 @@ export default function ManageKosherScreen() {
                 { value: 'serving', label: '🍴 בית אוכל' },
                 { value: 'factory', label: '🏭 מפעל' },
               ] },
-              { key: 'categories', label: 'סוג (ניתן לבחור כמה)', type: 'multiselect', required: true, options: CAT_OPTIONS },
+              { key: 'categories', label: 'סוג אוכל / חנות (ניתן לבחור כמה)', type: 'multiselect', options: catOptions([...kindCategoriesFor([]), ...DIET_CATEGORIES]) },
             ]}
           />
         ) : loading ? (
@@ -885,7 +914,7 @@ export default function ManageKosherScreen() {
               return (
                 <TouchableOpacity key={rest.id} style={[s.listCard, rest.isHidden && s.listCardHidden]} onPress={() => setSelected(rest)} activeOpacity={0.8}>
                   <Text style={s.listCardEmoji}>
-                    {rest.category === 'meat' ? '🥩' : rest.category === 'dairy' ? '🧀' : rest.category === 'cafe' ? '☕' : '🍽️'}
+                    {CATEGORY_ICONS[businessCategories(rest)[0]] ?? '🍽️'}
                   </Text>
                   <View style={s.listCardLeft}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -896,7 +925,7 @@ export default function ManageKosherScreen() {
                         </View>
                       )}
                     </View>
-                    <Text style={s.listCardSub}>{CATEGORY_LABELS[rest.category] ?? ''} · {rest.address}</Text>
+                    <Text style={s.listCardSub}>{CATEGORY_LABELS[businessCategories(rest)[0]] ?? ''} · {rest.address}</Text>
                     {rest.isHidden ? (
                       <Text style={s.listCardHiddenSub}>מוסתר מהציבור · הרבנות לא פעילה</Text>
                     ) : activeCerts.length > 0 ? (

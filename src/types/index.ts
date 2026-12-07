@@ -499,8 +499,14 @@ export type KosherLevel =
 // third-party badatzim are optional additions on top of it.
 export type CertifierType = "local_rabbanut" | "badatz";
 
+/** Meat / dairy / pareve. A kashrut fact: set on a certificate or department by
+ *  the kashrut authority, never by the business. */
+export type FoodType = "meat" | "dairy" | "pareve";
+
 export interface KosherCertificate {
   id: string;
+  /** What this certificate covers. Absent = not stated yet (shown as nothing). */
+  foodTypes?: FoodType[];
   certifierType?: CertifierType; // 'local_rabbanut' = the mandatory primary cert
   issuedBy: string; // body name, e.g. "רבנות מעלה אדומים" or 'בד"ץ בית יוסף'
   certNumber?: string;
@@ -535,6 +541,7 @@ export interface BusinessDepartment {
   id: string;
   name: string;                 // e.g. "פירות וירקות"
   categories?: string[];        // CATEGORY_META keys
+  foodTypes?: FoodType[];
   kosherLevel: KosherLevel[];
   issuedBy?: string;            // defaults to the business's primary certifier
   mashgiachName?: string;

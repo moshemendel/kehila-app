@@ -12,7 +12,10 @@ import * as Location from 'expo-location';
 import BusinessCard from '../../components/BusinessCard';
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader, { HeaderButton } from '../../components/ScreenHeader';
-import { businessCategories, certificationTags, sortCertTags, CATEGORY_META, BUSINESS_TYPE_META } from '../../services/businesses';
+import {
+  businessCategories, businessFoodTypes, certificationTags, sortCertTags, kindCategoriesFor,
+  CATEGORY_META, DIET_CATEGORIES, FOOD_TYPE_META, BUSINESS_TYPE_META,
+} from '../../services/businesses';
 import { useBusinessesFeed } from '../../context/BusinessesContext';
 import { useCityId } from '../../hooks/useCityId';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,7 +29,10 @@ import { tr } from '../../i18n/tr';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const categoryOptions = () => CATEGORY_META.map((c) => ({ key: c.key, label: `${c.icon} ${c.label}` }));
+/** Only the categories in `keys` that some business has (or that are selected). */
+const categoryOptions = (keys: string[], present: Set<string>, selected: string[]) => CATEGORY_META
+  .filter((c) => keys.includes(c.key) && (present.has(c.key) || selected.includes(c.key)))
+  .map((c) => ({ key: c.key, label: `${c.icon} ${c.label}` }));
 
 const businessTypeOptions = () => BUSINESS_TYPE_META.map((t) => ({ key: t.key, label: `${t.icon} ${t.plural}` }));
 
@@ -50,7 +56,7 @@ export default function BusinessesScreen() {
   const { city } = useCity(cityId);
   const { count: kashrutCount, totalCount: kashrutTotal, hasDowngrade } = useKashrutUpdates();
 
-  const [filters,    setFilters]    = useState<Record<string, string[]>>({ businessType: [], category: [], neighborhood: [], kashrut: [] });
+  const [filters,    setFilters]    = useState<Record<string, string[]>>({ businessType: [], foodType: [], category: [], diet: [], neighborhood: [], kashrut: [] });
   const [search,     setSearch]     = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [sort,       setSort]       = useState<'alpha' | 'distance'>('alpha');
@@ -149,11 +155,34 @@ export default function BusinessesScreen() {
     return sortCertTags([...set]);
   }, [businesses]);
 
+  // What the city's businesses of the chosen types actually have, so the lists
+  // offer nothing that would come back empty.
+  const present = useMemo(() => {
+    const categories = new Set<string>();
+    const foodTypes = new Set<string>();
+    businesses
+      .filter((r) => !r.isHidden && (filters.businessType.length === 0 || filters.businessType.includes(r.businessType ?? 'serving')))
+      .forEach((r) => {
+        businessCategories(r).forEach((c) => categories.add(c));
+        businessFoodTypes(r).forEach((t) => foodTypes.add(t));
+      });
+    return { categories, foodTypes };
+  }, [businesses, filters.businessType]);
+
+  const foodTypeOptions = FOOD_TYPE_META
+    .filter((t) => present.foodTypes.has(t.key) || filters.foodType.includes(t.key))
+    .map((t) => ({ key: t.key as string, label: `${t.icon} ${t.label}` }));
+  const kindOptions = categoryOptions(
+    kindCategoriesFor(filters.businessType as any), present.categories, filters.category);
+  const dietOptions = categoryOptions(DIET_CATEGORIES, present.categories, filters.diet);
+
   const visible = businesses
     .filter((r) => {
       if (r.isHidden) return false;
       if (filters.businessType.length > 0 && !filters.businessType.includes(r.businessType ?? 'serving')) return false;
+      if (filters.foodType.length > 0 && !businessFoodTypes(r).some((t) => filters.foodType.includes(t))) return false;
       if (filters.category.length > 0 && !businessCategories(r).some((c) => filters.category.includes(c))) return false;
+      if (filters.diet.length > 0 && !businessCategories(r).some((c) => filters.diet.includes(c))) return false;
       if (filters.neighborhood.length > 0 && !filters.neighborhood.includes(r.neighborhood ?? '')) return false;
       if (filters.kashrut.length > 0 && !certificationTags(r).some((t) => filters.kashrut.includes(t))) return false;
       if (search && !r.name.includes(search) && !r.address.includes(search)) return false;
@@ -257,7 +286,15 @@ export default function BusinessesScreen() {
         onChange={(key, val) => setFilters((p) => ({ ...p, [key]: val }))}
         filters={[
           { key: 'businessType', label: tr("אופי"), options: businessTypeOptions(), activeColor: Colors.kosher },
-          { key: 'category',     label: tr("סוג"),  options: categoryOptions(),      activeColor: Colors.kosher },
+          ...(foodTypeOptions.length > 0
+            ? [{ key: 'foodType', label: tr("בשרי / חלבי"), options: foodTypeOptions, activeColor: Colors.kosher }]
+            : []),
+          ...(kindOptions.length > 0
+            ? [{ key: 'category', label: tr("סוג"), options: kindOptions, activeColor: Colors.kosher }]
+            : []),
+          ...(dietOptions.length > 0
+            ? [{ key: 'diet', label: tr("אפשרויות"), options: dietOptions, activeColor: Colors.kosher }]
+            : []),
           ...(availableNeighborhoods.length > 0
             ? [{ key: 'neighborhood', label: tr("שכונה"), options: availableNeighborhoods, activeColor: Colors.kosher }]
             : []),

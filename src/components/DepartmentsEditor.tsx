@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { BusinessDepartment, KosherLevel } from '../types';
-import { CATEGORY_META } from '../services/businesses';
+import { BusinessDepartment, FoodType, KosherLevel } from '../types';
+import { CATEGORY_META, DIET_CATEGORIES, FOOD_TYPE_META } from '../services/businesses';
 import { Colors, Spacing, Radius } from '../utils/theme';
 import { tr } from '../i18n/tr';
 
@@ -46,6 +46,11 @@ export default function DepartmentsEditor({ value, onChange }: Props) {
     update(d.id, { kosherLevel: next });
   };
 
+  const toggleFoodType = (d: BusinessDepartment, t: FoodType) => {
+    const has = d.foodTypes?.includes(t);
+    update(d.id, { foodTypes: has ? d.foodTypes!.filter((x) => x !== t) : [...(d.foodTypes ?? []), t] });
+  };
+
   return (
     <View>
       {value.length === 0 && <Text style={s.empty}>{tr("אין מחלקות — העסק מוצג עם כשרות אחת")}</Text>}
@@ -67,7 +72,7 @@ export default function DepartmentsEditor({ value, onChange }: Props) {
           </View>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
-            {CATEGORY_META.map((c) => {
+            {CATEGORY_META.filter((c) => !DIET_CATEGORIES.includes(c.key)).map((c) => {
               const on = d.categories?.includes(c.key);
               return (
                 <TouchableOpacity key={c.key} style={[s.chip, on && s.chipOn]} onPress={() => update(d.id, { categories: on ? [] : [c.key] })}>
@@ -76,6 +81,17 @@ export default function DepartmentsEditor({ value, onChange }: Props) {
               );
             })}
           </ScrollView>
+
+          <View style={s.chipsWrap}>
+            {FOOD_TYPE_META.map((t) => {
+              const on = d.foodTypes?.includes(t.key);
+              return (
+                <TouchableOpacity key={t.key} style={[s.chip, on && s.chipOn]} onPress={() => toggleFoodType(d, t.key)}>
+                  <Text style={[s.chipTxt, on && s.chipTxtOn]}>{t.icon} {t.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
           <View style={s.chipsWrap}>
             {LEVELS.map((l) => {
@@ -134,6 +150,7 @@ export function cleanDepartments(list: BusinessDepartment[]): BusinessDepartment
       id: d.id,
       name: d.name.trim(),
       categories: d.categories ?? [],
+      ...(d.foodTypes?.length ? { foodTypes: d.foodTypes } : {}),
       kosherLevel: d.kosherLevel.length ? d.kosherLevel : ['regular'],
       ...(d.issuedBy ? { issuedBy: d.issuedBy } : {}),
       ...(d.mashgiachName?.trim() ? { mashgiachName: d.mashgiachName.trim() } : {}),

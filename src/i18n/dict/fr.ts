@@ -1,5 +1,16 @@
 // Hebrew text -> fr. Looked up by tr() in ../tr.ts; a missing entry shows the Hebrew.
 const dict: Record<string, string> = {
+  "המבורגר": "Burgers",
+  "איטלקי": "Italien",
+  "שיפודים וגריל": "Brochettes et grillades",
+  "שווארמה": "Chawarma",
+  "פלאפל וחומוס": "Falafel et houmous",
+  "אסייתי וסושי": "Asiatique et sushi",
+  "אוכל ביתי": "Cuisine maison",
+  "צמחוני": "Végétarien",
+  "ללא גלוטן": "Sans gluten",
+  "בשרי / חלבי": "Viande / lait",
+  "אפשרויות": "Options",
   "שדה חסר": "Champ manquant",
   "יש למלא: {{label}}": "Veuillez renseigner : {{label}}",
   "ביטול": "Annuler",

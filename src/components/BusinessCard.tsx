@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, Shadow, CardShell } from '../utils/theme';
 import { useNavigateTo } from '../hooks/useNavigateTo';
 import { Business } from '../types';
-import { updateBusiness, businessCategories, businessTypeLabel, CATEGORY_ICONS, CATEGORY_LABELS } from '../services/businesses';
+import { updateBusiness, businessCategories, businessFoodTypes, businessTypeLabel, FOOD_TYPE_META, CATEGORY_ICONS, CATEGORY_LABELS } from '../services/businesses';
 import LocationEditModal from './LocationEditModal';
 import {
   businessHoursForDay, openStatus, openStatusLabel, type OpenStatus,
@@ -62,6 +62,7 @@ export default function BusinessCard({ business, distLabel, canManage, onPress, 
       : openStatusLabel(status);
   const activeCert    = business.kosherCertificates.find((c) => c.isActive);
   const cats          = businessCategories(business);
+  const foodTypes     = businessFoodTypes(business);
   const bizTypeLabel  = businessTypeLabel(business.businessType);
   const [editingLoc, setEditingLoc] = useState(false);
 
@@ -81,7 +82,7 @@ export default function BusinessCard({ business, distLabel, canManage, onPress, 
             <Text style={styles.name}>{business.name}</Text>
             <Text style={styles.address}>{business.address}</Text>
             <Text style={styles.tags} numberOfLines={1}>
-              {[bizTypeLabel, ...cats.map((c) => `${CATEGORY_ICONS[c] ?? ''} ${CATEGORY_LABELS[c] ?? c}`)].join(' · ')}
+              {[bizTypeLabel, ...FOOD_TYPE_META.filter((t) => foodTypes.includes(t.key)).map((t) => `${t.icon} ${t.label}`), ...cats.map((c) => `${CATEGORY_ICONS[c] ?? ''} ${CATEGORY_LABELS[c] ?? c}`)].join(' · ')}
             </Text>
           </View>
           <View style={styles.headerRight}>
@@ -119,7 +120,7 @@ export default function BusinessCard({ business, distLabel, canManage, onPress, 
               return (
                 <View key={d.id} style={[styles.deptChip, mehadrin && styles.deptChipMehadrin]}>
                   <Text style={styles.deptTxt}>
-                    {CATEGORY_ICONS[d.categories?.[0] ?? ''] ?? ''} {d.name} · {d.kosherLevel.map((l) => KOSHER_LABELS[l] ?? l).join(', ')}
+                    {CATEGORY_ICONS[d.categories?.[0] ?? ''] ?? ''} {d.name} · {[...FOOD_TYPE_META.filter((t) => d.foodTypes?.includes(t.key)).map((t) => t.label), ...d.kosherLevel.map((l) => KOSHER_LABELS[l] ?? l)].join(', ')}
                   </Text>
                 </View>
               );

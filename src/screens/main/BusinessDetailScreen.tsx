@@ -14,7 +14,7 @@ import { useNavigateTo } from '../../hooks/useNavigateTo';
 import { resolveNavTarget } from '../../utils/navigationApps';
 import { useAreas } from '../../hooks/useAreas';
 import { Business, KosherCertificate, DayKey } from '../../types';
-import { getBusiness, businessCategories, businessTypeLabel, CATEGORY_ICONS, CATEGORY_LABELS } from '../../services/businesses';
+import { getBusiness, businessCategories, businessFoodTypes, businessTypeLabel, FOOD_TYPE_META, CATEGORY_ICONS, CATEGORY_LABELS } from '../../services/businesses';
 import {
   businessHoursForDay, hasPublishedHours, openStatus,
 } from '../../utils/appointmentSlots';
@@ -172,6 +172,7 @@ export default function BusinessDetailScreen() {
   // <Text> rendered in a flex-wrap row, so emoji + word always wrap together).
   const categoryTags = [
     businessTypeLabel(business.businessType),
+    ...FOOD_TYPE_META.filter((t) => businessFoodTypes(business).includes(t.key)).map((t) => `${t.icon} ${t.label}`),
     ...businessCategories(business).map((c) => `${CATEGORY_ICONS[c] ?? '🍽️'} ${CATEGORY_LABELS[c] ?? c}`),
   ];
 
@@ -225,10 +226,10 @@ export default function BusinessDetailScreen() {
               /* Emoji placeholder when no images exist */
               <View style={styles.moodPlaceholder}>
                 <Text style={styles.moodEmoji}>
-                  {CATEGORY_ICONS[business.category] ?? '🍽️'}
+                  {CATEGORY_ICONS[businessCategories(business)[0]] ?? '🍽️'}
                 </Text>
                 <Text style={styles.moodCategoryLabel}>
-                  {CATEGORY_LABELS[business.category] ?? business.category}
+                  {CATEGORY_LABELS[businessCategories(business)[0]] ?? businessTypeLabel(business.businessType)}
                 </Text>
               </View>
             )}
@@ -403,7 +404,7 @@ export default function BusinessDetailScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.mashgiachName}>{d.name}</Text>
                   <Text style={styles.mashgiachLabel}>
-                    {d.kosherLevel.map((l) => KOSHER_LABELS[l] ?? l).join(' · ')}
+                    {[...FOOD_TYPE_META.filter((t) => d.foodTypes?.includes(t.key)).map((t) => t.label), ...d.kosherLevel.map((l) => KOSHER_LABELS[l] ?? l)].join(' · ')}
                     {d.issuedBy ? ` — ${d.issuedBy}` : ''}
                   </Text>
                   {!!d.mashgiachName && <Text style={styles.mashgiachLabel}>{tr("משגיח:")}{' '}{d.mashgiachName}</Text>}

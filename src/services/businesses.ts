@@ -3,7 +3,7 @@ import {
   collection, doc, getDocs, getDoc, addDoc, updateDoc, deleteDoc, query, where, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { Business, BusinessDepartment, BusinessType, KosherCertificate } from '../types';
+import { Business, BusinessDepartment, BusinessType, FoodType, KosherCertificate } from '../types';
 
 const COL = 'businesses';
 
@@ -15,26 +15,73 @@ function sanitize(value: any): any {
   return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, sanitize(v)]));
 }
 
-// ── Kashrut category metadata (shared across screens) ───────────────────────
-export const CATEGORY_META: { key: string; label: string; icon: string }[] = [
-  { key: 'meat',     get label() { return tr('בשרי'); },          icon: '🥩' },
-  { key: 'dairy',    get label() { return tr('חלבי'); },          icon: '🧀' },
-  { key: 'pareve',   get label() { return tr('פרווה'); },         icon: '🌿' },
-  { key: 'vegan',    get label() { return tr('טבעוני'); },        icon: '🌱' },
-  { key: 'fish',     get label() { return tr('דגים'); },          icon: '🐟' },
-  { key: 'produce',  get label() { return tr('פירות וירקות'); },  icon: '🥬' },
-  { key: 'deli',     get label() { return tr('מעדנייה'); },       icon: '🧈' },
-  { key: 'butcher',  get label() { return tr('אטליז'); },          icon: '🍖' },
-  { key: 'prepared', get label() { return tr('אוכל מוכן'); },     icon: '🍱' },
-  { key: 'grocery',  get label() { return tr('סופר ומכולת'); },   icon: '🛒' },
-  { key: 'nuts',     get label() { return tr('פיצוחים'); },       icon: '🥜' },
-  { key: 'cafe',     get label() { return tr('קפה'); },           icon: '☕' },
-  { key: 'bakery',   get label() { return tr('מאפייה'); },        icon: '🥐' },
-  { key: 'pizza',    get label() { return tr('פיצה'); },          icon: '🍕' },
-  { key: 'fastfood', get label() { return tr('מזון מהיר'); },     icon: '🍔' },
-  { key: 'icecream', get label() { return tr('גלידה וקינוחים'); }, icon: '🍦' },
-  { key: 'wine',     get label() { return tr('יין'); },           icon: '🍷' },
+// ── Food type (meat / dairy / pareve) — from the certificates ───────────────
+export const FOOD_TYPE_META: { key: FoodType; label: string; icon: string }[] = [
+  { key: 'meat',   get label() { return tr('בשרי'); },  icon: '🥩' },
+  { key: 'dairy',  get label() { return tr('חלבי'); },  icon: '🧀' },
+  { key: 'pareve', get label() { return tr('פרווה'); }, icon: '🌿' },
 ];
+
+/**
+ * Union of what the active, unexpired certificates and the departments state.
+ * The old meat/dairy/pareve entries in `categories` are deliberately ignored:
+ * they were not set by a kashrut authority.
+ */
+export function businessFoodTypes(r: { kosherCertificates?: KosherCertificate[]; departments?: BusinessDepartment[] }): FoodType[] {
+  const today = new Date().toISOString().slice(0, 10);
+  const found = new Set<FoodType>();
+  for (const c of r.kosherCertificates ?? []) {
+    if (!c.isActive || (c.validUntil && c.validUntil < today)) continue;
+    c.foodTypes?.forEach((t) => found.add(t));
+  }
+  for (const d of r.departments ?? []) d.foodTypes?.forEach((t) => found.add(t));
+  return FOOD_TYPE_META.map((m) => m.key).filter((k) => found.has(k));
+}
+
+// ── Category metadata (shared across screens; mirrored in kehila-admin) ─────
+export const CATEGORY_META: { key: string; label: string; icon: string }[] = [
+  { key: 'pizza',      get label() { return tr('פיצה'); },            icon: '🍕' },
+  { key: 'italian',    get label() { return tr('איטלקי'); },          icon: '🍝' },
+  { key: 'burger',     get label() { return tr('המבורגר'); },         icon: '🍔' },
+  { key: 'grill',      get label() { return tr('שיפודים וגריל'); },   icon: '🍢' },
+  { key: 'shawarma',   get label() { return tr('שווארמה'); },         icon: '🥙' },
+  { key: 'falafel',    get label() { return tr('פלאפל וחומוס'); },    icon: '🧆' },
+  { key: 'asian',      get label() { return tr('אסייתי וסושי'); },    icon: '🍣' },
+  { key: 'homefood',   get label() { return tr('אוכל ביתי'); },       icon: '🍲' },
+  { key: 'fastfood',   get label() { return tr('מזון מהיר'); },       icon: '🍟' },
+  { key: 'cafe',       get label() { return tr('קפה'); },             icon: '☕' },
+  { key: 'bakery',     get label() { return tr('מאפייה'); },          icon: '🥐' },
+  { key: 'icecream',   get label() { return tr('גלידה וקינוחים'); },  icon: '🍦' },
+  { key: 'butcher',    get label() { return tr('אטליז'); },           icon: '🍖' },
+  { key: 'fish',       get label() { return tr('דגים'); },            icon: '🐟' },
+  { key: 'produce',    get label() { return tr('פירות וירקות'); },    icon: '🥬' },
+  { key: 'grocery',    get label() { return tr('סופר ומכולת'); },     icon: '🛒' },
+  { key: 'deli',       get label() { return tr('מעדנייה'); },         icon: '🧈' },
+  { key: 'prepared',   get label() { return tr('אוכל מוכן'); },       icon: '🍱' },
+  { key: 'nuts',       get label() { return tr('פיצוחים'); },         icon: '🥜' },
+  { key: 'wine',       get label() { return tr('יין'); },             icon: '🍷' },
+  { key: 'vegan',      get label() { return tr('טבעוני'); },          icon: '🌱' },
+  { key: 'vegetarian', get label() { return tr('צמחוני'); },          icon: '🥗' },
+  { key: 'glutenfree', get label() { return tr('ללא גלוטן'); },       icon: '🌾' },
+];
+
+/** Which categories apply where. A key may be in both (bakery, fish). */
+export const FOOD_CATEGORIES  = ['pizza', 'italian', 'burger', 'grill', 'shawarma', 'falafel', 'asian', 'homefood', 'fastfood', 'fish', 'cafe', 'bakery', 'icecream'];
+export const STORE_CATEGORIES = ['butcher', 'fish', 'produce', 'grocery', 'deli', 'bakery', 'prepared', 'nuts', 'wine'];
+export const DIET_CATEGORIES  = ['vegan', 'vegetarian', 'glutenfree'];
+
+/** The "what kind" list for a business type — diet options are separate. */
+export function kindCategoriesFor(types: (BusinessType | undefined)[]): string[] {
+  if (types.length === 0) return [...new Set([...FOOD_CATEGORIES, ...STORE_CATEGORIES])];
+  const keys = types.flatMap((t) => ((t ?? 'serving') === 'store' ? STORE_CATEGORIES
+    : (t ?? 'serving') === 'serving' || t === 'catering' ? FOOD_CATEGORIES
+    : [...FOOD_CATEGORIES, ...STORE_CATEGORIES]));
+  return [...new Set(keys)];
+}
+
+/** meat/dairy/pareve once lived in `categories`. Kept in the data (older app
+ *  versions read them, and the supervisor reviews them) but never shown. */
+export const isLegacyFoodTypeKey = (k: string) => k === 'meat' || k === 'dairy' || k === 'pareve';
 
 /** What kind of place it is — drives the main filter and the badge on the card. */
 export const BUSINESS_TYPE_META: { key: BusinessType; label: string; plural: string; icon: string }[] = [
@@ -54,9 +101,13 @@ export const CATEGORY_LABELS: Record<string, string> = Object.defineProperties({
 export const CATEGORY_ICONS:  Record<string, string> = Object.fromEntries(CATEGORY_META.map((c) => [c.key, c.icon]));
 
 /** Multi-choice categories, falling back to the legacy single `category`. */
-export function businessCategories(r: { categories?: string[]; category?: string }): string[] {
+export function allCategoryKeys(r: { categories?: string[]; category?: string }): string[] {
   if (r.categories?.length) return r.categories;
   return r.category ? [r.category] : [];
+}
+/** The categories to show and filter by (without the legacy meat/dairy/pareve). */
+export function businessCategories(r: { categories?: string[]; category?: string }): string[] {
+  return allCategoryKeys(r).filter((k) => !isLegacyFoodTypeKey(k));
 }
 
 // ── Kashrut certification ───────────────────────────────────────────────────

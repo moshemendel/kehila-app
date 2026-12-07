@@ -13,7 +13,7 @@ import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import { useBusinessesFeed } from '../../context/BusinessesContext';
 import { useAuth } from '../../context/AuthContext';
 import { useCityId } from '../../hooks/useCityId';
-import { updateBusiness, deleteBusiness, CATEGORY_META } from '../../services/businesses';
+import { updateBusiness, deleteBusiness, businessCategories, CATEGORY_ICONS, CATEGORY_META } from '../../services/businesses';
 import { Business } from '../../types';
 import LocationEditModal from '../../components/LocationEditModal';
 import ImageGalleryEditor from '../../components/ImageGalleryEditor';
@@ -309,10 +309,10 @@ export default function ManageBusinessScreen() {
             const activeCert = rest.kosherCertificates?.find((c) => c.isActive);
             return (
               <TouchableOpacity key={rest.id} style={s.listCard} onPress={() => setSelected(rest)} activeOpacity={0.8}>
-                <Text style={s.listCardEmoji}>{rest.category === 'meat' ? '🥩' : rest.category === 'dairy' ? '🧀' : rest.category === 'cafe' ? '☕' : '🍽️'}</Text>
+                <Text style={s.listCardEmoji}>{CATEGORY_ICONS[businessCategories(rest)[0]] ?? '🍽️'}</Text>
                 <View style={s.listCardLeft}>
                   <Text style={s.listCardName}>{rest.name}</Text>
-                  <Text style={s.listCardSub}>{CATEGORY_LABELS[rest.category] ?? ''} · {rest.address}</Text>
+                  <Text style={s.listCardSub}>{CATEGORY_LABELS[businessCategories(rest)[0]] ?? ''} · {rest.address}</Text>
                   {activeCert && <Text style={s.listCardCert}>✓ {activeCert.issuedBy}</Text>}
                   {rest.activeAlert && (
                     <View style={s.alertPill}>
