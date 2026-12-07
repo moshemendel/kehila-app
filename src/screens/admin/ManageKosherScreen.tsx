@@ -45,7 +45,11 @@ const catOptions = (keys: string[]) => CATEGORY_META
 const BUSINESS_TYPE_CHIPS: { key: BusinessType; label: string }[] = BUSINESS_TYPE_META.map((t) => ({ key: t.key, label: `${t.icon} ${t.label}` }));
 
 // ─── Cert editor ──────────────────────────────────────────────────────────────
-function CertEditor({ rest, onBack, onDelete }: { rest: Business; onBack: () => void; onDelete: () => void }) {
+function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
+  rest: Business; onBack: () => void; onDelete: () => void;
+  /** The kashrut authority, not a mashgiach: business type and categories are not kashrut keys. */
+  canEditIdentity: boolean;
+}) {
   const cityId = useCityId();
   const config = useKashrutConfig(cityId);
   const [certs, setCerts] = useState<KosherCertificate[]>(rest.kosherCertificates ?? []);
@@ -360,51 +364,53 @@ function CertEditor({ rest, onBack, onDelete }: { rest: Business; onBack: () => 
       )}
 
       <View style={s.content}>
-        {/* Business classification — kashrut-controlled */}
-        <Text style={s.sectionTitle}>אופי העסק (בחירה מרובה)</Text>
-        <View style={s.certCard}>
-          <View style={s.certBody}>
-            <View style={s.levelsRow}>
-              {BUSINESS_TYPE_CHIPS.map(({ key, label }) => {
-                const active = businessTypes.includes(key);
-                return (
-                  <TouchableOpacity key={key} style={[s.levelChip, active && s.levelChipActive]} onPress={() => toggleType(key)}>
-                    <Text style={[s.levelChipText, active && s.levelChipTextActive]}>{label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-        </View>
-
-        {([
-          { title: !businessTypes.includes('store') ? 'סוג אוכל (בחירה מרובה)'
-              : businessTypes.length === 1 ? 'סוג חנות (בחירה מרובה)' : 'סוג אוכל / חנות (בחירה מרובה)',
-            keys: kindCategoriesFor(businessTypes) },
-          ...(businessTypes.includes('serving') || businessTypes.includes('catering')
-            ? [{ title: 'אפשרויות בתפריט', keys: DIET_CATEGORIES }] : []),
-        ]).map(({ title, keys }) => (
-          <View key={title}>
-            <Text style={[s.sectionTitle, { marginTop: Spacing.lg }]}>{title}</Text>
-            <View style={s.certCard}>
-              <View style={s.certBody}>
-                <View style={s.levelsRow}>
-                  {catOptions(keys).map(({ value, label }) => {
-                    const active = categories.includes(value);
-                    return (
-                      <TouchableOpacity key={value} style={[s.levelChip, active && s.levelChipActive]} onPress={() => toggleCategory(value)}>
-                        <Text style={[s.levelChipText, active && s.levelChipTextActive]}>{label}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+        {canEditIdentity && (<>
+          {/* Business classification — kashrut-controlled */}
+          <Text style={s.sectionTitle}>אופי העסק (בחירה מרובה)</Text>
+          <View style={s.certCard}>
+            <View style={s.certBody}>
+              <View style={s.levelsRow}>
+                {BUSINESS_TYPE_CHIPS.map(({ key, label }) => {
+                  const active = businessTypes.includes(key);
+                  return (
+                    <TouchableOpacity key={key} style={[s.levelChip, active && s.levelChipActive]} onPress={() => toggleType(key)}>
+                      <Text style={[s.levelChipText, active && s.levelChipTextActive]}>{label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             </View>
           </View>
-        ))}
+
+          {([
+            { title: !businessTypes.includes('store') ? 'סוג אוכל (בחירה מרובה)'
+                : businessTypes.length === 1 ? 'סוג חנות (בחירה מרובה)' : 'סוג אוכל / חנות (בחירה מרובה)',
+              keys: kindCategoriesFor(businessTypes) },
+            ...(businessTypes.includes('serving') || businessTypes.includes('catering')
+              ? [{ title: 'אפשרויות בתפריט', keys: DIET_CATEGORIES }] : []),
+          ]).map(({ title, keys }) => (
+            <View key={title}>
+              <Text style={[s.sectionTitle, { marginTop: Spacing.lg }]}>{title}</Text>
+              <View style={s.certCard}>
+                <View style={s.certBody}>
+                  <View style={s.levelsRow}>
+                    {catOptions(keys).map(({ value, label }) => {
+                      const active = categories.includes(value);
+                      return (
+                        <TouchableOpacity key={value} style={[s.levelChip, active && s.levelChipActive]} onPress={() => toggleCategory(value)}>
+                          <Text style={[s.levelChipText, active && s.levelChipTextActive]}>{label}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+              </View>
+            </View>
+          ))}
+        </>)}
 
         {/* Departments — a supermarket/chain whose sections have different kashrut */}
-        <Text style={[s.sectionTitle, { marginTop: Spacing.lg }]}>מחלקות עם כשרות נפרדת</Text>
+        <Text style={[s.sectionTitle, canEditIdentity && { marginTop: Spacing.lg }]}>מחלקות עם כשרות נפרדת</Text>
         <View style={s.certCard}>
           <View style={s.certBody}>
             <DepartmentsEditor value={departments} onChange={setDepartments} />
@@ -863,7 +869,8 @@ export default function ManageKosherScreen() {
   }, [navigation, selected]);
 
   if (selected) {
-    return <CertEditor rest={selected} onBack={onBackFromItem} onDelete={() => setSelected(null)} />;
+    return <CertEditor rest={selected} onBack={onBackFromItem} onDelete={() => setSelected(null)}
+             canEditIdentity={isAdmin || isKosherManager} />;
   }
 
   return (

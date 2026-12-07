@@ -13,7 +13,10 @@ import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import { useBusinessesFeed } from '../../context/BusinessesContext';
 import { useAuth } from '../../context/AuthContext';
 import { useCityId } from '../../hooks/useCityId';
-import { updateBusiness, deleteBusiness, businessCategories, CATEGORY_ICONS, CATEGORY_META } from '../../services/businesses';
+import {
+  updateBusiness, deleteBusiness, businessCategories, CATEGORY_ICONS, CATEGORY_META,
+  allCategoryKeys, isLegacyFoodTypeKey, kindCategoriesFor, DIET_CATEGORIES, businessTypesOf,
+} from '../../services/businesses';
 import { Business } from '../../types';
 import LocationEditModal from '../../components/LocationEditModal';
 import ImageGalleryEditor from '../../components/ImageGalleryEditor';
@@ -48,6 +51,20 @@ function EditForm({ rest, onBack, canEditIdentity }: {
   const allImages = [form.imageUrl, ...(form.images ?? [])].filter(Boolean) as string[];
   function handleImagesChange(imgs: string[]) {
     setForm((p) => ({ ...p, imageUrl: imgs[0] ?? undefined, images: imgs.slice(1) }));
+  }
+
+  // What kind of food or shop, and menu options: the owner's own description.
+  // The business type itself is certified and stays on the kashrut screen.
+  const types = businessTypesOf(rest);
+  const categories = allCategoryKeys(form);
+  const categoryGroups = [
+    { title: !types.includes('store') ? 'סוג אוכל' : types.length === 1 ? 'סוג חנות' : 'סוג אוכל / חנות', keys: kindCategoriesFor(types) },
+    ...(types.includes('serving') || types.includes('catering') ? [{ title: 'אפשרויות בתפריט', keys: DIET_CATEGORIES }] : []),
+  ];
+  function toggleCategory(key: string) {
+    // The hidden legacy meat/dairy keys stay in the list untouched.
+    const next = categories.includes(key) ? categories.filter((c) => c !== key) : [...categories, key];
+    setForm((p) => ({ ...p, categories: next, category: next.find((c) => !isLegacyFoodTypeKey(c)) ?? next[0] ?? '' }));
   }
 
   async function handleSave() {
@@ -96,6 +113,22 @@ function EditForm({ rest, onBack, canEditIdentity }: {
             )}
           </View>
         </View>
+
+        {categoryGroups.map(({ title, keys }) => (
+          <View key={title} style={s.section}>
+            <Text style={s.sectionTitle}>{title}</Text>
+            <View style={[s.card, s.chipsRow]}>
+              {CATEGORY_META.filter((c) => keys.includes(c.key)).map((c) => {
+                const active = categories.includes(c.key);
+                return (
+                  <TouchableOpacity key={c.key} style={[s.chip, active && s.chipActive]} onPress={() => toggleCategory(c.key)}>
+                    <Text style={[s.chipText, active && s.chipTextActive]}>{c.icon} {c.label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        ))}
 
         <View style={s.section}>
           <Text style={s.sectionTitle}>התראה פעילה</Text>
@@ -229,9 +262,8 @@ export default function ManageBusinessScreen() {
 
   const roles = appUser?.roles ?? (appUser?.role ? [appUser.role] : []);
   const isAdmin = managesContent(appUser);
-  // Unlike ManageKosherScreen (city-wide kashrut cert review), this screen edits a
-  // business's general info — here a kosher_manager is scoped to only the businesses
-  // a city_admin explicitly granted them via managedRestaurantIds, same as business_manager.
+  // This screen edits what a business says about itself: its operators, and the
+  // city's kosher_manager for every business (bizOperationsKeys in the rules).
   const cityId  = useCityId();
   const managed = appUser?.managedRestaurantIds ?? [];
   // Mirrors hasCityRole('kosher_manager', …) in firestore.rules: the authority
@@ -240,14 +272,12 @@ export default function ManageBusinessScreen() {
     && appUser?.homeCityId === cityId;
 
   const visible = businesses
-    .filter((r) => isAdmin || managed.includes(r.id))
+    .filter((r) => isAdmin || isKosherManager || managed.includes(r.id))
     .filter((r) => !search || r.name.includes(search) || r.address.includes(search));
 
   // Matched against `visible`, not the whole collection: `visible` is where this
   // screen encodes who may edit what, and a deep link that searched past it
-  // would hand someone an editor the list would never have offered them. A
-  // kosher_manager reached this screen that way and got owner-level access to
-  // every business in the city.
+  // would hand someone an editor the list would never have offered them.
   useEffect(() => {
     if (!focusId) return;
     const hit = visible.find((x: any) => x.id === focusId);
@@ -368,4 +398,9 @@ const s = StyleSheet.create({
   locBtnLocked: { opacity: 0.45 },
   locBtnTitle: { fontSize: 14, fontWeight: '600', color: Colors.text },
   locBtnSub:   { fontSize: 11, color: Colors.textMuted },
+  chipsRow:       { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip:           { paddingHorizontal: 12, paddingVertical: 5, borderRadius: Radius.full, borderWidth: 1.5, borderColor: Colors.border },
+  chipActive:     { backgroundColor: Colors.kosher, borderColor: Colors.kosher },
+  chipText:       { fontSize: 12, color: Colors.textSecondary, fontWeight: '600' },
+  chipTextActive: { color: Colors.white },
 });

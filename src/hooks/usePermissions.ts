@@ -106,11 +106,11 @@ export function usePermissions(): ListingPermissions {
 
         case 'business': {
           const out: EditDestination[] = [];
-          // The shop's own screen — hours, gallery, promotions. Being listed in
-          // managedRestaurantIds is what makes an account its operator, whatever
-          // else it is, which is the rule ManageBusinessScreen already applies
-          // to itself.
-          if (admin || bizIds.includes(entityId)) {
+          // The shop's own screen — categories, hours, gallery, promotions. Being
+          // listed in managedRestaurantIds is what makes an account its operator,
+          // whatever else it is; the city's kosher_manager writes these too, for
+          // the many shops that have no operator.
+          if (admin || hasCityRole('kosher_manager', entityCityId) || bizIds.includes(entityId)) {
             out.push({ route: 'ManageBusiness', label: tr("עריכת פרטי העסק") });
           }
           // City-wide certificate review reaches every business, but only its

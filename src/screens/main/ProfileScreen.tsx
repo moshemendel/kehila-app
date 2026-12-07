@@ -260,7 +260,7 @@ export default function ProfileScreen() {
                 <MenuRow icon="business-outline" label={tr("ניהול בית כנסת")} color={Colors.primaryLight}
                   onPress={() => openManage('ManageSynagogue')} />
               )}
-              {(roles.includes('business_manager') || canManageContent) && (
+              {(roles.includes('business_manager') || roles.includes('kosher_manager') || canManageContent) && (
                 <MenuRow icon="restaurant-outline" label={tr("ניהול בתי עסק")} color={Colors.kosher}
                   onPress={() => openManage('ManageBusiness')} />
               )}

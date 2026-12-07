@@ -178,7 +178,7 @@ service cloud.firestore {
     // manager; they cannot quietly move the certificate to another premises.
     function bizIdentityKeys() {
       return ['name', 'address', 'neighborhood', 'latitude', 'longitude',
-              'category', 'categories', 'businessType', 'businessTypes', 'areaId'];
+              'businessType', 'businessTypes', 'areaId'];
     }
     function bizKashrutKeys() {
       // isHidden belongs here: ManageKosherScreen drives it from the rabbanut
@@ -186,11 +186,12 @@ service cloud.firestore {
       // business the rabbanut had pulled.
       return ['kosherCertificates', 'departments', 'mashgiachName', 'mashgiachPhone', 'isHidden'];
     }
-    // The shop's own day-to-day: what an owner runs and a kashrut reviewer has
-    // no reason to touch.
+    // The shop's own day-to-day: what the place says about itself. The city's
+    // kosher_manager may write these too — many shops have no owner account.
     function bizOperationsKeys() {
       return ['openingHours', 'hoursSchedule', 'imageUrl', 'images', 'imageCrop', 'phone',
-              'website', 'description', 'contacts', 'isOpen', 'activeAlert'];
+              'website', 'description', 'contacts', 'isOpen', 'activeAlert',
+              'category', 'categories'];
     }
     // updateBusiness() stamps this on every write, so any permitted change
     // carries it — granted alongside a group rather than on its own, so an
@@ -212,12 +213,14 @@ service cloud.firestore {
         .concat(managesContentIn(bizCityId)
                   ? bizIdentityKeys().concat(bizKashrutKeys()).concat(bizOperationsKeys()) : [])
         .concat(hasCityRole('kosher_manager', bizCityId)
-                  ? bizIdentityKeys().concat(bizKashrutKeys()) : [])
+                  ? bizIdentityKeys().concat(bizKashrutKeys()).concat(bizOperationsKeys()) : [])
         // A mashgiach gets the kashrut keys of the shops assigned to them and
         // not the identity keys: correcting a name or address is the city's
         // kosher_manager's call, the certificate on the wall is the mashgiach's.
         .concat(supervisesBusiness(bizId) ? bizKashrutKeys() : [])
-        .concat(operatesBusiness(bizId) ? bizOperationsKeys() : []);
+        .concat(operatesBusiness(bizId) ? bizOperationsKeys() : [])
+        // Correcting the app's translations (console): dev and super admins only.
+        .concat(isSuperAdminRole() ? ['translations'] : []);
     }
     function managesBusiness(bizId, bizCityId) {
       return isSignedIn() && (
