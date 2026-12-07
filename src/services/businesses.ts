@@ -112,17 +112,19 @@ export function businessTypesLabel(r: { businessType?: BusinessType; businessTyp
 export type BusinessSectionKey = 'eat' | 'shop' | 'catering' | 'hall' | 'factory';
 export interface BusinessSection {
   key: BusinessSectionKey; title: string; icon: string;
+  /** For the header, where the button's full title is cut off. */
+  short: string;
   types: BusinessType[];
   /** Categories offered by the "kind" filter; none when empty. */
   kinds: string[];
   diet: boolean;
 }
 export const BUSINESS_SECTIONS: BusinessSection[] = [
-  { key: 'eat',      get title() { return tr('מסעדות ובתי קפה'); },           icon: 'restaurant-outline', types: ['serving'],          kinds: FOOD_CATEGORIES,  diet: true },
-  { key: 'shop',     get title() { return tr('סופרים, איטליזים ומאפיות'); },  icon: 'cart-outline',       types: ['store'],            kinds: STORE_CATEGORIES, diet: false },
-  { key: 'catering', get title() { return tr('קייטרינג ומגשי אירוח'); },      icon: 'fast-food-outline',  types: ['catering'],         kinds: [],               diet: false },
-  { key: 'hall',     get title() { return tr('אולמות אירועים'); },            icon: 'wine-outline',       types: ['hall'],             kinds: [],               diet: false },
-  { key: 'factory',  get title() { return tr('מפעלים ומוסדות'); },            icon: 'business-outline',   types: ['factory', 'other'], kinds: [],               diet: false },
+  { key: 'eat',      get short() { return tr('מסעדות'); }, get title() { return tr('מסעדות ובתי קפה'); },           icon: 'restaurant-outline', types: ['serving'],          kinds: FOOD_CATEGORIES,  diet: true },
+  { key: 'shop',     get short() { return tr('חנויות מזון'); }, get title() { return tr('סופרים, איטליזים ומאפיות'); },  icon: 'cart-outline',       types: ['store'],            kinds: STORE_CATEGORIES, diet: false },
+  { key: 'catering', get short() { return tr('קייטרינג'); }, get title() { return tr('קייטרינג ומגשי אירוח'); },      icon: 'fast-food-outline',  types: ['catering'],         kinds: [],               diet: false },
+  { key: 'hall',     get short() { return tr('אולמות'); }, get title() { return tr('אולמות אירועים'); },            icon: 'wine-outline',       types: ['hall'],             kinds: [],               diet: false },
+  { key: 'factory',  get short() { return tr('מפעלים'); }, get title() { return tr('מפעלים ומוסדות'); },            icon: 'business-outline',   types: ['factory', 'other'], kinds: [],               diet: false },
 ];
 export function inSection(r: { businessType?: BusinessType; businessTypes?: BusinessType[] }, section: BusinessSection): boolean {
   return businessTypesOf(r).some((t) => section.types.includes(t));

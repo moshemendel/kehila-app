@@ -234,8 +234,8 @@ export default function BusinessesScreen() {
       {/* ── Header ────────────────────────────────────────────────────────── */}
       <ScreenHeader
         color={Colors.kosher}
-        title={section ? section.title : tr("כשרות")}
-        titleSuffix={section && !loading ? tr("({{length}} מתוך {{length_}})", { length: visible.length, length_: inScope.length }) : undefined}
+        title={section ? section.short : tr("כשרות")}
+        subtitle={section && !loading ? tr("({{length}} מתוך {{length_}})", { length: visible.length, length_: inScope.length }) : undefined}
         onBack={canGoBack ? () => openSection(null) : undefined}
         actions={hub ? undefined : (
           <>

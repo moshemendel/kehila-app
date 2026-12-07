@@ -1217,5 +1217,7 @@ const dict: Record<string, string> = {
   "מפעלים ומוסדות": "Factories and institutions",
   "גם: {{types}}": "Also: {{types}}",
   "חיפוש בכל בתי העסק": "Search all businesses",
+  "מסעדות": "Restaurants",
+  "אולמות": "Halls",
 };
 export default dict;
