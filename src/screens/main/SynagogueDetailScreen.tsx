@@ -30,6 +30,8 @@ import { getSlotLabel, slotRuleLabel, slotRunsInSeason, SEASON_LABEL } from '../
 import { collectShiurim } from '../../utils/prayerNotifications';
 import { currentShiur, resolveShiurTime, shiurRuleLabel, FRAMEWORK_KIND_LABEL, FRAMEWORK_AUDIENCE_LABEL } from '../../utils/shiurim';
 import MoodImage from '../../components/MoodImage';
+import HallCard from '../../components/HallCard';
+import { useHalls } from '../../services/halls';
 import { gabbaimOf, contactPhoneOf } from '../../utils/synagogueContacts';
 import {
   getTodaySchedule, getNextPrayerTodayOrTomorrow, formatPrayerLabel, formatDays,
@@ -333,6 +335,7 @@ export default function SynagogueDetailScreen() {
   // passed object stays as the thing that renders instantly on arrival and the
   // fallback for the id-only entry point.
   const { synagogues } = useSynagoguesFeed();
+  const hall = useHalls(route.params.synagogue?.cityId ?? fetched?.cityId ?? '').find((h) => h.id === (route.params.synagogue?.id ?? fetched?.id));
   const syn = React.useMemo(
     () => synagogues.find((x) => x.id === (fetched?.id ?? route.params.synagogueId)) ?? fetched,
     [synagogues, fetched, route.params.synagogueId],
@@ -698,6 +701,16 @@ export default function SynagogueDetailScreen() {
             )}
           </View>
         </View>
+
+        {!!hall && (
+          <View style={st.section}>
+            <View style={st.sectionHdr}>
+              <Ionicons name="people-outline" size={18} color={nusachColor} />
+              <Text style={st.sectionTitle}>{tr("אולם להשכרה")}</Text>
+            </View>
+            <HallCard hall={hall} title={syn.name} />
+          </View>
+        )}
 
         {/* ── Today's prayer times ──────────────────────────────────────────── */}
         <View style={st.section}>

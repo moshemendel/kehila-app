@@ -1219,5 +1219,12 @@ const dict: Record<string, string> = {
   "חיפוש בכל בתי העסק": "Rechercher dans tous les commerces",
   "מסעדות": "Restaurants",
   "אולמות": "Salles",
+  "אולמות בתי כנסת": "Salles de synagogues",
+  "קייטרינג חיצוני": "Traiteur extérieur",
+  "מביאים אוכל באופן עצמאי": "Nourriture apportée par vos soins",
+  "ללא תעודת כשרות": "Sans certificat de cacherout",
+  "עד {{n}} מקומות": "Jusqu'à {{n}} places",
+  "איש קשר: {{name}}": "Contact : {{name}}",
+  "אולם להשכרה": "Salle à louer",
 };
 export default dict;

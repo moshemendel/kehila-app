@@ -462,6 +462,25 @@ service cloud.firestore {
       allow update, delete: if managesSynagogue(synId, resource.data.cityId);
     }
 
+    // ── Event halls without a kashrut certificate ────────────────────────────
+    // A synagogue's hall is stored under the synagogue's own id, so whoever
+    // runs that shul may keep it, and only for that shul's city. Private halls
+    // are the city's content managers'.
+    match /halls/{hallId} {
+      function runsShulOf(data) {
+        return data.kind == 'synagogue' && data.synagogueId == hallId
+          && managesSynagogue(hallId, data.cityId)
+          && get(/databases/$(database)/documents/synagogues/$(hallId)).data.cityId == data.cityId;
+      }
+      allow read: if true;
+      allow create: if managesContentIn(request.resource.data.cityId)
+                    || runsShulOf(request.resource.data);
+      allow update: if (managesContentIn(resource.data.cityId)
+                        && managesContentIn(request.resource.data.cityId))
+                    || (runsShulOf(resource.data) && runsShulOf(request.resource.data));
+      allow delete: if managesContentIn(resource.data.cityId) || runsShulOf(resource.data);
+    }
+
     // ── Businesses (kosher directory) — public read; manager/admin write ─────
     match /businesses/{bizId} {
       allow read: if true;

@@ -10,12 +10,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import * as Location from 'expo-location';
 import BusinessCard from '../../components/BusinessCard';
+import HallCard from '../../components/HallCard';
+import { useHalls } from '../../services/halls';
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader, { HeaderButton } from '../../components/ScreenHeader';
 import {
   businessCategories, businessFoodTypes, certificationTags, sortCertTags,
   CATEGORY_META, DIET_CATEGORIES, FOOD_TYPE_META,
-  BUSINESS_SECTIONS, BusinessSectionKey, inSection,
+  BUSINESS_SECTIONS, BusinessSection, BusinessSectionKey, inSection,
 } from '../../services/businesses';
 import { useBusinessesFeed } from '../../context/BusinessesContext';
 import { useCityId } from '../../hooks/useCityId';
@@ -75,11 +77,22 @@ export default function BusinessesScreen() {
 
   // ── Sections ──────────────────────────────────────────────────────────────
   const shown = useMemo(() => businesses.filter((r) => !r.isHidden), [businesses]);
+  // The two hall sections also hold halls without a certificate, which are not
+  // businesses and come from their own collection.
+  const halls = useHalls(cityId);
+  const hallsIn = (sec: BusinessSection | null) => halls.filter((h) =>
+    (sec?.key === 'hall' && h.kind === 'event') || (sec?.key === 'synhall' && h.kind === 'synagogue'));
+  const countIn = (sec: BusinessSection) => shown.filter((r) => inSection(r, sec)).length + hallsIn(sec).length;
   // Only buttons that lead somewhere; with a single one there is nothing to choose.
-  const sections = useMemo(() => BUSINESS_SECTIONS.filter((sec) => shown.some((r) => inSection(r, sec))), [shown]);
+  const sections = BUSINESS_SECTIONS.filter((sec) => countIn(sec) > 0);
   const section = sections.length === 1 ? sections[0] : sections.find((x) => x.key === sectionKey) ?? null;
-  const hub = !loading && !error && !section && shown.length > 0;
+  const hub = !loading && !error && !section && sections.length > 0;
+  const sectionHalls = hallsIn(section);
+  // Synagogue halls have no certificate, map position or food type to filter by.
+  const hallsOnly = section?.key === 'synhall';
   const canGoBack = !!section && sections.length > 1;
+  // Halls have no map position, so the map's count leaves them out.
+  const listed = viewMode === 'list';
   const inScope = useMemo(
     () => (section ? shown.filter((r) => inSection(r, section)) : shown),
     [shown, section?.key],
@@ -101,7 +114,7 @@ export default function BusinessesScreen() {
     return () => sub.remove();
   }, [canGoBack]));
 
-  const matchesSearch = (r: { name: string; address: string }) => r.name.includes(search) || r.address.includes(search);
+  const matchesSearch = (r: { name: string; address?: string }) => r.name.includes(search) || !!r.address?.includes(search);
 
   // ── Map region ────────────────────────────────────────────────────────────
   const mapRegion = useMemo<Region>(() => {
@@ -181,9 +194,9 @@ export default function BusinessesScreen() {
   // that would come back empty.
   const availableNeighborhoods = useMemo(() => {
     const set = new Set<string>();
-    inScope.forEach((r) => { if (r.neighborhood) set.add(r.neighborhood); });
+    [...inScope, ...sectionHalls].forEach((r) => { if (r.neighborhood) set.add(r.neighborhood); });
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'he')).map((n) => ({ key: n, label: n }));
-  }, [inScope]);
+  }, [inScope, halls, section?.key]);
 
   const availableCertTags = useMemo(() => {
     const set = new Set<string>();
@@ -222,6 +235,13 @@ export default function BusinessesScreen() {
       return a.name.localeCompare(b.name, 'he');
     });
 
+  // A certificate or food-type filter asks for something a hall without a
+  // certificate cannot have.
+  const visibleHalls = filters.foodType.length || filters.kashrut.length ? [] : sectionHalls.filter((h) =>
+    (!filters.neighborhood.length || filters.neighborhood.includes(h.neighborhood ?? ''))
+    && (!search || matchesSearch(h)));
+  const hubHits = hub && search ? halls.filter(matchesSearch) : [];
+
   const selectedBusiness = useMemo(
     () => visible.find((r) => r.id === selectedId) ?? null,
     [visible, selectedId],
@@ -235,15 +255,15 @@ export default function BusinessesScreen() {
       <ScreenHeader
         color={Colors.kosher}
         title={section ? section.short : tr("כשרות")}
-        subtitle={section && !loading ? tr("({{length}} מתוך {{length_}})", { length: visible.length, length_: inScope.length }) : undefined}
+        subtitle={section && !loading ? tr("({{length}} מתוך {{length_}})", { length: visible.length + (listed ? visibleHalls.length : 0), length_: inScope.length + (listed ? sectionHalls.length : 0) }) : undefined}
         onBack={canGoBack ? () => openSection(null) : undefined}
         actions={hub ? undefined : (
           <>
             {/* Map / List toggle */}
-            <HeaderButton
+            {!hallsOnly && <HeaderButton
               icon={viewMode === 'list' ? 'map-outline' : 'list-outline'}
               onPress={() => { setViewMode((v) => v === 'list' ? 'map' : 'list'); setSelectedId(null); }}
-            />
+            />}
             {/* Search toggle */}
             <HeaderButton
               icon={searchOpen ? 'close' : 'search'}
@@ -331,7 +351,7 @@ export default function BusinessesScreen() {
             ? [{ key: 'kashrut', label: tr("כשרות"), options: availableCertTags.map((t) => ({ key: t, label: tr(t) })), activeColor: Colors.kosher }]
             : []),
         ]}
-        sortSlot={
+        sortSlot={hallsOnly ? undefined :
           <View style={s.sortGroup}>
             <TouchableOpacity style={[s.sortBtn, sort === 'alpha' && s.sortBtnActive]} onPress={() => handleSort('alpha')}>
               <Ionicons name="text-outline" size={13} color={sort === 'alpha' ? Colors.white : Colors.kosher} />
@@ -362,16 +382,19 @@ export default function BusinessesScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {search ? (
-            shown.filter(matchesSearch).length === 0 ? (
+            shown.filter(matchesSearch).length + hubHits.length === 0 ? (
               <View style={s.empty}>
                 <Text style={s.emptyText}>{tr("לא נמצאו עסקים")}</Text>
               </View>
             ) : (
-              shown.filter(matchesSearch).sort((a, b) => a.name.localeCompare(b.name, 'he')).map((r) => (
-                <View key={r.id} style={s.cardWrap}>
-                  <BusinessCard business={r} onPress={() => navigation.navigate('BusinessDetail', { businessId: r.id })} />
-                </View>
-              ))
+              <>
+                {shown.filter(matchesSearch).sort((a, b) => a.name.localeCompare(b.name, 'he')).map((r) => (
+                  <View key={r.id} style={s.cardWrap}>
+                    <BusinessCard business={r} onPress={() => navigation.navigate('BusinessDetail', { businessId: r.id })} />
+                  </View>
+                ))}
+                {hubHits.map((h) => <View key={h.id} style={s.cardWrap}><HallCard hall={h} /></View>)}
+              </>
             )
           ) : (
             <View style={s.grid}>
@@ -379,7 +402,7 @@ export default function BusinessesScreen() {
                 <TouchableOpacity key={sec.key} style={s.bigBtn} onPress={() => openSection(sec.key)} activeOpacity={0.8} accessibilityRole="button">
                   <Ionicons name={sec.icon as keyof typeof Ionicons.glyphMap} size={34} color={Colors.kosher} />
                   <Text style={s.bigBtnTxt}>{sec.title}</Text>
-                  <Text style={s.bigBtnCount}>{shown.filter((r) => inSection(r, sec)).length}</Text>
+                  <Text style={s.bigBtnCount}>{countIn(sec)}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -395,7 +418,7 @@ export default function BusinessesScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {visible.length === 0 ? (
+          {visible.length + visibleHalls.length === 0 ? (
             <View style={s.empty}>
               <Ionicons name="restaurant-outline" size={48} color={Colors.textMuted} />
               <Text style={s.emptyText}>{tr("לא נמצאו עסקים")}</Text>
@@ -415,6 +438,7 @@ export default function BusinessesScreen() {
               );
             })
           )}
+          {visibleHalls.map((h) => <View key={h.id} style={s.cardWrap}><HallCard hall={h} /></View>)}
         </ScrollView>
 
       ) : (

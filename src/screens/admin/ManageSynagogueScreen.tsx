@@ -22,6 +22,8 @@ import { useNeighborhoodOptions } from '../../hooks/useNeighborhoodOptions';
 import NeighborhoodPickerModal from '../../components/NeighborhoodPickerModal';
 import Dropdown from '../../components/Dropdown';
 import AddressField from '../../components/AddressField';
+import SynagogueHallEditor, { HallSaver } from '../../components/SynagogueHallEditor';
+import { deleteHall } from '../../services/halls';
 import { updateSynagogue, addSynagogue, deleteSynagogue } from '../../services/synagogues';
 import { submitPendingEvent } from '../../services/pendingEvents';
 import { Synagogue, PrayerTimeSlot, SeasonTiming, ZmanimAnchor, Shiur, ShiurAudience, StudyFramework, StudyFrameworkKind, StudyFrameworkAudience, EventCategory, SynagogueAnnouncement } from '../../types';
@@ -1600,7 +1602,10 @@ function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName }: {
   // Everything above is staged in `form`; a modal's own "שמור" writes nothing.
   // So the screen has to say when something is still waiting to be saved.
   const [savedSnapshot, setSavedSnapshot] = useState(() => formSnapshot(form));
-  const dirty = approvalQueue.length > 0 || formSnapshot(form) !== savedSnapshot;
+  // The hall is saved apart from the form but counts as part of this screen.
+  const hallSaver = useRef<HallSaver | null>(null);
+  const [hallDirty, setHallDirty] = useState(false);
+  const dirty = approvalQueue.length > 0 || hallDirty || formSnapshot(form) !== savedSnapshot;
   useEffect(() => { onDirtyChange(dirty); }, [dirty]);
   useEffect(() => () => onDirtyChange(false), []);
 
@@ -1785,6 +1790,8 @@ function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName }: {
       );
       return;
     }
+    const hallProblem = hallSaver.current?.problem();
+    if (hallProblem) { Alert.alert('אולם להשכרה', hallProblem); return; }
     setSaving(true);
     try {
       await updateSynagogue(form.id, form);
@@ -1807,6 +1814,12 @@ function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName }: {
       }
       setApprovalQueue([]);
       setSavedSnapshot(formSnapshot(form));
+      try {
+        await hallSaver.current?.save();
+      } catch (e: any) {
+        Alert.alert('פרטי האולם לא נשמרו', `שאר פרטי בית הכנסת נשמרו.\n${e.message}`);
+        return;
+      }
       Alert.alert('✓ נשמר', 'הנתונים עודכנו בהצלחה', [{ text: 'אישור', onPress: onBack }]);
     } catch (e: any) {
       Alert.alert('שגיאה', e.message);
@@ -1983,6 +1996,13 @@ function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName }: {
             </View>
           </View>
         </View>
+
+        {!isDemo && (
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>אולם להשכרה</Text>
+            <SynagogueHallEditor synagogue={form} saverRef={hallSaver} onDirtyChange={setHallDirty} />
+          </View>
+        )}
 
         <View style={s.sectionGroup} onLayout={onSectionLayout('images')}>
           {/* ── Images ── */}
@@ -2476,6 +2496,9 @@ export default function ManageSynagogueScreen() {
         text: 'מחק', style: 'destructive',
         onPress: async () => {
           try {
+            // The hall first: its rule reads the synagogue, so once that is
+            // gone a synagogue manager may no longer remove it.
+            await deleteHall(syn.id).catch(() => {}); // most shuls have none
             await deleteSynagogue(syn.id);
           } catch (e: any) {
             Alert.alert('שגיאה', e.message);

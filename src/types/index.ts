@@ -528,6 +528,23 @@ export interface OpeningHours {
   saturday?: string;
 }
 
+export type HallFood = "caterer" | "self";
+/** An event hall with no kashrut certificate (see services/halls.ts). */
+export interface Hall {
+  id: string;
+  cityId: string;
+  kind: "synagogue" | "event";
+  name: string;
+  synagogueId?: string;
+  neighborhood?: string;
+  address?: string;
+  contactName?: string;
+  phone?: string;
+  food?: HallFood[];
+  capacity?: number;
+  notes?: string;
+}
+
 export type BusinessType = "serving" | "store" | "catering" | "hall" | "factory" | "other";
 // serving = restaurant/fast food/café; store = butcher, fish, produce, deli, supermarket;
 // catering; hall = event hall; factory = production; other = hotel, leisure, institutions.
