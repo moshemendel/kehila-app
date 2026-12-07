@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import BottomSheetModal from '../../components/BottomSheetModal';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import { useSynagoguesFeed } from '../../context/SynagoguesContext';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute, usePreventRemove } from '@react-navigation/native';
 import { useCityId } from '../../hooks/useCityId';
 import { useAuth } from '../../context/AuthContext';
 import { useNusachOptions } from '../../hooks/useNusachOptions';
@@ -42,6 +42,9 @@ import { cityZmanimSettings, zmanimPoint } from '../../utils/zmanimProfile';
 import { presetByKey } from '../../utils/zmanim';
 import { splitAnnouncements } from '../../utils/synagogueAnnouncements';
 import { managesContent } from '../../utils/roles';
+import { formSnapshot } from '../../utils/formSnapshot';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { GabbaiHelperCard, GuideTip, GuideKey } from '../../components/GabbaiHelper';
 import { SEASON_LABEL, describeAnchor } from '../../utils/prayerUtils';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -1496,11 +1499,13 @@ const EDIT_SECTIONS = [
   { key: 'notices',  label: 'הודעות' },
 ] as const;
 type EditSectionKey = typeof EDIT_SECTIONS[number]['key'];
+const HELPER_HIDDEN_KEY = 'gabbaiHelperHidden';
 
-function SectionBar({ sections, active, onPress, onLayout }: {
+function SectionBar({ sections, active, onPress, onHelp, onLayout }: {
   sections: readonly { key: EditSectionKey; label: string }[];
   active: EditSectionKey;
   onPress: (key: EditSectionKey) => void;
+  onHelp: () => void;
   onLayout?: (e: LayoutChangeEvent) => void;
 }) {
   const listRef = useRef<ScrollView>(null);
@@ -1511,8 +1516,12 @@ function SectionBar({ sections, active, onPress, onLayout }: {
     if (x !== undefined) listRef.current?.scrollTo({ x: Math.max(0, x - 24), animated: true });
   }, [active]);
   return (
-    <View style={s.sectionBar} onLayout={onLayout}>
-      <ScrollView ref={listRef} horizontal showsHorizontalScrollIndicator={false}
+    <View style={[s.sectionBar, { flexDirection: 'row', alignItems: 'center' }]} onLayout={onLayout}>
+      {/* Outside the scrolling chips, so help is one tap from anywhere. */}
+      <TouchableOpacity onPress={onHelp} style={{ paddingHorizontal: 10 }} accessibilityLabel="עזרה">
+        <Ionicons name="help-circle-outline" size={26} color={Colors.primary} />
+      </TouchableOpacity>
+      <ScrollView style={{ flex: 1 }} ref={listRef} horizontal showsHorizontalScrollIndicator={false}
         contentContainerStyle={s.sectionBarRow}>
         {sections.map(({ key, label }) => {
           const on = key === active;
@@ -1553,8 +1562,9 @@ function Field({ label, value, onChangeText, placeholder, multiline }: {
 }
 
 // ─── Edit form ────────────────────────────────────────────────────────────────
-function EditForm({ syn, onBack, isDemo, userId, userName }: {
-  syn: Synagogue; onBack: () => void; isDemo: boolean; userId: string; userName: string;
+function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName }: {
+  syn: Synagogue; onBack: () => void; onDirtyChange: (dirty: boolean) => void;
+  isDemo: boolean; userId: string; userName: string;
 }) {
   const { appUser } = useAuth();
   // Content authority or the city's synagogue_manager — mirrors the two
@@ -1586,6 +1596,13 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
   const [editingEvent,   setEditingEvent]   = useState<SynagogueAnnouncement | null>(null);
   // Event ids flagged for city-wide approval; submitted on save.
   const [approvalQueue,  setApprovalQueue]  = useState<string[]>([]);
+
+  // Everything above is staged in `form`; a modal's own "שמור" writes nothing.
+  // So the screen has to say when something is still waiting to be saved.
+  const [savedSnapshot, setSavedSnapshot] = useState(() => formSnapshot(form));
+  const dirty = approvalQueue.length > 0 || formSnapshot(form) !== savedSnapshot;
+  useEffect(() => { onDirtyChange(dirty); }, [dirty]);
+  useEffect(() => () => onDirtyChange(false), []);
 
   function setFrameworks(studyFrameworks: StudyFramework[]) {
     setForm((p) => ({ ...p, studyFrameworks }));
@@ -1675,9 +1692,10 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
     sectionY.current[key] = e.nativeEvent.layout.y;
   };
 
-  function jumpTo(key: EditSectionKey) {
-    const y = sectionY.current[key];
-    if (y === undefined) return;
+  function jumpTo(key: EditSectionKey, offset = 0) {
+    const sectionTop = sectionY.current[key];
+    if (sectionTop === undefined) return;
+    const y = sectionTop + offset;
     setActiveSection(key);
     // The bar sticks over the top of the list, so stop just below it.
     jumping.current = true;
@@ -1701,6 +1719,61 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
       current = EDIT_SECTIONS[EDIT_SECTIONS.length - 1].key;
     }
     if (current !== activeSection) setActiveSection(current);
+  }
+
+  // ── Helper: "what do you want to do?" ──
+  // null until the stored choice is read, so a hidden card never flashes.
+  const [helperHidden, setHelperHidden] = useState<boolean | null>(null);
+  const [guide, setGuide] = useState<GuideKey | null>(null);
+  // Offsets of the two targets that are not at the top of their section group.
+  const cancelY = useRef(0);
+  const eventsY = useRef(0);
+  useEffect(() => {
+    AsyncStorage.getItem(HELPER_HIDDEN_KEY)
+      .then((v) => setHelperHidden(v === '1'))
+      .catch(() => setHelperHidden(false));
+  }, []);
+
+  function hideHelper(hidden: boolean) {
+    setHelperHidden(hidden);
+    AsyncStorage.setItem(HELPER_HIDDEN_KEY, hidden ? '1' : '0').catch(() => {});
+  }
+
+  function showHelper() {
+    hideHelper(false);
+    setGuide(null);
+    setActiveSection('details');
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }
+
+  function openGuide(key: GuideKey) {
+    setGuide(key);
+    // Scroll after the re-layout: closing a tip higher up moves everything below.
+    setTimeout(() => {
+      if (key === 'minyan') jumpTo('weekday');
+      if (key === 'cancel') jumpTo('weekday', cancelY.current);
+      if (key === 'shabbat') jumpTo('shabbat');
+      if (key === 'shiur') jumpTo('shiurim');
+      if (key === 'notice') jumpTo('notices', eventsY.current);
+    }, 150);
+  }
+
+  const guideTip = (key: GuideKey, onAction?: () => void) =>
+    guide === key && <GuideTip guide={key} onAction={onAction} onClose={() => setGuide(null)} />;
+
+  const missing: { text: string; guide: GuideKey }[] = [];
+  if (![form.weeklySchedule.shacharit, form.weeklySchedule.mincha, form.weeklySchedule.maariv].some((l) => l?.length)) {
+    missing.push({ text: 'אין עדיין זמני תפילה לימות החול', guide: 'minyan' });
+  }
+  if (!SHABBAT_PRAYER_TYPES.some(({ key }) => form.shabbatSchedule?.[key]?.length)) {
+    missing.push({ text: 'אין עדיין זמני שבת', guide: 'shabbat' });
+  }
+  const partialShiurim = (form.shiurim ?? []).filter((sh) => shiurMissing(sh).length > 0).length;
+  if (partialShiurim > 0) {
+    missing.push({
+      text: partialShiurim === 1 ? 'בשיעור אחד חסרים פרטים' : `ב-${partialShiurim} שיעורים חסרים פרטים`,
+      guide: 'shiur',
+    });
   }
 
   async function handleSave() {
@@ -1733,6 +1806,7 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
         });
       }
       setApprovalQueue([]);
+      setSavedSnapshot(formSnapshot(form));
       Alert.alert('✓ נשמר', 'הנתונים עודכנו בהצלחה', [{ text: 'אישור', onPress: onBack }]);
     } catch (e: any) {
       Alert.alert('שגיאה', e.message);
@@ -1751,7 +1825,8 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
       onScroll={onEditScroll}
       scrollEventThrottle={32}
     >
-      <SectionBar sections={EDIT_SECTIONS} active={activeSection} onPress={jumpTo}
+      <SectionBar sections={EDIT_SECTIONS} active={activeSection} onPress={(key) => jumpTo(key)}
+        onHelp={showHelper}
         onLayout={(e) => { barHeight.current = e.nativeEvent.layout.height; }} />
       {isDemo && (
         <View style={s.demoBanner}>
@@ -1761,6 +1836,10 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
       )}
 
       <View style={s.content} onLayout={(e) => { contentY.current = e.nativeEvent.layout.y; }}>
+
+        {helperHidden === false && (
+          <GabbaiHelperCard missing={missing} onPick={openGuide} onHide={() => hideHelper(true)} />
+        )}
 
         <View style={s.sectionGroup} onLayout={onSectionLayout('details')}>
           {/* ── Synagogue info: one card, every field a row ── */}
@@ -1971,6 +2050,7 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
           {/* ── Weekly schedule ── */}
           <View style={s.section}>
             <Text style={s.sectionTitle}>לוח שבועי</Text>
+            {guideTip('minyan', () => setAddSlotOpen(true))}
             <Text style={s.sectionHint}>לחץ על זמן קיים לעריכה</Text>
             <View style={s.card}>
               {PRAYER_TYPES.map(({ key, label, color }) => (
@@ -2045,8 +2125,9 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
           />
 
           {/* ── Cancelled minyanim ── */}
-          <View style={s.section}>
+          <View style={s.section} onLayout={(e) => { cancelY.current = e.nativeEvent.layout.y; }}>
             <Text style={s.sectionTitle}>ביטולים חד-פעמיים</Text>
+            {guideTip('cancel')}
             <Text style={s.sectionHint}>מניין שלא יתקיים בתאריכים מסוימים (טיול, חופשה…). הלוח הקבוע נשאר, והביטול פג מעצמו.</Text>
             <View style={s.card}>
               <ScheduleExceptionsEditor
@@ -2062,6 +2143,7 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
           {/* ── Shabbat schedule ── */}
           <View style={s.section}>
             <Text style={s.sectionTitle}>לוח שבת</Text>
+            {guideTip('shabbat', () => setAddShabbatOpen(true))}
             <Text style={s.sectionHint}>זמני שבת — מוצגים בנפרד בפרופיל בית הכנסת</Text>
             <View style={s.card}>
               {SHABBAT_PRAYER_TYPES.map(({ key, label, color }) => (
@@ -2107,6 +2189,7 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
           {/* ── Shiurim ── */}
           <View style={s.section}>
             <Text style={s.sectionTitle}>שיעורי תורה</Text>
+            {guideTip('shiur', () => setAddShiurOpen(true))}
             <Text style={s.sectionHint}>שיעורים קבועים — יוצגו בפרופיל בית הכנסת</Text>
             <View style={s.card}>
               {(form.shiurim ?? []).length === 0 ? (
@@ -2239,8 +2322,9 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
               here is otherwise invisible and easy to forget existed at all —
               worth surfacing on its own, since it is exactly what a recurring
               event's next occurrence starts from. */}
-          <View style={s.section}>
+          <View style={s.section} onLayout={(e) => { eventsY.current = e.nativeEvent.layout.y; }}>
             <Text style={s.sectionTitle}>אירועים והודעות</Text>
+            {guideTip('notice', () => { setEditingEvent(null); setSubmitEventOpen(true); })}
             <Text style={s.sectionHint}>יוצגו בדף בית הכנסת — ניתן גם לשלוח לאישור לפרסום קהילתי</Text>
             <View style={s.card}>
               {(() => {
@@ -2303,6 +2387,17 @@ function EditForm({ syn, onBack, isDemo, userId, userName }: {
         </TouchableOpacity>
       </View>
     </ScrollView>
+
+    {dirty && (
+      <View style={s.unsavedBar}>
+        <Text style={s.unsavedTxt}>יש שינויים שלא נשמרו</Text>
+        <TouchableOpacity style={s.unsavedBtn} onPress={handleSave} disabled={saving}>
+          {saving
+            ? <ActivityIndicator color={Colors.white} />
+            : <Text style={s.unsavedBtnTxt}>שמור שינויים</Text>}
+        </TouchableOpacity>
+      </View>
+    )}
 
     <LocationEditModal
       visible={editingLoc}
@@ -2405,6 +2500,18 @@ export default function ManageSynagogueScreen() {
     if (hit) setSelected(hit);
   }, [focusId, visible]);
 
+  // A gabbai with one shul has no list to choose from: open it, and let back
+  // leave the screen, as for any other deep link.
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (focusId || autoOpened.current || isAdmin || managed.length !== 1) return;
+    const hit = visible.find((x) => x.id === managed[0]);
+    if (!hit) return;
+    autoOpened.current = true;
+    deepLinked.current = true;
+    setSelected(hit);
+  }, [focusId, isAdmin, managed, visible]);
+
   useLayoutEffect(() => {
     // Reuses the native header (title + back button) to show which synagogue is
     // open, instead of a second colored bar duplicating it below.
@@ -2425,15 +2532,21 @@ export default function ManageSynagogueScreen() {
   }, [navigation, isAdmin, adding, selected]);
 
   // Native back (header button, hardware back, swipe gesture) should return to
-  // the list first, not pop this whole screen off the stack — beforeRemove is
-  // the single event React Navigation fires for all three of those triggers.
-  useEffect(() => {
-    return navigation.addListener('beforeRemove', (e) => {
-      if (!selected || deepLinked.current) return;
-      e.preventDefault();
-      setSelected(null);
-    });
-  }, [navigation, selected]);
+  // the list first, not pop this whole screen off the stack — and never drop
+  // unsaved edits without asking. usePreventRemove covers all three, including
+  // the iOS swipe on a native stack.
+  const [dirty, setDirty] = useState(false);
+  usePreventRemove(!!selected && (dirty || !deepLinked.current), ({ data }) => {
+    const leave = () => {
+      if (deepLinked.current) navigation.dispatch(data.action);
+      else setSelected(null);
+    };
+    if (!dirty) { leave(); return; }
+    Alert.alert('יש שינויים שלא נשמרו', 'לצאת בלי לשמור? השינויים יימחקו.', [
+      { text: 'להמשיך לערוך', style: 'cancel' },
+      { text: 'לצאת בלי לשמור', style: 'destructive', onPress: leave },
+    ]);
+  });
 
   if (selected) {
     return (
@@ -2443,6 +2556,7 @@ export default function ManageSynagogueScreen() {
           if (deepLinked.current) navigation.goBack();
           else setSelected(null);
         }}
+        onDirtyChange={setDirty}
         isDemo={isDemo}
         userId={appUser?.uid ?? ''}
         userName={appUser?.displayName ?? ''}
@@ -2594,6 +2708,13 @@ const s = StyleSheet.create({
 
   notesInput:   { fontSize: 14, color: Colors.text, minHeight: 80, textAlignVertical: 'top' },
   saveBtn:           { backgroundColor: Colors.primary, borderRadius: Radius.md, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  unsavedBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.md,
+                paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
+                backgroundColor: Colors.cardBackground, borderTopWidth: 2, borderTopColor: Colors.warning },
+  unsavedTxt: { flex: 1, fontSize: 14, fontWeight: '600', color: Colors.text },
+  unsavedBtn: { backgroundColor: Colors.primary, borderRadius: Radius.md, paddingHorizontal: 18, paddingVertical: 10,
+                minWidth: 120, alignItems: 'center' },
+  unsavedBtnTxt: { color: Colors.white, fontWeight: '700', fontSize: 14 },
   saveBtnTxt:        { fontSize: 16, fontWeight: '700', color: Colors.white },
   submitEventBtn:    { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, backgroundColor: Colors.events + '10', borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.events + '40', paddingHorizontal: Spacing.md, paddingVertical: 14 },
   submitEventTitle:  { fontSize: 15, fontWeight: '700', color: Colors.text },
