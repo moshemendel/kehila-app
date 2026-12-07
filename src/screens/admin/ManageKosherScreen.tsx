@@ -292,11 +292,13 @@ function CertEditor({ rest, onBack, onDelete }: { rest: Business; onBack: () => 
         kosherCertificates: certs,
         mashgiachName:  mashgiachName.trim()  || undefined,
         mashgiachPhone: mashgiachPhone.trim() || undefined,
-        businessType: businessTypes[0],
-        businessTypes,
+        // Sent only when changed: they are identity fields, which a mashgiach may
+        // not write, and the rules refuse the whole save for one such field.
+        ...(businessTypes.join() !== businessTypesOf(rest).join()
+          ? { businessType: businessTypes[0], businessTypes } : {}),
         departments: cleanDepartments(departments),
-        categories,
-        category: categories.find((c) => !isLegacyFoodTypeKey(c)) ?? categories[0] ?? '',
+        ...(categories.join() !== allCategoryKeys(rest).join()
+          ? { categories, category: categories.find((c) => !isLegacyFoodTypeKey(c)) ?? categories[0] ?? '' } : {}),
         ...(rabbanutDeactivated ? { isHidden: true  } : {}),
         ...(rabbanutReactivated ? { isHidden: false } : {}),
       });
