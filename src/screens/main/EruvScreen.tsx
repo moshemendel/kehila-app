@@ -19,7 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useFocusEffect } from '@react-navigation/native';
 import { submitEruvReport, getEruvPolygons, findEruvForArea } from '../../services/eruv';
 import { useAnalyticsTrack } from '../../services/analytics';
-import BottomSheetModal from '../../components/BottomSheetModal';
+import SelectSheet from '../../components/SelectSheet';
 import ScreenHeader from '../../components/ScreenHeader';
 import { uploadImage } from '../../utils/uploadImage';
 import { Colors, Spacing, Radius } from '../../utils/theme';
@@ -589,36 +589,26 @@ export default function EruvScreen() {
         </View>
       )}
 
-      <BottomSheetModal
+      <SelectSheet
         visible={eruvPickerOpen}
-        onClose={() => setEruvPickerOpen(false)}
         title={tr("בחירת עירוב")}
-        maxHeight="70%"
-      >
-        <ScrollView contentContainerStyle={s.pickerList}>
-          {pickerEruvs.map((e) => {
-            const active = e.id === activeEruv?.id;
-            return (
-              <TouchableOpacity
-                key={e.id}
-                style={[s.pickerRow, active && s.pickerRowActive]}
-                onPress={() => { setSelectedEruvId(e.id); setEruvPickerOpen(false); }}
-                activeOpacity={0.7}
-              >
-                <View style={[s.eruvDot, { backgroundColor: eruvDotColor(e.status) }]} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[s.pickerName, active && s.pickerNameActive]}>{eruvLabel(e)}</Text>
-                  <Text style={s.pickerMeta}>
-                    {ERUV_STATUS_TEXT[e.status] ?? ERUV_STATUS_TEXT.unknown}
-                    {e.id === ownEruv?.id ? tr(" · היישוב שלך") : ''}
-                  </Text>
-                </View>
-                {active && <Ionicons name="checkmark" size={20} color={Colors.primary} />}
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </BottomSheetModal>
+        options={pickerEruvs.map((e) => e.id)}
+        selected={activeEruv ? [activeEruv.id] : []}
+        onSelect={setSelectedEruvId}
+        onClose={() => setEruvPickerOpen(false)}
+        labelFor={(id) => {
+          const e = pickerEruvs.find((x) => x.id === id);
+          return e ? eruvLabel(e) : id;
+        }}
+        subtitleFor={(id) => {
+          const e = pickerEruvs.find((x) => x.id === id);
+          if (!e) return undefined;
+          return `${ERUV_STATUS_TEXT[e.status] ?? ERUV_STATUS_TEXT.unknown}${id === ownEruv?.id ? tr(" · היישוב שלך") : ''}`;
+        }}
+        leadingFor={(id) => (
+          <View style={[s.eruvDot, { backgroundColor: eruvDotColor(pickerEruvs.find((e) => e.id === id)?.status ?? 'unknown') }]} />
+        )}
+      />
     </View>
   );
 }
@@ -652,15 +642,6 @@ const s = StyleSheet.create({
   },
   eruvSelectText: { flex: 1, fontSize: 14, fontWeight: '700', color: Colors.text },
   eruvDot:        { width: 9, height: 9, borderRadius: 4.5 },
-  pickerList:     { paddingHorizontal: Spacing.md, paddingBottom: Spacing.lg },
-  pickerRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    paddingVertical: 12, paddingHorizontal: 10, borderRadius: Radius.md,
-  },
-  pickerRowActive:  { backgroundColor: Colors.background },
-  pickerName:       { fontSize: 15, fontWeight: '600', color: Colors.text },
-  pickerNameActive: { fontWeight: '800' },
-  pickerMeta:       { fontSize: 12.5, color: Colors.textSecondary, marginTop: 2 },
 
   // Map overlays
   noPolygon:     { position: 'absolute', bottom: 140, left: 0, right: 0, alignItems: 'center', gap: 8 },

@@ -6,6 +6,7 @@ import {
 import { AppAlert as Alert } from '../../components/AppAlert';
 
 import BottomSheetModal from '../../components/BottomSheetModal';
+import SelectSheet from '../../components/SelectSheet';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -78,18 +79,11 @@ export default function ManageCitiesScreen() {
   const [saving,        setSaving]        = useState(false);
   const [tzOverride,    setTzOverride]    = useState('');
   const [tzPickerOpen,  setTzPickerOpen]  = useState(false);
-  const [tzSearch,      setTzSearch]      = useState('');
 
   const ALL_TIMEZONES: string[] = useMemo(
     () => (Intl as any).supportedValuesOf?.('timeZone') ?? [],
     []
   );
-  const filteredTz = useMemo(() => {
-    const q = tzSearch.trim().toLowerCase();
-    if (!q) return ALL_TIMEZONES;
-    return ALL_TIMEZONES.filter((tz) => tz.toLowerCase().includes(q));
-  }, [ALL_TIMEZONES, tzSearch]);
-
   async function load() {
     setLoading(true);
     try { setCities(await getAllCities()); } finally { setLoading(false); }
@@ -265,51 +259,15 @@ export default function ManageCitiesScreen() {
       </TouchableOpacity>
 
       {/* ── Timezone picker ─────────────────────────────────────── */}
-      <BottomSheetModal
+      <SelectSheet
         visible={tzPickerOpen}
-        onClose={closeTzPicker}
         title="בחר אזור זמן"
-        maxHeight="90%"
-        sheetStyle={s.sheetPad}
-        avoidKeyboard
-      >
-    <View style={s.searchRow}>
-      <TextInput scrollEnabled={false}
-        style={s.searchInput}
-        placeholder='חיפוש (למשל "Jerusalem", "New_York")...'
-        value={tzSearch}
-        onChangeText={setTzSearch}
-        autoCapitalize="none"
-        autoCorrect={false}
-        placeholderTextColor={Colors.textMuted}
+        options={ALL_TIMEZONES}
+        selected={tzOverride ? [tzOverride] : []}
+        onSelect={setTzOverride}
+        onClose={closeTzPicker}
+        searchPlaceholder='חיפוש (למשל "Jerusalem", "New_York")...'
       />
-      {tzSearch.length > 0 && (
-        <TouchableOpacity onPress={() => setTzSearch('')} style={s.tzClearBtn}>
-          <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
-        </TouchableOpacity>
-      )}
-    </View>
-    <FlatList
-      data={filteredTz}
-      keyExtractor={(item) => item}
-      keyboardShouldPersistTaps="handled"
-      getItemLayout={(_, index) => ({ length: 46, offset: 46 * index, index })}
-      ItemSeparatorComponent={() => <View style={s.tzDivider} />}
-      renderItem={({ item }) => {
-        const active = item === tzOverride;
-        return (
-          <TouchableOpacity
-            style={[s.tzRow, active && s.tzRowActive]}
-            onPress={() => { setTzOverride(item); setTzPickerOpen(false); }}
-            activeOpacity={0.7}
-          >
-            <Text style={[s.tzLabel, active && s.tzLabelActive]}>{item}</Text>
-            {active && <Ionicons name="checkmark" size={18} color={Colors.primary} />}
-          </TouchableOpacity>
-        );
-      }}
-/>
-      </BottomSheetModal>
 
       {/* ── Add city sheet ───────────────────────────────────────── */}
       <BottomSheetModal
@@ -376,7 +334,7 @@ export default function ManageCitiesScreen() {
                   <Text style={s.pickedDetail}>
                     {picked.latitude.toFixed(5)}, {picked.longitude.toFixed(5)}
                   </Text>
-                  <TouchableOpacity style={s.tzEditRow} onPress={() => { setTzSearch(''); setTzPickerOpen(true); }}>
+                  <TouchableOpacity style={s.tzEditRow} onPress={() => setTzPickerOpen(true)}>
                     <Text style={s.pickedDetail}>אזור זמן:</Text>
                     <Text style={s.tzValue}>{tzOverride || '—'}</Text>
                     <Ionicons name="chevron-down" size={14} color={Colors.primary} />
@@ -480,10 +438,4 @@ const s = StyleSheet.create({
   },
   tzValue: { flex: 1, fontSize: 12, fontWeight: '600', color: Colors.primary },
 
-  tzClearBtn: { padding: 4 },
-  tzDivider:  { height: 1, backgroundColor: Colors.border },
-  tzRow:      { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.lg, height: 46 },
-  tzRowActive:  { backgroundColor: Colors.primary + '0C' },
-  tzLabel:      { flex: 1, fontSize: 14, color: Colors.text },
-  tzLabelActive: { fontWeight: '700', color: Colors.primary },
 });

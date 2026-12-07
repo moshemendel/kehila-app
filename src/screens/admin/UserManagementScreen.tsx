@@ -6,6 +6,7 @@ import {
 import { AppAlert as Alert } from '../../components/AppAlert';
 
 import { Ionicons } from '@expo/vector-icons';
+import SelectSheet from '../../components/SelectSheet';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import { getUsersByCity, setUserRoles } from '../../services/users';
 import { useSynagoguesFeed } from '../../context/SynagoguesContext';
@@ -25,7 +26,7 @@ type UserDraft = {
   managedRestaurantIds: string[];
 };
 
-type SubListState = { syn: boolean; rest: boolean };
+type AssignPicker = { user: AppUser; kind: 'syn' | 'rest' };
 
 
 /**
@@ -108,7 +109,7 @@ export default function UserManagementScreen() {
   const [search, setSearch]           = useState('');
   const [expandedUid, setExpandedUid] = useState<string | null>(null);
   const [drafts, setDrafts]           = useState<Record<string, UserDraft>>({});
-  const [subLists, setSubLists]       = useState<Record<string, SubListState>>({});
+  const [picker, setPicker]           = useState<AssignPicker | null>(null);
   const [saving, setSaving]           = useState<string | null>(null);
 
   useEffect(() => {
@@ -138,10 +139,6 @@ export default function UserManagementScreen() {
     return drafts[user.uid] ?? initDraft(user);
   }
 
-  function getSubList(uid: string): SubListState {
-    return subLists[uid] ?? { syn: false, rest: false };
-  }
-
   function updateDraft(user: AppUser, updater: (d: UserDraft) => UserDraft) {
     setDrafts((prev) => ({
       ...prev,
@@ -154,15 +151,7 @@ export default function UserManagementScreen() {
       setExpandedUid(null);
     } else {
       if (!drafts[user.uid]) {
-        const draft = initDraft(user);
-        setDrafts((prev) => ({ ...prev, [user.uid]: draft }));
-        setSubLists((prev) => ({
-          ...prev,
-          [user.uid]: {
-            syn:  draft.roles.includes('gabbai'),
-            rest: draft.roles.includes('business_manager'),
-          },
-        }));
+        setDrafts((prev) => ({ ...prev, [user.uid]: initDraft(user) }));
       }
       setExpandedUid(user.uid);
     }
@@ -179,12 +168,8 @@ export default function UserManagementScreen() {
         : currentDraft.managedRestaurantIds.length > 0;
 
       if (hasItems) {
-        // Items are assigned → just toggle the accordion, keep the role
-        const key = role === 'gabbai' ? 'syn' : 'rest';
-        setSubLists((prev) => {
-          const cur = prev[user.uid] ?? { syn: false, rest: false };
-          return { ...prev, [user.uid]: { ...cur, [key]: !cur[key] } };
-        });
+        // Items are assigned → open their list, keep the role
+        setPicker({ user, kind: role === 'gabbai' ? 'syn' : 'rest' });
         return;
       }
       // No items assigned → fall through to remove the role
@@ -196,13 +181,10 @@ export default function UserManagementScreen() {
       return { ...d, roles: has ? d.roles.filter((r) => r !== role) : [...d.roles, role] };
     });
 
-    if (isListRole) {
-      const key = role === 'gabbai' ? 'syn' : 'rest';
-      setSubLists((prev) => ({
-        ...prev,
-        [user.uid]: { ...(prev[user.uid] ?? { syn: false, rest: false }), [key]: !wasOn },
-      }));
-    }
+    // Just switched a list role on → go straight to choosing what it manages.
+    const kind = role === 'gabbai' ? 'syn' : 'rest';
+    const hasOptions = kind === 'syn' ? synagogues.length > 0 : businesses.length > 0;
+    if (isListRole && !wasOn && hasOptions) setPicker({ user, kind });
   }
 
   function toggleSynagogue(user: AppUser, synId: string) {
@@ -263,7 +245,6 @@ export default function UserManagementScreen() {
             const isExpanded = expandedUid === user.uid;
             const isSaving   = saving === user.uid;
             const draft      = getDraft(user);
-            const subList    = getSubList(user.uid);
             const pillInfo   = getPillInfo(draft);
 
             const subsumed     = subsumedRoles(draft.roles);
@@ -354,10 +335,8 @@ export default function UserManagementScreen() {
                       <View style={styles.subListSection}>
                         <TouchableOpacity
                           style={styles.subListHeader}
-                          onPress={() => setSubLists((prev) => ({
-                            ...prev,
-                            [user.uid]: { ...(prev[user.uid] ?? { syn: false, rest: false }), syn: !subList.syn },
-                          }))}
+                          onPress={() => setPicker({ user, kind: 'syn' })}
+                          disabled={isSaving}
                           activeOpacity={0.7}
                         >
                           <Ionicons name="business-outline" size={15} color={Colors.primaryLight} />
@@ -365,22 +344,8 @@ export default function UserManagementScreen() {
                           <Text style={styles.subListCount}>
                             {draft.managedSynagogueIds.length > 0 ? `${draft.managedSynagogueIds.length} נבחרו` : 'לא נבחר'}
                           </Text>
-                          <Ionicons name={subList.syn ? 'chevron-up' : 'chevron-down'} size={14} color={Colors.textMuted} />
+                          <Ionicons name="chevron-down" size={14} color={Colors.textMuted} />
                         </TouchableOpacity>
-                        {subList.syn && synagogues.map((syn) => {
-                          const assigned = draft.managedSynagogueIds.includes(syn.id);
-                          return (
-                            <TouchableOpacity
-                              key={syn.id}
-                              style={[styles.assignRow, assigned && styles.assignRowActive]}
-                              onPress={() => toggleSynagogue(user, syn.id)}
-                              disabled={isSaving}
-                            >
-                              <Ionicons name={assigned ? 'checkbox' : 'square-outline'} size={20} color={assigned ? Colors.primary : Colors.textMuted} />
-                              <Text style={[styles.assignLabel, assigned && styles.assignLabelActive]}>{syn.name}</Text>
-                            </TouchableOpacity>
-                          );
-                        })}
                       </View>
                     )}
 
@@ -389,10 +354,8 @@ export default function UserManagementScreen() {
                       <View style={styles.subListSection}>
                         <TouchableOpacity
                           style={styles.subListHeader}
-                          onPress={() => setSubLists((prev) => ({
-                            ...prev,
-                            [user.uid]: { ...(prev[user.uid] ?? { syn: false, rest: false }), rest: !subList.rest },
-                          }))}
+                          onPress={() => setPicker({ user, kind: 'rest' })}
+                          disabled={isSaving}
                           activeOpacity={0.7}
                         >
                           <Ionicons name="restaurant-outline" size={15} color={Colors.kosher} />
@@ -400,22 +363,8 @@ export default function UserManagementScreen() {
                           <Text style={styles.subListCount}>
                             {draft.managedRestaurantIds.length > 0 ? `${draft.managedRestaurantIds.length} נבחרו` : 'לא נבחר'}
                           </Text>
-                          <Ionicons name={subList.rest ? 'chevron-up' : 'chevron-down'} size={14} color={Colors.textMuted} />
+                          <Ionicons name="chevron-down" size={14} color={Colors.textMuted} />
                         </TouchableOpacity>
-                        {subList.rest && businesses.map((rest) => {
-                          const assigned = draft.managedRestaurantIds.includes(rest.id);
-                          return (
-                            <TouchableOpacity
-                              key={rest.id}
-                              style={[styles.assignRow, assigned && styles.assignRowActive]}
-                              onPress={() => toggleRestaurant(user, rest.id)}
-                              disabled={isSaving}
-                            >
-                              <Ionicons name={assigned ? 'checkbox' : 'square-outline'} size={20} color={assigned ? Colors.kosher : Colors.textMuted} />
-                              <Text style={[styles.assignLabel, assigned && { color: Colors.kosher, fontWeight: '600' }]}>{rest.name}</Text>
-                            </TouchableOpacity>
-                          );
-                        })}
                       </View>
                     )}
 
@@ -437,6 +386,26 @@ export default function UserManagementScreen() {
           })}
         </ScrollView>
       )}
+
+      {picker && (() => {
+        const isSyn = picker.kind === 'syn';
+        const items: { id: string; name: string; neighborhood?: string }[] = isSyn ? synagogues : businesses;
+        const draft = getDraft(picker.user);
+        return (
+          <SelectSheet
+            visible
+            multi
+            title={isSyn ? 'בתי כנסת מנוהלים' : 'עסקים מנוהלים'}
+            options={items.map((i) => i.id)}
+            labelFor={(id) => items.find((i) => i.id === id)?.name ?? id}
+            subtitleFor={(id) => items.find((i) => i.id === id)?.neighborhood}
+            selected={isSyn ? draft.managedSynagogueIds : draft.managedRestaurantIds}
+            onSelect={(id) => (isSyn ? toggleSynagogue : toggleRestaurant)(picker.user, id)}
+            onClose={() => setPicker(null)}
+            accentColor={isSyn ? Colors.primary : Colors.kosher}
+          />
+        );
+      })()}
     </View>
   );
 }
@@ -471,10 +440,6 @@ const styles = StyleSheet.create({
   subListHeader:     { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: Spacing.md, paddingVertical: 10, backgroundColor: Colors.cardBackground },
   subListTitle:      { flex: 1, fontSize: 13, fontWeight: '700' },
   subListCount:      { fontSize: 11, color: Colors.textMuted },
-  assignRow:         { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: Spacing.md, borderTopWidth: 1, borderTopColor: Colors.border },
-  assignRowActive:   { backgroundColor: Colors.primary + '11' },
-  assignLabel:       { fontSize: 14, color: Colors.textSecondary },
-  assignLabelActive: { color: Colors.primary, fontWeight: '600' },
   saveBtn:           { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: Colors.danger, borderRadius: Radius.md, paddingVertical: 12, marginTop: Spacing.md },
   saveBtnText:       { fontSize: 15, fontWeight: '700', color: Colors.white },
 });

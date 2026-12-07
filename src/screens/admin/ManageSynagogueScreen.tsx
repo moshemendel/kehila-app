@@ -152,7 +152,6 @@ function SlotEditModal({ visible, slot, prayerType: initialType, showTypeSelecto
   const [draftAnchor,       setDraftAnchor]       = useState<ZmanimAnchor | undefined>(slot.anchor);
   const [draftOffset,       setDraftOffset]       = useState<number>(slot.offsetMin ?? 0);
   const [draftProportional, setDraftProportional] = useState<boolean>(slot.proportional ?? false);
-  const [anchorOpen,        setAnchorOpen]        = useState(false);
   // One-off slots (e.g. the first night of selichot, which runs later than the
   // rest of the season) — a weekly `days` pattern would repeat them all season.
   const [isDated,           setIsDated]           = useState<boolean>(!!slot.dates?.length);
@@ -185,7 +184,6 @@ function SlotEditModal({ visible, slot, prayerType: initialType, showTypeSelecto
   function loadTiming(t: SlotTimingDraft) {
     setIsRelative(t.relative); setDraftAnchor(t.anchor); setDraftOffset(t.offset); setDraftProportional(t.proportional);
     setDraft((d) => ({ ...d, time: t.time }));
-    setAnchorOpen(false);
   }
   function pickSeason(key: 'all' | 'summer' | 'winter' | 'split') {
     if (key === 'split') {
@@ -374,37 +372,15 @@ function SlotEditModal({ visible, slot, prayerType: initialType, showTypeSelecto
             <>
               {/* Anchor picker — dropdown */}
               <Text style={sm.label}>עוגן</Text>
-              <TouchableOpacity
-                style={sm.anchorDropBtn}
-                onPress={() => setAnchorOpen(v => !v)}
-                activeOpacity={0.8}
-              >
-                <Text style={draftAnchor ? sm.anchorDropTxt : sm.anchorDropPlaceholder}>
-                  {draftAnchor ? ANCHOR_OPTIONS.find(a => a.key === draftAnchor)?.label ?? 'בחר עוגן' : 'בחר עוגן'}
-                </Text>
-                <Ionicons
-                  name={anchorOpen ? 'chevron-up' : 'chevron-down'}
-                  size={18}
-                  color={Colors.textSecondary}
-                />
-              </TouchableOpacity>
-              {anchorOpen && (
-                <View style={sm.anchorDropList}>
-                  {ANCHOR_OPTIONS.map(({ key, label }) => {
-                    const active = draftAnchor === key;
-                    return (
-                      <TouchableOpacity
-                        key={key}
-                        style={[sm.anchorDropItem, active && sm.anchorDropItemActive]}
-                        onPress={() => { setDraftAnchor(key); setAnchorOpen(false); }}
-                      >
-                        <Text style={[sm.anchorDropItemTxt, active && sm.anchorDropItemTxtActive]}>{label}</Text>
-                        {active && <Ionicons name="checkmark" size={16} color={Colors.primary} />}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              )}
+              <Dropdown
+                value={ANCHOR_OPTIONS.find((a) => a.key === draftAnchor)?.label}
+                placeholder="בחר עוגן"
+                options={ANCHOR_OPTIONS.map((a) => a.label)}
+                onSelect={(label) => {
+                  const picked = ANCHOR_OPTIONS.find((a) => a.label === label);
+                  if (picked) setDraftAnchor(picked.key);
+                }}
+              />
 
               {/* Offset stepper */}
               <Text style={sm.label}>הזזה (דקות)</Text>
@@ -639,7 +615,6 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
   const [anchor,      setAnchor]      = useState<ZmanimAnchor | undefined>(undefined);
   const [offset,      setOffset]      = useState(0);
   const [proportional, setProportional] = useState(false);
-  const [anchorOpen,   setAnchorOpen]  = useState(false);
   // One entry may hold a summer and a winter timing; the fields above edit the
   // side `side` names, the other waits in `otherTiming`.
   const [split,       setSplit]       = useState(false);
@@ -652,7 +627,6 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
     setAnchor(shiur.anchor);
     setOffset(shiur.offsetMin ?? 0);
     setProportional(shiur.proportional ?? false);
-    setAnchorOpen(false);
     setTopic(shiur.topic);
     setSeason(shiur.season);
     setSplit(!!shiur.winter);
@@ -679,7 +653,7 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
   const currentTiming = (): ShiurTimingDraft => ({ time, endTime, relative: isRelative, anchor, offset, proportional });
   function loadTiming(t: ShiurTimingDraft) {
     setTime(t.time); setEndTime(t.endTime); setIsRelative(t.relative); setAnchor(t.anchor);
-    setOffset(t.offset); setProportional(t.proportional); setAnchorOpen(false);
+    setOffset(t.offset); setProportional(t.proportional);
   }
   function pickSeason(key: 'all' | 'summer' | 'winter' | 'split') {
     if (key === 'split') {
@@ -837,26 +811,15 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
           {isRelative ? (
             <>
               <Text style={sm.label}>עוגן</Text>
-              <TouchableOpacity style={sm.anchorDropBtn} onPress={() => setAnchorOpen((v) => !v)} activeOpacity={0.8}>
-                <Text style={anchor ? sm.anchorDropTxt : sm.anchorDropPlaceholder}>
-                  {anchor ? ANCHOR_OPTIONS.find((a) => a.key === anchor)?.label ?? 'בחר עוגן' : 'בחר עוגן'}
-                </Text>
-                <Ionicons name={anchorOpen ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textSecondary} />
-              </TouchableOpacity>
-              {anchorOpen && (
-                <View style={sm.anchorDropList}>
-                  {ANCHOR_OPTIONS.map(({ key, label }) => {
-                    const active = anchor === key;
-                    return (
-                      <TouchableOpacity key={key} style={[sm.anchorDropItem, active && sm.anchorDropItemActive]}
-                        onPress={() => { setAnchor(key); setAnchorOpen(false); }}>
-                        <Text style={[sm.anchorDropItemTxt, active && sm.anchorDropItemTxtActive]}>{label}</Text>
-                        {active && <Ionicons name="checkmark" size={16} color={Colors.primary} />}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              )}
+              <Dropdown
+                value={ANCHOR_OPTIONS.find((a) => a.key === anchor)?.label}
+                placeholder="בחר עוגן"
+                options={ANCHOR_OPTIONS.map((a) => a.label)}
+                onSelect={(label) => {
+                  const picked = ANCHOR_OPTIONS.find((a) => a.label === label);
+                  if (picked) setAnchor(picked.key);
+                }}
+              />
               <Text style={sm.label}>הזזה (דקות)</Text>
               <View style={sm.offsetRow}>
                 <TouchableOpacity style={sm.stepBtn} onPress={() => setOffset((v) => v - 5)}>
@@ -1868,7 +1831,7 @@ function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName }: {
                 <Text style={s.fieldLabel}>נוסח</Text>
                 <View style={{ flex: 1 }}>
                   <Dropdown
-                    placeholder="בחרו נוסח"
+                    placeholder="בחר נוסח"
                     options={nusachOptions.map(o => o.label)}
                     values={(form.nusach ?? []).map(nusachLabel)}
                     onSelect={(label) => {
@@ -1876,9 +1839,8 @@ function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName }: {
                       const cur = form.nusach ?? [];
                       set('nusach', cur.includes(key) ? cur.filter(k => k !== key) : [...cur, key]);
                     }}
-                    onAddNew={() => { setShowAddNusach(true); setNewNusachText(''); }}
+                    onAddNew={(query) => { setShowAddNusach(true); setNewNusachText(query); }}
                     addLabel="נוסח שלא ברשימה"
-                    accentColor={Colors.primary}
                     plain
                   />
                 </View>
@@ -2475,7 +2437,7 @@ export default function ManageSynagogueScreen() {
       const base: Omit<Synagogue, 'id'> = {
         cityId,
         name: values.name.trim(),
-        nusach: values.nusach ? [values.nusach] : [],
+        nusach: (values.nusach ?? '').split(',').filter(Boolean),
         address: { he: values.address.trim() },
         weeklySchedule: { shacharit: [], mincha: [], maariv: [] },
       };
@@ -2616,7 +2578,7 @@ export default function ManageSynagogueScreen() {
             fields={[
               { key: 'name', label: 'שם בית הכנסת', placeholder: 'לדוגמה: בית כנסת הגדול', required: true },
               { key: 'address', label: 'כתובת', type: 'address', required: true },
-              { key: 'nusach', label: 'נוסח', type: 'select', required: true,
+              { key: 'nusach', label: 'נוסח', type: 'multidropdown', required: true, placeholder: 'בחר נוסח',
                 options: nusachOptions.map(o => ({ value: o.key, label: o.label })) },
             ]}
           />
@@ -2796,27 +2758,6 @@ const sm = StyleSheet.create({
   modeBtnActive:{ backgroundColor: Colors.primary },
   modeBtnTxt:   { fontSize: 13, fontWeight: '700', color: Colors.primary },
   modeBtnTxtActive: { color: Colors.white },
-
-  // Anchor grid
-  anchorDropBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    borderWidth: 1.5, borderColor: Colors.border, borderRadius: Radius.md,
-    backgroundColor: Colors.background, paddingHorizontal: 14, paddingVertical: 12, marginTop: 4,
-  },
-  anchorDropTxt:         { fontSize: 14, fontWeight: '600', color: Colors.text },
-  anchorDropPlaceholder: { fontSize: 14, color: Colors.textMuted },
-  anchorDropList: {
-    borderWidth: 1.5, borderColor: Colors.border, borderRadius: Radius.md,
-    backgroundColor: Colors.cardBackground, marginTop: 4, overflow: 'hidden',
-  },
-  anchorDropItem: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 14, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: Colors.border,
-  },
-  anchorDropItemActive: { backgroundColor: Colors.primary + '15' },
-  anchorDropItemTxt:    { fontSize: 14, color: Colors.text },
-  anchorDropItemTxtActive: { fontWeight: '700', color: Colors.primary },
 
   // Offset stepper
   offsetRow:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4 },

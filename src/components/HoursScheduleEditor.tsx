@@ -7,6 +7,7 @@ import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
 import { DayKey, HoursBlock, ZmanimAnchor } from '../types';
 import { formatAnchorFormula } from '../utils/prayerUtils';
 import TimePicker from './TimePicker';
+import Dropdown from './Dropdown';
 import { tr } from '../i18n/tr';
 
 const DAY_CHIPS: [DayKey, string][] = [
@@ -53,7 +54,6 @@ function BoundaryEditor({
   onSetOffset: (offsetMin: number) => void;
   onSetProportional: (proportional: boolean) => void;
 }) {
-  const [anchorListOpen, setAnchorListOpen] = useState(false);
   const isAnchor = !!anchor;
   const anchorLabel = anchor ? (ANCHOR_OPTIONS.find((a) => a.key === anchor)?.label ?? anchor) : '';
 
@@ -80,23 +80,15 @@ function BoundaryEditor({
         <TimePicker compact value={time} onChange={onSetFixed} />
       ) : (
         <View style={{ gap: 6 }}>
-          <TouchableOpacity style={s.anchorDropBtn} onPress={() => setAnchorListOpen((v) => !v)}>
-            <Text style={s.anchorDropTxt}>{anchorLabel}</Text>
-            <Ionicons name={anchorListOpen ? 'chevron-up' : 'chevron-down'} size={14} color={Colors.textSecondary} />
-          </TouchableOpacity>
-          {anchorListOpen && (
-            <View style={s.anchorDropList}>
-              {ANCHOR_OPTIONS.map((opt) => (
-                <TouchableOpacity
-                  key={opt.key}
-                  style={[s.anchorDropItem, opt.key === anchor && s.anchorDropItemOn]}
-                  onPress={() => { onSetAnchor(opt.key); setAnchorListOpen(false); }}
-                >
-                  <Text style={[s.anchorDropItemTxt, opt.key === anchor && s.anchorDropItemTxtOn]}>{opt.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
+          <Dropdown
+            value={anchorLabel}
+            placeholder={tr("בחר עוגן")}
+            options={ANCHOR_OPTIONS.map((a) => a.label)}
+            onSelect={(label) => {
+              const picked = ANCHOR_OPTIONS.find((a) => a.label === label);
+              if (picked) onSetAnchor(picked.key);
+            }}
+          />
 
           <View style={s.offsetRow}>
             <TouchableOpacity style={s.offsetBtn} onPress={() => onSetOffset((offsetMin ?? 0) - 5)} hitSlop={HIT_SLOP}>
@@ -306,24 +298,6 @@ const s = StyleSheet.create({
   modeBtnTxt: { fontSize: 12, fontWeight: '700', color: Colors.primary },
   modeBtnTxtOn: { color: Colors.white },
 
-  anchorDropBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    borderWidth: 1.5, borderColor: Colors.border, borderRadius: Radius.md,
-    backgroundColor: Colors.cardBackground, paddingHorizontal: 12, paddingVertical: 10,
-  },
-  anchorDropTxt: { fontSize: 13, fontWeight: '600', color: Colors.text },
-  anchorDropList: {
-    borderWidth: 1.5, borderColor: Colors.border, borderRadius: Radius.md,
-    backgroundColor: Colors.cardBackground, overflow: 'hidden',
-  },
-  anchorDropItem: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 12, paddingVertical: 10,
-    borderBottomWidth: 1, borderBottomColor: Colors.border,
-  },
-  anchorDropItemOn: { backgroundColor: Colors.primary + '15' },
-  anchorDropItemTxt: { fontSize: 13, color: Colors.text },
-  anchorDropItemTxtOn: { fontWeight: '700', color: Colors.primary },
 
   offsetRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   offsetBtn: {

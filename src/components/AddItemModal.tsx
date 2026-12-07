@@ -7,6 +7,7 @@ import { AppAlert as Alert } from './AppAlert';
 
 import BottomSheetModal from './BottomSheetModal';
 import AddressField from './AddressField';
+import Dropdown from './Dropdown';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
 import { tr } from '../i18n/tr';
@@ -15,8 +16,10 @@ export interface AddFieldDef {
   key: string;
   label: string;
   placeholder?: string;
-  /** address: street (official list of the city's locality) + number; needs cityId. */
-  type?: 'text' | 'select' | 'multiselect' | 'address';
+  /** select / multiselect: chips, for short fixed choices. multidropdown: a
+   *  dropdown, for lists that grow (like nusach).
+   *  address: street (official list of the city's locality) + number; needs cityId. */
+  type?: 'text' | 'select' | 'multiselect' | 'multidropdown' | 'address';
   options?: { value: string; label: string }[];
   required?: boolean;
 }
@@ -99,6 +102,14 @@ export default function AddItemModal({
                   );
                 })}
               </View>
+            ) : f.type === 'multidropdown' ? (
+              <Dropdown
+                placeholder={f.placeholder ?? f.label}
+                options={(f.options ?? []).map((o) => o.label)}
+                values={splitMulti(values[f.key]).map((v) => f.options?.find((o) => o.value === v)?.label ?? v)}
+                onSelect={(label) => toggleMulti(f.key, f.options?.find((o) => o.label === label)?.value ?? label)}
+                accentColor={accentColor}
+              />
             ) : f.type === 'address' ? (
               <AddressField value={values[f.key] ?? ''} onChange={(v) => set(f.key, v)}
                 cityId={cityId} inputStyle={s.input} />
