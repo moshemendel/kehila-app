@@ -178,7 +178,7 @@ service cloud.firestore {
     // manager; they cannot quietly move the certificate to another premises.
     function bizIdentityKeys() {
       return ['name', 'address', 'neighborhood', 'latitude', 'longitude',
-              'category', 'categories', 'businessType'];
+              'category', 'categories', 'businessType', 'businessTypes'];
     }
     function bizKashrutKeys() {
       // isHidden belongs here: ManageKosherScreen drives it from the rabbanut

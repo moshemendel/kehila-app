@@ -1210,5 +1210,12 @@ const dict: Record<string, string> = {
   "סיימתי · {{n}} מתוך {{times}}": "Listo · {{n}} de {{times}}",
   "התחלה מחדש": "Empezar de nuevo",
   "הערב סופרים: {{p0}}": "Esta noche contamos: {{p0}}",
+  "מסעדה / בית קפה": "Restaurante / cafetería",
+  "מסעדות ובתי קפה": "Restaurantes y cafeterías",
+  "סופרים, איטליזים ומאפיות": "Supermercados, carnicerías y panaderías",
+  "קייטרינג ומגשי אירוח": "Catering y bandejas",
+  "מפעלים ומוסדות": "Fábricas e instituciones",
+  "גם: {{types}}": "También: {{types}}",
+  "חיפוש בכל בתי העסק": "Buscar en todos los negocios",
 };
 export default dict;

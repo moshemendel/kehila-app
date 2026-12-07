@@ -13,7 +13,7 @@ import { useBusinessesFeed } from '../../context/BusinessesContext';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useCityId } from '../../hooks/useCityId';
 import { useAuth } from '../../context/AuthContext';
-import { updateBusiness, addBusiness, deleteBusiness, businessCategories, allCategoryKeys, isLegacyFoodTypeKey, kindCategoriesFor, DIET_CATEGORIES, FOOD_TYPE_META, CATEGORY_ICONS, detectCertChanges, CertChange, BADATZ_LIST, isLocalRabbanut, CATEGORY_META, BUSINESS_TYPE_META } from '../../services/businesses';
+import { updateBusiness, addBusiness, deleteBusiness, businessCategories, allCategoryKeys, isLegacyFoodTypeKey, kindCategoriesFor, DIET_CATEGORIES, FOOD_TYPE_META, CATEGORY_ICONS, detectCertChanges, CertChange, BADATZ_LIST, isLocalRabbanut, CATEGORY_META, BUSINESS_TYPE_META, businessTypesOf } from '../../services/businesses';
 import { getUserByEmail, getBusinessManagers, setManagedRestaurants, setUserRole } from '../../services/users';
 import { createKashrutUpdate, formatKashrutUpdateTitle, formatKashrutUpdateDetail } from '../../services/kashrutUpdates';
 import { sendPushToCity } from '../../services/pushNotifications';
@@ -51,7 +51,10 @@ function CertEditor({ rest, onBack, onDelete }: { rest: Business; onBack: () => 
   const [certs, setCerts] = useState<KosherCertificate[]>(rest.kosherCertificates ?? []);
   const [mashgiachName, setMashgiachName]   = useState(rest.mashgiachName ?? '');
   const [mashgiachPhone, setMashgiachPhone] = useState(rest.mashgiachPhone ?? '');
-  const [businessType, setBusinessType]     = useState<BusinessType>(rest.businessType ?? 'serving');
+  const [businessTypes, setBusinessTypes]   = useState<BusinessType[]>(businessTypesOf(rest));
+  // A business is at least one thing, so the last chip stays on.
+  const toggleType = (t: BusinessType) => setBusinessTypes((p) =>
+    !p.includes(t) ? [...p, t] : p.length > 1 ? p.filter((x) => x !== t) : p);
   const [departments, setDepartments]         = useState<BusinessDepartment[]>(rest.departments ?? []);
   const [categories, setCategories]         = useState<string[]>(allCategoryKeys(rest)); // keeps the hidden legacy keys
   const [saving, setSaving]         = useState(false);
@@ -289,7 +292,8 @@ function CertEditor({ rest, onBack, onDelete }: { rest: Business; onBack: () => 
         kosherCertificates: certs,
         mashgiachName:  mashgiachName.trim()  || undefined,
         mashgiachPhone: mashgiachPhone.trim() || undefined,
-        businessType,
+        businessType: businessTypes[0],
+        businessTypes,
         departments: cleanDepartments(departments),
         categories,
         category: categories.find((c) => !isLegacyFoodTypeKey(c)) ?? categories[0] ?? '',
@@ -355,14 +359,14 @@ function CertEditor({ rest, onBack, onDelete }: { rest: Business; onBack: () => 
 
       <View style={s.content}>
         {/* Business classification — kashrut-controlled */}
-        <Text style={s.sectionTitle}>אופי העסק</Text>
+        <Text style={s.sectionTitle}>אופי העסק (בחירה מרובה)</Text>
         <View style={s.certCard}>
           <View style={s.certBody}>
             <View style={s.levelsRow}>
               {BUSINESS_TYPE_CHIPS.map(({ key, label }) => {
-                const active = businessType === key;
+                const active = businessTypes.includes(key);
                 return (
-                  <TouchableOpacity key={key} style={[s.levelChip, active && s.levelChipActive]} onPress={() => setBusinessType(key)}>
+                  <TouchableOpacity key={key} style={[s.levelChip, active && s.levelChipActive]} onPress={() => toggleType(key)}>
                     <Text style={[s.levelChipText, active && s.levelChipTextActive]}>{label}</Text>
                   </TouchableOpacity>
                 );
@@ -372,8 +376,10 @@ function CertEditor({ rest, onBack, onDelete }: { rest: Business; onBack: () => 
         </View>
 
         {([
-          { title: businessType === 'store' ? 'סוג חנות (בחירה מרובה)' : 'סוג אוכל (בחירה מרובה)', keys: kindCategoriesFor([businessType]) },
-          ...(businessType === 'serving' || businessType === 'catering'
+          { title: !businessTypes.includes('store') ? 'סוג אוכל (בחירה מרובה)'
+              : businessTypes.length === 1 ? 'סוג חנות (בחירה מרובה)' : 'סוג אוכל / חנות (בחירה מרובה)',
+            keys: kindCategoriesFor(businessTypes) },
+          ...(businessTypes.includes('serving') || businessTypes.includes('catering')
             ? [{ title: 'אפשרויות בתפריט', keys: DIET_CATEGORIES }] : []),
         ]).map(({ title, keys }) => (
           <View key={title}>
@@ -776,6 +782,8 @@ export default function ManageKosherScreen() {
     setCreating(true);
     try {
       const cats = (values.categories ?? '').split(',').filter(Boolean);
+      const picked = (values.businessTypes ?? '').split(',').filter(Boolean) as BusinessType[];
+      const types: BusinessType[] = picked.length ? picked : ['serving'];
       // Every kosher business starts with the mandatory, pinned local-rabbinate cert.
       const localCert: KosherCertificate = {
         id: `cert-local-${Date.now()}`,
@@ -792,7 +800,8 @@ export default function ManageKosherScreen() {
         address: values.address.trim(),
         category: cats[0] ?? '',
         categories: cats,
-        businessType: (values.businessType as BusinessType) || 'serving',
+        businessType: types[0],
+        businessTypes: types,
         openingHours: {},
         kosherCertificates: [localCert],
       };
@@ -884,10 +893,8 @@ export default function ManageKosherScreen() {
             fields={[
               { key: 'name', label: 'שם העסק', placeholder: 'לדוגמה: מסעדת הגליל', required: true },
               { key: 'address', label: 'כתובת', type: 'address', required: true },
-              { key: 'businessType', label: 'אופי העסק', type: 'select', required: true, options: [
-                { value: 'serving', label: '🍴 בית אוכל' },
-                { value: 'factory', label: '🏭 מפעל' },
-              ] },
+              { key: 'businessTypes', label: 'אופי העסק (ניתן לבחור כמה)', type: 'multiselect', required: true,
+                options: BUSINESS_TYPE_CHIPS.map(({ key, label }) => ({ value: key, label })) },
               { key: 'categories', label: 'סוג אוכל / חנות (ניתן לבחור כמה)', type: 'multiselect', options: catOptions([...kindCategoriesFor([]), ...DIET_CATEGORIES]) },
             ]}
           />

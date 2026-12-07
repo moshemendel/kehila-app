@@ -14,7 +14,7 @@ import { useNavigateTo } from '../../hooks/useNavigateTo';
 import { resolveNavTarget } from '../../utils/navigationApps';
 import { useAreas } from '../../hooks/useAreas';
 import { Business, KosherCertificate, DayKey } from '../../types';
-import { getBusiness, businessCategories, businessFoodTypes, businessTypeLabel, FOOD_TYPE_META, CATEGORY_ICONS, CATEGORY_LABELS } from '../../services/businesses';
+import { getBusiness, businessCategories, businessFoodTypes, businessTypesLabel, FOOD_TYPE_META, CATEGORY_ICONS, CATEGORY_LABELS } from '../../services/businesses';
 import {
   businessHoursForDay, hasPublishedHours, openStatus,
 } from '../../utils/appointmentSlots';
@@ -171,7 +171,7 @@ export default function BusinessDetailScreen() {
   // Tag line: businessType first, then the kashrut categories (each tag is its own
   // <Text> rendered in a flex-wrap row, so emoji + word always wrap together).
   const categoryTags = [
-    businessTypeLabel(business.businessType),
+    businessTypesLabel(business),
     ...FOOD_TYPE_META.filter((t) => businessFoodTypes(business).includes(t.key)).map((t) => `${t.icon} ${t.label}`),
     ...businessCategories(business).map((c) => `${CATEGORY_ICONS[c] ?? '🍽️'} ${CATEGORY_LABELS[c] ?? c}`),
   ];
@@ -229,7 +229,7 @@ export default function BusinessDetailScreen() {
                   {CATEGORY_ICONS[businessCategories(business)[0]] ?? '🍽️'}
                 </Text>
                 <Text style={styles.moodCategoryLabel}>
-                  {CATEGORY_LABELS[businessCategories(business)[0]] ?? businessTypeLabel(business.businessType)}
+                  {CATEGORY_LABELS[businessCategories(business)[0]] ?? businessTypesLabel(business)}
                 </Text>
               </View>
             )}

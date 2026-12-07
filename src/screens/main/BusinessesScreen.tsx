@@ -1,20 +1,21 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
   View, Text, ScrollView, StyleSheet,
-  TextInput, TouchableOpacity, ActivityIndicator, Animated,
+  TextInput, TouchableOpacity, ActivityIndicator, Animated, BackHandler,
 } from 'react-native';
 import { AppAlert as Alert } from '../../components/AppAlert';
 
 import MapView, { Marker, Region } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import * as Location from 'expo-location';
 import BusinessCard from '../../components/BusinessCard';
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader, { HeaderButton } from '../../components/ScreenHeader';
 import {
-  businessCategories, businessFoodTypes, certificationTags, sortCertTags, kindCategoriesFor,
-  CATEGORY_META, DIET_CATEGORIES, FOOD_TYPE_META, BUSINESS_TYPE_META,
+  businessCategories, businessFoodTypes, certificationTags, sortCertTags,
+  CATEGORY_META, DIET_CATEGORIES, FOOD_TYPE_META,
+  BUSINESS_SECTIONS, BusinessSectionKey, inSection,
 } from '../../services/businesses';
 import { useBusinessesFeed } from '../../context/BusinessesContext';
 import { useCityId } from '../../hooks/useCityId';
@@ -34,7 +35,7 @@ const categoryOptions = (keys: string[], present: Set<string>, selected: string[
   .filter((c) => keys.includes(c.key) && (present.has(c.key) || selected.includes(c.key)))
   .map((c) => ({ key: c.key, label: `${c.icon} ${c.label}` }));
 
-const businessTypeOptions = () => BUSINESS_TYPE_META.map((t) => ({ key: t.key, label: `${t.icon} ${t.plural}` }));
+const NO_FILTERS: Record<string, string[]> = { foodType: [], category: [], diet: [], neighborhood: [], kashrut: [] };
 
 const DEFAULT_REGION: Region = {
   latitude: 31.7767, longitude: 35.2988, latitudeDelta: 0.018, longitudeDelta: 0.018,
@@ -45,6 +46,8 @@ const MAP_STYLE = [
   { featureType: 'transit', stylers: [{ visibility: 'off' }] },
 ];
 
+// The kashrut screen has two levels: big buttons for what the person is after,
+// then that section's list with only the filters that make sense there.
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function BusinessesScreen() {
@@ -56,7 +59,8 @@ export default function BusinessesScreen() {
   const { city } = useCity(cityId);
   const { count: kashrutCount, totalCount: kashrutTotal, hasDowngrade } = useKashrutUpdates();
 
-  const [filters,    setFilters]    = useState<Record<string, string[]>>({ businessType: [], foodType: [], category: [], diet: [], neighborhood: [], kashrut: [] });
+  const [sectionKey, setSectionKey] = useState<BusinessSectionKey | null>(null);
+  const [filters,    setFilters]    = useState<Record<string, string[]>>(NO_FILTERS);
   const [search,     setSearch]     = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [sort,       setSort]       = useState<'alpha' | 'distance'>('alpha');
@@ -69,9 +73,39 @@ export default function BusinessesScreen() {
   const regionRef = useRef<Region>(DEFAULT_REGION);
   const cardSlide = useRef(new Animated.Value(400)).current;
 
+  // ── Sections ──────────────────────────────────────────────────────────────
+  const shown = useMemo(() => businesses.filter((r) => !r.isHidden), [businesses]);
+  // Only buttons that lead somewhere; with a single one there is nothing to choose.
+  const sections = useMemo(() => BUSINESS_SECTIONS.filter((sec) => shown.some((r) => inSection(r, sec))), [shown]);
+  const section = sections.length === 1 ? sections[0] : sections.find((x) => x.key === sectionKey) ?? null;
+  const hub = !loading && !error && !section && shown.length > 0;
+  const canGoBack = !!section && sections.length > 1;
+  const inScope = useMemo(
+    () => (section ? shown.filter((r) => inSection(r, section)) : shown),
+    [shown, section?.key],
+  );
+
+  function openSection(key: BusinessSectionKey | null) {
+    setSectionKey(key);
+    setFilters(NO_FILTERS);
+    setSearch('');
+    setSearchOpen(false);
+    setViewMode('list');
+    setSelectedId(null);
+  }
+
+  // Android's back button returns to the buttons before it leaves the tab.
+  useFocusEffect(useCallback(() => {
+    if (!canGoBack) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { openSection(null); return true; });
+    return () => sub.remove();
+  }, [canGoBack]));
+
+  const matchesSearch = (r: { name: string; address: string }) => r.name.includes(search) || r.address.includes(search);
+
   // ── Map region ────────────────────────────────────────────────────────────
   const mapRegion = useMemo<Region>(() => {
-    const wc = businesses.filter((r) => r.latitude && r.longitude);
+    const wc = inScope.filter((r) => r.latitude && r.longitude);
     if (!wc.length) {
       if (city) return { latitude: city.latitude, longitude: city.longitude, latitudeDelta: 0.018, longitudeDelta: 0.018 };
       return DEFAULT_REGION;
@@ -86,7 +120,7 @@ export default function BusinessesScreen() {
       latitudeDelta: Math.max((maxLat - minLat) * 1.5, 0.015),
       longitudeDelta: Math.max((maxLon - minLon) * 1.5, 0.015),
     };
-  }, [city, businesses]);
+  }, [city, inScope]);
 
   useEffect(() => {
     if (!loading) {
@@ -143,49 +177,44 @@ export default function BusinessesScreen() {
   };
 
   // ── Filter options ────────────────────────────────────────────────────────
+  // What the section's businesses actually have, so the lists offer nothing
+  // that would come back empty.
   const availableNeighborhoods = useMemo(() => {
     const set = new Set<string>();
-    businesses.filter((r) => !r.isHidden).forEach((r) => { if (r.neighborhood) set.add(r.neighborhood); });
+    inScope.forEach((r) => { if (r.neighborhood) set.add(r.neighborhood); });
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'he')).map((n) => ({ key: n, label: n }));
-  }, [businesses]);
+  }, [inScope]);
 
   const availableCertTags = useMemo(() => {
     const set = new Set<string>();
-    businesses.filter((r) => !r.isHidden).forEach((r) => certificationTags(r).forEach((t) => set.add(t)));
+    inScope.forEach((r) => certificationTags(r).forEach((t) => set.add(t)));
     return sortCertTags([...set]);
-  }, [businesses]);
+  }, [inScope]);
 
-  // What the city's businesses of the chosen types actually have, so the lists
-  // offer nothing that would come back empty.
   const present = useMemo(() => {
     const categories = new Set<string>();
     const foodTypes = new Set<string>();
-    businesses
-      .filter((r) => !r.isHidden && (filters.businessType.length === 0 || filters.businessType.includes(r.businessType ?? 'serving')))
-      .forEach((r) => {
-        businessCategories(r).forEach((c) => categories.add(c));
-        businessFoodTypes(r).forEach((t) => foodTypes.add(t));
-      });
+    inScope.forEach((r) => {
+      businessCategories(r).forEach((c) => categories.add(c));
+      businessFoodTypes(r).forEach((t) => foodTypes.add(t));
+    });
     return { categories, foodTypes };
-  }, [businesses, filters.businessType]);
+  }, [inScope]);
 
   const foodTypeOptions = FOOD_TYPE_META
     .filter((t) => present.foodTypes.has(t.key) || filters.foodType.includes(t.key))
     .map((t) => ({ key: t.key as string, label: `${t.icon} ${t.label}` }));
-  const kindOptions = categoryOptions(
-    kindCategoriesFor(filters.businessType as any), present.categories, filters.category);
-  const dietOptions = categoryOptions(DIET_CATEGORIES, present.categories, filters.diet);
+  const kindOptions = categoryOptions(section?.kinds ?? [], present.categories, filters.category);
+  const dietOptions = categoryOptions(section?.diet ? DIET_CATEGORIES : [], present.categories, filters.diet);
 
-  const visible = businesses
+  const visible = inScope
     .filter((r) => {
-      if (r.isHidden) return false;
-      if (filters.businessType.length > 0 && !filters.businessType.includes(r.businessType ?? 'serving')) return false;
       if (filters.foodType.length > 0 && !businessFoodTypes(r).some((t) => filters.foodType.includes(t))) return false;
       if (filters.category.length > 0 && !businessCategories(r).some((c) => filters.category.includes(c))) return false;
       if (filters.diet.length > 0 && !businessCategories(r).some((c) => filters.diet.includes(c))) return false;
       if (filters.neighborhood.length > 0 && !filters.neighborhood.includes(r.neighborhood ?? '')) return false;
       if (filters.kashrut.length > 0 && !certificationTags(r).some((t) => filters.kashrut.includes(t))) return false;
-      if (search && !r.name.includes(search) && !r.address.includes(search)) return false;
+      if (search && !matchesSearch(r)) return false;
       return true;
     })
     .sort((a, b) => {
@@ -205,9 +234,10 @@ export default function BusinessesScreen() {
       {/* ── Header ────────────────────────────────────────────────────────── */}
       <ScreenHeader
         color={Colors.kosher}
-        title={tr("בתי עסק")}
-        titleSuffix={loading ? undefined : tr("({{length}} מתוך {{length_}})", { length: visible.length, length_: businesses.filter((r) => !r.isHidden).length })}
-        actions={
+        title={section ? section.title : tr("כשרות")}
+        titleSuffix={section && !loading ? tr("({{length}} מתוך {{length_}})", { length: visible.length, length_: inScope.length }) : undefined}
+        onBack={canGoBack ? () => openSection(null) : undefined}
+        actions={hub ? undefined : (
           <>
             {/* Map / List toggle */}
             <HeaderButton
@@ -221,20 +251,20 @@ export default function BusinessesScreen() {
               onPress={() => { setSearchOpen((o) => !o); if (searchOpen) setSearch(''); }}
             />
           </>
-        }
+        )}
       />
 
       {/* ── Search bar ────────────────────────────────────────────────────── */}
-      {searchOpen && (
+      {(searchOpen || hub) && (
         <View style={s.searchBar}>
           <Ionicons name="search-outline" size={18} color={Colors.textSecondary} />
           <TextInput scrollEnabled={false}
             style={s.searchInput}
-            placeholder={tr("חפש עסק...")}
+            placeholder={hub ? tr("חיפוש בכל בתי העסק") : tr("חפש עסק...")}
             value={search}
             onChangeText={setSearch}
             textAlign="right"
-            autoFocus
+            autoFocus={!hub}
           />
           {search.length > 0 && (
             <TouchableOpacity onPress={() => setSearch('')}>
@@ -245,7 +275,7 @@ export default function BusinessesScreen() {
       )}
 
       {/* ── Kashrut updates banner — stays until all dismissed ── */}
-      {kashrutTotal > 0 && (
+      {kashrutTotal > 0 && (hub || sections.length <= 1) && (
         <TouchableOpacity
           style={[
             s.kashrutBanner,
@@ -281,11 +311,10 @@ export default function BusinessesScreen() {
       )}
 
       {/* ── Filters + sort ────────────────────────────────────────────────── */}
-      <FilterBar
+      {!hub && <FilterBar
         values={filters}
         onChange={(key, val) => setFilters((p) => ({ ...p, [key]: val }))}
         filters={[
-          { key: 'businessType', label: tr("אופי"), options: businessTypeOptions(), activeColor: Colors.kosher },
           ...(foodTypeOptions.length > 0
             ? [{ key: 'foodType', label: tr("בשרי / חלבי"), options: foodTypeOptions, activeColor: Colors.kosher }]
             : []),
@@ -316,13 +345,47 @@ export default function BusinessesScreen() {
             </TouchableOpacity>
           </View>
         }
-      />
+      />}
 
       {/* ── Content ───────────────────────────────────────────────────────── */}
       {loading ? (
         <ActivityIndicator color={Colors.kosher} style={{ marginTop: 60 }} size="large" />
       ) : error ? (
         <Text style={s.errorText}>{tr("שגיאה בטעינת הנתונים:")}{' '}{error}</Text>
+      ) : hub ? (
+
+        /* ── HUB — one big button per section, or search across all ── */
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: Spacing.md, paddingBottom: bottom + 48 }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {search ? (
+            shown.filter(matchesSearch).length === 0 ? (
+              <View style={s.empty}>
+                <Text style={s.emptyText}>{tr("לא נמצאו עסקים")}</Text>
+              </View>
+            ) : (
+              shown.filter(matchesSearch).sort((a, b) => a.name.localeCompare(b.name, 'he')).map((r) => (
+                <View key={r.id} style={s.cardWrap}>
+                  <BusinessCard business={r} onPress={() => navigation.navigate('BusinessDetail', { businessId: r.id })} />
+                </View>
+              ))
+            )
+          ) : (
+            <View style={s.grid}>
+              {sections.map((sec) => (
+                <TouchableOpacity key={sec.key} style={s.bigBtn} onPress={() => openSection(sec.key)} activeOpacity={0.8} accessibilityRole="button">
+                  <Ionicons name={sec.icon as keyof typeof Ionicons.glyphMap} size={34} color={Colors.kosher} />
+                  <Text style={s.bigBtnTxt}>{sec.title}</Text>
+                  <Text style={s.bigBtnCount}>{shown.filter((r) => inSection(r, sec)).length}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+        </ScrollView>
+
       ) : viewMode === 'list' ? (
 
         /* ── LIST MODE — full-height scrollable list ── */
@@ -344,6 +407,7 @@ export default function BusinessesScreen() {
                 <View key={r.id} style={s.cardWrap}>
                   <BusinessCard
                     business={r}
+                    sectionTypes={section?.types}
                     distLabel={dist !== null ? formatDist(dist) : undefined}
                     onPress={() => navigation.navigate('BusinessDetail', { businessId: r.id })}
                   />
@@ -383,6 +447,7 @@ export default function BusinessesScreen() {
             {selectedBusiness && (
               <BusinessCard
                 business={selectedBusiness}
+                sectionTypes={section?.types}
                 distLabel={getDist(selectedBusiness) !== null ? formatDist(getDist(selectedBusiness)!) : undefined}
                 onPress={() => navigation.navigate('BusinessDetail', { businessId: selectedBusiness.id })}
                 cardStyle={{ marginBottom: 0 }}
@@ -426,6 +491,13 @@ const s = StyleSheet.create({
   sortBtnActive: { backgroundColor: Colors.kosher },
   sortTxt:       { fontSize: 12, fontWeight: '700', color: Colors.kosher },
   sortTxtActive: { color: Colors.white },
+
+  // ── Hub ───────────────────────────────────────────────────────────────────
+  grid:        { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  // flexGrow lets an odd last button take the whole row.
+  bigBtn:      { flexBasis: '47%', flexGrow: 1, minHeight: 128, alignItems: 'center', justifyContent: 'center', gap: 8, padding: Spacing.sm, backgroundColor: Colors.cardBackground, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
+  bigBtnTxt:   { fontSize: 15, fontWeight: '800', color: Colors.text, textAlign: 'center' },
+  bigBtnCount: { fontSize: 12, color: Colors.textMuted },
 
   // ── List mode ─────────────────────────────────────────────────────────────
   cardWrap:  { marginBottom: Spacing.sm },

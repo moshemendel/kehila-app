@@ -558,6 +558,9 @@ export interface Business {
   category: string;        // legacy single value (kept = categories[0] for back-compat)
   categories?: string[];   // multi-choice kinds — see CATEGORY_META in services/businesses.ts
   businessType?: BusinessType; // see BusinessType — defaults to serving
+  /** Everything the place is (a bakery that also caters). The first entry is
+   *  mirrored in businessType, which older app versions read. */
+  businessTypes?: BusinessType[];
   neighborhood?: string;
   address: string;
   phone?: string;

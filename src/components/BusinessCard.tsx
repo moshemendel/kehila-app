@@ -3,8 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity, Linking } from 'react-native'
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, Shadow, CardShell } from '../utils/theme';
 import { useNavigateTo } from '../hooks/useNavigateTo';
-import { Business } from '../types';
-import { updateBusiness, businessCategories, businessFoodTypes, businessTypeLabel, FOOD_TYPE_META, CATEGORY_ICONS, CATEGORY_LABELS } from '../services/businesses';
+import { Business, BusinessType } from '../types';
+import { updateBusiness, businessCategories, businessFoodTypes, businessTypeLabel, businessTypesLabel, businessTypesOf, FOOD_TYPE_META, CATEGORY_ICONS, CATEGORY_LABELS } from '../services/businesses';
 import LocationEditModal from './LocationEditModal';
 import {
   businessHoursForDay, openStatus, openStatusLabel, type OpenStatus,
@@ -26,6 +26,9 @@ interface Props {
   canManage?: boolean;
   onPress?: () => void;
   cardStyle?: any;
+  /** The types of the section being browsed — the card then names only what
+   *  else the business is. */
+  sectionTypes?: BusinessType[];
 }
 
 function getTodayHours(business: Business, zmanim: ZmanimResult | null): string {
@@ -46,7 +49,7 @@ function statusTone(st: OpenStatus) {
   }
 }
 
-export default function BusinessCard({ business, distLabel, canManage, onPress, cardStyle }: Props) {
+export default function BusinessCard({ business, distLabel, canManage, onPress, cardStyle, sectionTypes }: Props) {
   const { go: navigateTo, sheet: navSheet } = useNavigateTo();
   useAppForegroundTick(); // re-read the clock when the app comes back
   const zmanim        = useTodayZmanim(business.cityId);
@@ -63,7 +66,7 @@ export default function BusinessCard({ business, distLabel, canManage, onPress, 
   const activeCert    = business.kosherCertificates.find((c) => c.isActive);
   const cats          = businessCategories(business);
   const foodTypes     = businessFoodTypes(business);
-  const bizTypeLabel  = businessTypeLabel(business.businessType);
+  const otherTypes    = sectionTypes ? businessTypesOf(business).filter((t) => !sectionTypes.includes(t)) : [];
   const [editingLoc, setEditingLoc] = useState(false);
 
   return (
@@ -82,8 +85,11 @@ export default function BusinessCard({ business, distLabel, canManage, onPress, 
             <Text style={styles.name}>{business.name}</Text>
             <Text style={styles.address}>{business.address}</Text>
             <Text style={styles.tags} numberOfLines={1}>
-              {[bizTypeLabel, ...FOOD_TYPE_META.filter((t) => foodTypes.includes(t.key)).map((t) => `${t.icon} ${t.label}`), ...cats.map((c) => `${CATEGORY_ICONS[c] ?? ''} ${CATEGORY_LABELS[c] ?? c}`)].join(' · ')}
+              {[...(sectionTypes ? [] : [businessTypesLabel(business)]), ...FOOD_TYPE_META.filter((t) => foodTypes.includes(t.key)).map((t) => `${t.icon} ${t.label}`), ...cats.map((c) => `${CATEGORY_ICONS[c] ?? ''} ${CATEGORY_LABELS[c] ?? c}`)].join(' · ')}
             </Text>
+            {otherTypes.length > 0 && (
+              <Text style={styles.also}>{tr("גם: {{types}}", { types: otherTypes.map(businessTypeLabel).join(' · ') })}</Text>
+            )}
           </View>
           <View style={styles.headerRight}>
             {distLabel && (
@@ -178,6 +184,7 @@ const styles = StyleSheet.create({
   headerInfo:    { flex: 1 },
   name:          { fontSize: 16, fontWeight: '700', color: Colors.text },
   address:       { fontSize: 12, color: Colors.textSecondary },
+  also: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '700', color: Colors.kosher, backgroundColor: Colors.kosher + '14', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, marginTop: 4, overflow: 'hidden' },
   tags:          { fontSize: 11, color: Colors.textMuted, marginTop: 2 },
   headerRight:   { alignItems: 'flex-end', gap: 4 },
   distBadge:     { flexDirection: 'row', alignItems: 'center', gap: 2 },

@@ -85,7 +85,7 @@ export const isLegacyFoodTypeKey = (k: string) => k === 'meat' || k === 'dairy' 
 
 /** What kind of place it is — drives the main filter and the badge on the card. */
 export const BUSINESS_TYPE_META: { key: BusinessType; label: string; plural: string; icon: string }[] = [
-  { key: 'serving',  get label() { return tr('מסעדה / מזון מהיר'); }, get plural() { return tr('מסעדות ומזון מהיר'); }, icon: '🍴' },
+  { key: 'serving',  get label() { return tr('מסעדה / בית קפה'); },   get plural() { return tr('מסעדות ובתי קפה'); }, icon: '🍴' },
   { key: 'store',    get label() { return tr('חנות מזון'); },          get plural() { return tr('חנויות מזון'); },        icon: '🛒' },
   { key: 'catering', get label() { return tr('קייטרינג'); },           get plural() { return tr('קייטרינג'); },           icon: '🍱' },
   { key: 'hall',     get label() { return tr('אולם אירועים'); },       get plural() { return tr('אולמות אירועים'); },     icon: '🎉' },
@@ -96,6 +96,38 @@ export function businessTypeLabel(t?: BusinessType): string {
   const m = BUSINESS_TYPE_META.find((x) => x.key === (t ?? 'serving')) ?? BUSINESS_TYPE_META[0];
   return `${m.icon} ${m.label}`;
 }
+/**
+ * Every type of the business. A list that no longer contains businessType was
+ * left behind by an editor that only knows the single field, so that field wins.
+ */
+export function businessTypesOf(r: { businessType?: BusinessType; businessTypes?: BusinessType[] }): BusinessType[] {
+  const main = r.businessType ?? 'serving';
+  return r.businessTypes?.includes(main) ? r.businessTypes : [main];
+}
+export function businessTypesLabel(r: { businessType?: BusinessType; businessTypes?: BusinessType[] }): string {
+  return businessTypesOf(r).map(businessTypeLabel).join(' · ');
+}
+
+/** The big buttons of the kashrut screen. A business shows under every one it fits. */
+export type BusinessSectionKey = 'eat' | 'shop' | 'catering' | 'hall' | 'factory';
+export interface BusinessSection {
+  key: BusinessSectionKey; title: string; icon: string;
+  types: BusinessType[];
+  /** Categories offered by the "kind" filter; none when empty. */
+  kinds: string[];
+  diet: boolean;
+}
+export const BUSINESS_SECTIONS: BusinessSection[] = [
+  { key: 'eat',      get title() { return tr('מסעדות ובתי קפה'); },           icon: 'restaurant-outline', types: ['serving'],          kinds: FOOD_CATEGORIES,  diet: true },
+  { key: 'shop',     get title() { return tr('סופרים, איטליזים ומאפיות'); },  icon: 'cart-outline',       types: ['store'],            kinds: STORE_CATEGORIES, diet: false },
+  { key: 'catering', get title() { return tr('קייטרינג ומגשי אירוח'); },      icon: 'fast-food-outline',  types: ['catering'],         kinds: [],               diet: false },
+  { key: 'hall',     get title() { return tr('אולמות אירועים'); },            icon: 'wine-outline',       types: ['hall'],             kinds: [],               diet: false },
+  { key: 'factory',  get title() { return tr('מפעלים ומוסדות'); },            icon: 'business-outline',   types: ['factory', 'other'], kinds: [],               diet: false },
+];
+export function inSection(r: { businessType?: BusinessType; businessTypes?: BusinessType[] }, section: BusinessSection): boolean {
+  return businessTypesOf(r).some((t) => section.types.includes(t));
+}
+
 // Getters, so the label follows the language in use rather than the one at load.
 export const CATEGORY_LABELS: Record<string, string> = Object.defineProperties({}, Object.fromEntries(CATEGORY_META.map((c) => [c.key, { get: () => c.label, enumerable: true }])));
 export const CATEGORY_ICONS:  Record<string, string> = Object.fromEntries(CATEGORY_META.map((c) => [c.key, c.icon]));
