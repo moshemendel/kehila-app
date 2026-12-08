@@ -117,6 +117,8 @@ export interface City {
    * a release. See utils/modules.ts.
    */
   modules?: CityModules;
+  /** Extra rights this city gives its roles, set in the console. Absent = off. */
+  permissions?: { mashgiachPublishKashrut?: boolean };
   /**
    * 'regional_council' for a tenant with more than one area under it (a
    * council spanning several settlements); absent or 'city' for the ordinary

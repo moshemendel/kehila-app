@@ -596,6 +596,16 @@ service cloud.firestore {
       allow update, delete: if managesContentIn(resource.data.cityId) || hasCityRole('kosher_manager', resource.data.cityId);
     }
 
+    // Certificate pulled or returned and not yet announced. Written only by the
+    // server (recordKashrutChange / kashrutChangeAction), so what it says can be
+    // trusted when it is published.
+    match /kashrutChanges/{id} {
+      allow read: if isSignedIn() && (managesContentIn(resource.data.cityId)
+                    || hasCityRole('kosher_manager', resource.data.cityId)
+                    || supervisesBusiness(resource.data.businessId));
+      allow write: if false;
+    }
+
     // ── Community events ──────────────────────────────────────────────────────
     match /events/{eventId} {
       allow read: if true;

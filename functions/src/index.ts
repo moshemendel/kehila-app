@@ -12,13 +12,15 @@
  * managers about user-submitted content without weakening that rule.
  */
 
-import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/v2/firestore';
+import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { DECEASED_SOURCES, syncDeceasedSource } from './deceasedSync';
+import { createHash } from 'crypto';
+import { activeKeys, Cert, transitions, updateText } from './kashrutDetect';
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -535,28 +537,10 @@ const PUSH_SENDER_ROLES = [
   'eruv_manager', 'event_manager', 'kosher_manager',
 ];
 
-export const sendPush = onCall({ region: REGION }, async (request) => {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError('unauthenticated', 'יש להתחבר.');
-
-  const { cityId, title, body, data, areaIds, roles, excludeGuests, channelId, audience } = (request.data ?? {}) as {
-    cityId?: string; title?: string; body?: string;
-    data?: Record<string, unknown>; areaIds?: string[] | null; roles?: string[] | null;
-    excludeGuests?: boolean; channelId?: string;
-    audience?: 'men' | 'women';
-  };
-  if (!cityId || !title) throw new HttpsError('invalid-argument', 'cityId ו-title נדרשים.');
-
-  const me = (await db.collection('users').doc(uid).get()).data() ?? {};
-  const myRoles: string[] = me.roles ?? [me.role ?? 'user'];
-  if (!myRoles.some((r) => PUSH_SENDER_ROLES.includes(r))) {
-    throw new HttpsError('permission-denied', 'אין הרשאה לשלוח התראות.');
-  }
-  const unscoped = myRoles.includes('super_admin') || myRoles.includes('dev');
-  if (cityId === 'all' ? !unscoped : (!unscoped && cityId !== (me.homeCityId ?? me.cityId))) {
-    throw new HttpsError('permission-denied', 'אין הרשאה לעיר זו.');
-  }
-
+/** The devices a city-wide notice goes to. */
+async function broadcastEntries(cityId: string, { areaIds, roles, excludeGuests, audience }: {
+  areaIds?: string[] | null; roles?: string[] | null; excludeGuests?: boolean; audience?: 'men' | 'women';
+} = {}): Promise<TokenEntry[]> {
   const tokensRef = db.collection('pushTokens');
   const snap = cityId === 'all' ? await tokensRef.get() : await tokensRef.where('cityId', '==', cityId).get();
   // A broadcast is for the city's real audience. Devices signed in to a dev-team
@@ -595,8 +579,182 @@ export const sendPush = onCall({ region: REGION }, async (request) => {
     }
     entries.push({ docId: d.id, token: t.token });
   });
+  return entries;
+}
+
+export const sendPush = onCall({ region: REGION }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'יש להתחבר.');
+
+  const { cityId, title, body, data, areaIds, roles, excludeGuests, channelId, audience } = (request.data ?? {}) as {
+    cityId?: string; title?: string; body?: string;
+    data?: Record<string, unknown>; areaIds?: string[] | null; roles?: string[] | null;
+    excludeGuests?: boolean; channelId?: string;
+    audience?: 'men' | 'women';
+  };
+  if (!cityId || !title) throw new HttpsError('invalid-argument', 'cityId ו-title נדרשים.');
+
+  const me = (await db.collection('users').doc(uid).get()).data() ?? {};
+  const myRoles: string[] = me.roles ?? [me.role ?? 'user'];
+  if (!myRoles.some((r) => PUSH_SENDER_ROLES.includes(r))) {
+    throw new HttpsError('permission-denied', 'אין הרשאה לשלוח התראות.');
+  }
+  const unscoped = myRoles.includes('super_admin') || myRoles.includes('dev');
+  if (cityId === 'all' ? !unscoped : (!unscoped && cityId !== (me.homeCityId ?? me.cityId))) {
+    throw new HttpsError('permission-denied', 'אין הרשאה לעיר זו.');
+  }
+
+  const entries = await broadcastEntries(cityId, { areaIds, roles, excludeGuests, audience });
 
   const { ok, failReasons } = await sendExpoPush(entries, title, body ?? '', data ?? {}, channelId);
   return { targeted: entries.length, sent: ok, failReasons };
 });
+// ── Kashrut changes waiting to be published ─────────────────────────────────
+//
+// Whether a mashgiach may tell the public that a certificate was pulled or
+// returned is each city's choice (cities/{id}.permissions). It cannot be the
+// general send permission: that sends any text to the whole city. So the server
+// records what actually changed on the business, and publishing means releasing
+// one of those records — the server writes the words.
+
+const changeId = (businessId: string, key: string) =>
+  `${businessId}__${createHash('sha1').update(key).digest('hex').slice(0, 16)}`;
+
+export const recordKashrutChange = onDocumentUpdated(
+  { document: 'businesses/{businessId}', region: FIRESTORE_REGION },
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after) return;
+    const found = transitions((before.kosherCertificates ?? []) as Cert[], (after.kosherCertificates ?? []) as Cert[]);
+    const businessId = event.params.businessId;
+    const changedAt = Timestamp.fromDate(new Date(event.time));
+
+    for (const t of found) {
+      const ref = db.collection('kashrutChanges').doc(changeId(businessId, t.key));
+      await db.runTransaction(async (tx) => {
+        const prev = (await tx.get(ref)).data();
+        // Delivery is at-least-once and unordered.
+        if (prev && prev.changedAt.toMillis() >= changedAt.toMillis()) return;
+        // Pulled and put back before anyone was told: nothing to tell.
+        if (prev?.status === 'pending' && prev.direction !== t.direction) {
+          tx.delete(ref);
+          return;
+        }
+        const kind = t.kind === 'added' && prev?.direction === 'down' ? 'returned' : t.kind;
+        tx.set(ref, {
+          cityId: after.cityId, businessId, businessName: after.name ?? '',
+          certKey: t.key, certType: t.certType, issuedBy: t.issuedBy,
+          direction: t.direction, kind, rabbanutActive: t.rabbanutActive,
+          status: 'pending', changedAt,
+        });
+      });
+    }
+  },
+);
+
+// A manager publishing from the editor writes the update directly; the matching
+// record is then no longer waiting.
+export const clearPublishedKashrutChange = onDocumentCreated(
+  { document: 'kashrutUpdates/{updateId}', region: FIRESTORE_REGION },
+  async (event) => {
+    const u = event.data?.data();
+    if (!u || u.fromChange || !u.businessId) return;
+    const snap = await db.collection('kashrutChanges').where('businessId', '==', u.businessId).get();
+    await Promise.all(snap.docs.map((d) => {
+      const c = d.data();
+      const same = c.status === 'pending' && c.certType === u.certType && c.direction === u.direction
+        && (c.certType === 'local_rabbanut' || (u.tags ?? []).includes(c.issuedBy));
+      return same ? d.ref.update({ status: 'published' }) : null;
+    }));
+  },
+);
+
+const KASHRUT_UPDATE_TTL_DAYS = 30;
+const NOTICE_GAP_MS = 10 * 60 * 1000;
+
+/**
+ * action 'publish' / 'dismiss' on one pending change, or 'notify': a mashgiach
+ * who may not publish tells the city's kosher_manager that something waits.
+ */
+export const kashrutChangeAction = onCall({ region: REGION }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'יש להתחבר.');
+  const { action, changeId: id, businessId } = (request.data ?? {}) as {
+    action?: 'publish' | 'dismiss' | 'notify'; changeId?: string; businessId?: string;
+  };
+  const me = (await db.collection('users').doc(uid).get()).data() ?? {};
+  const roles: string[] = me.roles ?? [me.role ?? 'user'];
+  const supervises = (bizId: string) => roles.includes('mashgiach') && (me.supervisedBusinessIds ?? []).includes(bizId);
+  const refuse = () => new HttpsError('permission-denied', 'אין הרשאה לפעולה זו.');
+
+  if (action === 'notify') {
+    if (!businessId || !supervises(businessId)) throw refuse();
+    const biz = (await db.collection('businesses').doc(businessId).get()).data();
+    if (!biz) throw new HttpsError('not-found', 'העסק לא נמצא.');
+    const mark = db.collection('kashrutNotices').doc(businessId);
+    const fresh = await db.runTransaction(async (tx) => {
+      const last = (await tx.get(mark)).data()?.sentAt as Timestamp | undefined;
+      if (last && Date.now() - last.toMillis() < NOTICE_GAP_MS) return false;
+      tx.set(mark, { sentAt: Timestamp.now() });
+      return true;
+    });
+    if (!fresh) return { sent: 0 };
+    const managers = (await db.collection('users').where('homeCityId', '==', biz.cityId).get()).docs
+      .filter((d) => (d.data().roles ?? [d.data().role]).includes('kosher_manager'))
+      .map((d) => d.id);
+    const { ok } = await sendExpoPush(await tokensForUids(managers),
+      'שינוי כשרות ממתין לפרסום', `${biz.name} — עודכן על ידי המשגיח`, { screen: 'ManageKosher' });
+    return { sent: ok };
+  }
+
+  if (!id || (action !== 'publish' && action !== 'dismiss')) throw new HttpsError('invalid-argument', 'בקשה לא תקינה.');
+  const ref = db.collection('kashrutChanges').doc(id);
+  const change = (await ref.get()).data();
+  if (!change || change.status !== 'pending') throw new HttpsError('failed-precondition', 'השינוי כבר טופל.');
+
+  const manager = roles.includes('super_admin') || roles.includes('dev')
+    || (['city_admin', 'content_admin', 'kosher_manager'].some((r) => roles.includes(r)) && me.homeCityId === change.cityId);
+  if (!manager) {
+    // A mashgiach, only where the city allows it, and only a certificate leaving
+    // or coming back — a new one is the kashrut manager's to announce.
+    const city = (await db.collection('cities').doc(change.cityId).get()).data();
+    if (action !== 'publish' || !supervises(change.businessId) || change.kind === 'added'
+        || city?.permissions?.mashgiachPublishKashrut !== true) throw refuse();
+  }
+
+  if (action === 'dismiss') {
+    await ref.update({ status: 'dismissed', handledBy: uid });
+    return { sent: 0 };
+  }
+
+  const biz = (await db.collection('businesses').doc(change.businessId).get()).data();
+  const active = activeKeys((biz?.kosherCertificates ?? []) as Cert[]);
+  if (!biz || active.has(change.certKey) !== (change.direction === 'up')) {
+    await ref.delete();
+    throw new HttpsError('failed-precondition', 'מצב התעודה השתנה מאז. אין מה לפרסם.');
+  }
+
+  const text = updateText({
+    certType: change.certType, issuedBy: change.issuedBy,
+    direction: change.direction, rabbanutActive: active.has('rabbanut'),
+  });
+  // Claiming the record and writing the update together: two taps publish once.
+  await db.runTransaction(async (tx) => {
+    if ((await tx.get(ref)).data()?.status !== 'pending') throw new HttpsError('failed-precondition', 'השינוי כבר טופל.');
+    tx.update(ref, { status: 'published', handledBy: uid });
+    tx.set(db.collection('kashrutUpdates').doc(), {
+      cityId: change.cityId, businessId: change.businessId, businessName: biz.name,
+      direction: change.direction, certType: change.certType, tags: text.tags,
+      ...(text.note ? { note: text.note } : {}),
+      fromChange: id,
+      createdAt: FieldValue.serverTimestamp(),
+      expiresAt: Timestamp.fromMillis(Date.now() + KASHRUT_UPDATE_TTL_DAYS * 24 * 60 * 60 * 1000),
+    });
+  });
+  const { ok } = await sendExpoPush(await broadcastEntries(change.cityId),
+    `${biz.name} — ${text.title}`, text.body, { screen: 'Businesses' });
+  return { sent: ok };
+});
+
 export * from './translateContent';

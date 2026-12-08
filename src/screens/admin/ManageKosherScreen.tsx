@@ -27,6 +27,8 @@ import BottomSheetModal from '../../components/BottomSheetModal';
 import Dropdown from '../../components/Dropdown';
 import DepartmentsEditor, { cleanDepartments } from '../../components/DepartmentsEditor';
 import { managesContent } from '../../utils/roles';
+import PendingKashrutChanges from '../../components/PendingKashrutChanges';
+import { notifyKashrutManagers, usePendingKashrutChanges } from '../../services/kashrutChanges';
 
 const KOSHER_LEVELS: { key: KosherLevel; label: string }[] = [
   { key: 'mehadrin',       label: 'מהדרין' },
@@ -52,6 +54,7 @@ function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
 }) {
   const cityId = useCityId();
   const config = useKashrutConfig(cityId);
+  const mashgiachMayPublish = useCity(cityId).city?.permissions?.mashgiachPublishKashrut === true;
   const [certs, setCerts] = useState<KosherCertificate[]>(rest.kosherCertificates ?? []);
   const [mashgiachName, setMashgiachName]   = useState(rest.mashgiachName ?? '');
   const [mashgiachPhone, setMashgiachPhone] = useState(rest.mashgiachPhone ?? '');
@@ -314,9 +317,15 @@ function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
         setAlertsToConfirm(certChanges);
         setSelectedAlerts(new Set(certChanges.map((_, i) => i))); // all checked by default
       } else {
-        Alert.alert('✓ נשמר', certChanges.length > 0
-          ? 'פרטי הכשרות עודכנו. פרסום העדכון לציבור נעשה על ידי אחראי הכשרות.'
-          : 'פרטי הכשרות עודכנו בהצלחה', [{ text: 'אישור', onPress: onBack }]);
+        // A certificate pulled or returned (not a level change).
+        const toAnnounce = certChanges.some((c) => c.certType === 'badatz' || c.tags.includes('הופעלה') || c.tags.includes('הושבתה'));
+        if (toAnnounce && !mashgiachMayPublish) notifyKashrutManagers(rest.id).catch(() => {});
+        Alert.alert('✓ נשמר', certChanges.length === 0
+          ? 'פרטי הכשרות עודכנו בהצלחה'
+          : toAnnounce && mashgiachMayPublish
+            ? 'פרטי הכשרות עודכנו. כדי להודיע לתושבים, לחצו "פרסם" בראש רשימת העסקים.'
+            : 'פרטי הכשרות עודכנו. פרסום העדכון לציבור נעשה על ידי אחראי הכשרות.',
+          [{ text: 'אישור', onPress: onBack }]);
       }
     } catch (e: any) {
       Alert.alert('שגיאה', e.message);
@@ -786,6 +795,8 @@ export default function ManageKosherScreen() {
   // A mashgiach is the per-shop rung under kosher_manager — the shops in
   // supervisedBusinessIds, kashrut keys only (supervisesBusiness in the rules).
   const supervised = roles.includes('mashgiach') ? (appUser?.supervisedBusinessIds ?? []) : [];
+  const pending = usePendingKashrutChanges(cityId, isAdmin || isKosherManager, supervised);
+  const mashgiachMayPublish = city?.permissions?.mashgiachPublishKashrut === true;
 
   // A kosher business is born here (in kashrut management), then it appears in
   // "ניהול עסקים" for editing business info. A manager can be assigned afterwards,
@@ -893,6 +904,9 @@ export default function ManageKosherScreen() {
       )}
 
       <ScrollView contentContainerStyle={{ padding: Spacing.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        {!adding && (
+          <PendingKashrutChanges changes={pending} manager={isAdmin || isKosherManager} mayPublish={mashgiachMayPublish} />
+        )}
         {adding ? (
           <AddItemModal
             visible
