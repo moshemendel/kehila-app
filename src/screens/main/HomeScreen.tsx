@@ -17,15 +17,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // pipeline was silently corrupting these auto-vectorized, hundreds-of-path
 // icons (verified: portrait-aspect icons like Prayers/Mikvahs rendered as
 // unrecognizable clipped fragments), so these ship as raster images instead.
-import SynagoguesIcon from '../../assets/icons/Synagogues.png';
-import PrayersIcon from '../../assets/icons/Prayers.png';
-import ZmanimIcon from '../../assets/icons/Zmanim.png';
-import KosherCertificationIcon from '../../assets/icons/KosherCertification.png';
-import MikvahsIcon from '../../assets/icons/Mikvahs.png';
-import EventsIcon from '../../assets/icons/Events.png';
-import EruvIcon from '../../assets/icons/Eruv.png';
-import GemachIcon from '../../assets/icons/Gemach.png';
-import TorahClassesIcon from '../../assets/icons/TorahClasses.png';
 
 import { useAuth }           from '../../context/AuthContext';
 import { useCityId }         from '../../hooks/useCityId';
@@ -51,6 +42,7 @@ import HomeCardsSheet, { HomeCardsSheetTarget } from '../../components/home/Home
 import { formatHebrewDate }  from '../../utils/hebrewDate';
 import { getJewishDayInfo, getUpcomingFast, getUpcomingYomTov } from '../../utils/jewishCalendar';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
+import { MODULE_ICONS } from '../../utils/moduleIcons';
 import { MainTabParamList, City } from '../../types';
 import { calcZmanim, minToStr } from '../../utils/zmanim';
 import { withCityCandles } from '../../utils/zmanimProfile';
@@ -70,18 +62,18 @@ type Nav = BottomTabNavigationProp<MainTabParamList>;
 
 // Quick-action items — rendered as a horizontal scroll row under the header
 const QUICK_LINKS = [
-  { icon: 'business-outline',      customIcon: SynagoguesIcon,          label: 'nav.synagogues',   tab: 'Synagogues'  as const, color: Colors.primary   },
-  { icon: 'time-outline',          customIcon: PrayersIcon,             label: 'nav.prayerTimes', tab: 'PrayerTimes' as const, color: Colors.shacharit },
-  { icon: 'book-outline',          customIcon: TorahClassesIcon,        label: 'nav.shiurim',     tab: 'Shiurim'     as const, color: Colors.events   },
-  { icon: 'sunny-outline',         customIcon: ZmanimIcon,             label: 'nav.zmanim',       tab: 'Zmanim'      as const, color: Colors.gold      },
-  { icon: 'restaurant-outline',    customIcon: KosherCertificationIcon, label: 'nav.kashrut',       tab: 'Businesses' as const, color: Colors.kosher    },
-  { icon: 'water-outline',         customIcon: MikvahsIcon,             label: 'nav.mikveh',        tab: 'Mikveh'      as const, color: Colors.mikveh   },
-  { icon: 'calendar-outline',      customIcon: EventsIcon,              label: 'nav.events',      tab: 'Events'      as const, color: Colors.events   },
-  { icon: 'shield-outline',        customIcon: EruvIcon,                label: 'nav.eruv',         tab: 'Eruv'        as const, color: Colors.gold     },
-  { icon: 'gift-outline',          customIcon: GemachIcon,              label: 'nav.gemach',          tab: 'Gemach'      as const, color: '#B06B3A'        },
-  { icon: 'heart-outline',         customIcon: undefined,               label: 'nav.marriage',       tab: 'Marriage'    as const, color: Colors.marriage },
-  { icon: 'flower-outline',        customIcon: undefined,               label: 'nav.mourning',       tab: 'Cemeteries'  as const, color: Colors.cemetery  },
-  { icon: 'person-circle-outline', customIcon: undefined,               label: 'nav.profile',      tab: 'Profile'     as const, color: Colors.primary   },
+  { icon: 'business-outline',      label: 'nav.synagogues',   tab: 'Synagogues'  as const, color: Colors.primary   },
+  { icon: 'time-outline',          label: 'nav.prayerTimes', tab: 'PrayerTimes' as const, color: Colors.shacharit },
+  { icon: 'book-outline',          label: 'nav.shiurim',     tab: 'Shiurim'     as const, color: Colors.events   },
+  { icon: 'sunny-outline',         label: 'nav.zmanim',       tab: 'Zmanim'      as const, color: Colors.gold      },
+  { icon: 'restaurant-outline',    label: 'nav.kashrut',       tab: 'Businesses' as const, color: Colors.kosher    },
+  { icon: 'water-outline',         label: 'nav.mikveh',        tab: 'Mikveh'      as const, color: Colors.mikveh   },
+  { icon: 'calendar-outline',      label: 'nav.events',      tab: 'Events'      as const, color: Colors.events   },
+  { icon: 'shield-outline',        label: 'nav.eruv',         tab: 'Eruv'        as const, color: Colors.gold     },
+  { icon: 'gift-outline',          label: 'nav.gemach',          tab: 'Gemach'      as const, color: '#B06B3A'        },
+  { icon: 'heart-outline',         label: 'nav.marriage',       tab: 'Marriage'    as const, color: Colors.marriage },
+  { icon: 'flower-outline',        label: 'nav.mourning',       tab: 'Cemeteries'  as const, color: Colors.cemetery  },
+  { icon: 'person-circle-outline', label: 'nav.profile',      tab: 'Profile'     as const, color: Colors.primary   },
 ];
 
 // ── Live countdown helpers ────────────────────────────────────────────────────
@@ -527,7 +519,8 @@ export default function HomeScreen() {
         style={styles.quickRowWrap}
       >
         {QUICK_LINKS.filter(({ tab }) => isOffered(modules, tab as ModuleKey))
-          .map(({ icon, customIcon, label, tab, color }) => {
+          .map(({ icon, label, tab, color }) => {
+            const customIcon = MODULE_ICONS[tab];
           const soon = isComingSoon(modules, tab as ModuleKey);
           const badgeCount =
             tab === 'Events'      ? unreadCount  :

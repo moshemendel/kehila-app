@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, Animated, Dimensions,
+  View, Text, StyleSheet, TouchableOpacity, Animated, Dimensions, Image,
 } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { BottomTabBarProps }   from '@react-navigation/bottom-tabs';
@@ -35,6 +35,7 @@ import { useAppIconBadge }                  from '../hooks/useAppIconBadge';
 import BottomSheetModal                     from '../components/BottomSheetModal';
 import ComingSoonScreen, { ComingSoonBadge } from '../components/ComingSoon';
 import { mark } from '../utils/startupTrace';
+import { MODULE_ICONS } from '../utils/moduleIcons';
 import { useModules, isOffered, isComingSoon, MODULE_INFO, ModuleKey } from '../utils/modules';
 import { isSelichotWindowOpen }             from '../utils/selichot';
 
@@ -370,7 +371,11 @@ function KehilaTabBar({ state, navigation }: BottomTabBarProps) {
                   return (
                     <TouchableOpacity key={name} style={pp.item} onPress={() => go(name)} activeOpacity={0.75}>
                       <View style={[pp.itemIcon, { backgroundColor: info.color + '1C' }]}>
-                        <Ionicons name={info.iconActive as any} size={24} color={info.color} />
+                        {MODULE_ICONS[name] ? (
+                          <Image source={MODULE_ICONS[name]!} style={pp.logo} resizeMode="contain" />
+                        ) : (
+                          <Ionicons name={info.iconActive as any} size={24} color={info.color} />
+                        )}
                         {hasBadge && (
                           <View style={pp.badge}><Text style={pp.badgeTxt}>{badgeTxt}</Text></View>
                         )}
@@ -503,6 +508,7 @@ const pp = StyleSheet.create({
   },
   item:       { alignItems: 'center', gap: 5, width: 64 },
   itemIcon:   { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  logo:       { width: 36, height: 36 },
   itemLabel:  { fontSize: 11, color: Colors.text, fontWeight: '600', textAlign: 'center' },
   badge: {
     position: 'absolute', top: 2, right: 2,

@@ -751,6 +751,8 @@ const dict: Record<string, string> = {
   "שעות הפתיחה עשויות להשתנות בחגים ובשבתות. מומלץ לאמת טלפונית לפני ביקור.": "Opening hours may change on holidays and Shabbatot. It is recommended to confirm by phone before visiting.",
   "יום {{p0}}": "{{p0}}",
   "טופס / פרטים": "Form / details",
+  "רישום נישואין": "Marriage registration",
+  "הדרכת כלות": "Bridal instruction",
   "הטופס נמצא באתר המשרד לשירותי דת": "The form is on the Ministry of Religious Services website",
   "אפשר לברר את השעה בתעודת הפטירה או אצל החברה קדישא. על המצבה כתוב בדרך כלל התאריך העברי.": "The time can be found on the death certificate or from the Chevra Kadisha. The tombstone usually shows the Hebrew date.",
   "אפשר לברר את השעה אצל החברה קדישא.": "The time can be found from the Chevra Kadisha.",

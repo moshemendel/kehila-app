@@ -89,7 +89,7 @@ export default function MarriageReadings() {
   return (
     <>
       {row('order', 'wine-outline', tr("סדר החופה ושבע ברכות"))}
-      {row('ketubah', 'document-text-outline', tr("נוסח הכתובה"))}
+      {row('ketubah', 'reader-outline', tr("נוסח הכתובה"))}
       {open && (
         <ReadingModal
           accent={Colors.marriage}
