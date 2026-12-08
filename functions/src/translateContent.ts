@@ -26,6 +26,8 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { defineSecret } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
 import { createHash } from 'crypto';
+import { reviewedName } from './synagogueNames';
+import { translateShiurTitle, translateShiurNote } from './shiurText';
 
 const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
 const FIRESTORE_REGION = 'me-west1';
@@ -39,6 +41,10 @@ const FIELDS: Record<string, string[]> = {
   businesses: ['name', 'description', 'neighborhood', 'address'],
   events: ['title', 'description', 'location', 'organizer'],
   kashrutUpdates: ['businessName', 'note'],
+  mikvaot: ['name', 'neighborhood', 'address', 'notes', 'description'],
+  gemachs: ['name', 'description', 'neighborhood', 'contactName', 'hours'],
+  cemeteries: ['name', 'neighborhood', 'address', 'contactName', 'notes'],
+  halls: ['name', 'neighborhood', 'address', 'contactName', 'notes'],
 };
 
 /**
@@ -70,6 +76,31 @@ function nestedPhrases(collection: string, data: Record<string, unknown>): strin
   return [...out];
 }
 
+/**
+ * Shiur titles and notes the app can word itself (shiurText.ts), per Hebrew
+ * phrase: those are stored as it words them and never sent to be translated.
+ */
+function ownPhrases(data: Record<string, unknown>): Map<string, Partial<Record<Lang, string>>> {
+  const out = new Map<string, Partial<Record<Lang, string>>>();
+  const FIELDS_OF = [
+    ['title', translateShiurTitle], ['description', translateShiurNote], ['notes', translateShiurNote],
+  ] as const;
+  for (const list of ['shiurim', 'studyFrameworks']) {
+    const arr = data[list];
+    if (!Array.isArray(arr)) continue;
+    for (const item of arr) {
+      for (const [field, word] of FIELDS_OF) {
+        const v = (item as Record<string, unknown> | null)?.[field];
+        if (typeof v !== 'string' || !v.trim()) continue;
+        const words: Partial<Record<Lang, string>> = {};
+        for (const l of LANGS) { const t = word(v.trim(), l); if (t) words[l] = t; }
+        if (LANGS.every((l) => words[l])) out.set(v.trim(), words);
+      }
+    }
+  }
+  return out;
+}
+
 const hash = (s: string) => createHash('sha1').update(s).digest('hex').slice(0, 12);
 
 type Translations = Partial<Record<Lang, Record<string, string>>> & {
@@ -88,11 +119,22 @@ async function translate(texts: Record<string, string>, apiKey: string): Promise
     'Return ONLY JSON of the form {"en":{key:text},"fr":{key:text},"es":{key:text}} using exactly the input keys.\n\n' +
     JSON.stringify(texts);
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  // Translation needs little reasoning; low effort keeps the cost down.
+  const request = () => fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 8000, messages: [{ role: 'user', content: prompt }] }),
+    body: JSON.stringify({
+      model: MODEL, max_tokens: 8000, output_config: { effort: 'low' },
+      messages: [{ role: 'user', content: prompt }],
+    }),
   });
+  // A bulk change can pass the rate limit: wait as told, then try again.
+  let res = await request();
+  for (let i = 0; i < 4 && (res.status === 429 || res.status === 529); i++) {
+    const wait = Math.min(Number(res.headers.get('retry-after')) || 15 * (i + 1), 60);
+    await new Promise((r) => setTimeout(r, wait * 1000));
+    res = await request();
+  }
   if (!res.ok) throw new Error(`Anthropic API ${res.status}: ${await res.text()}`);
   const body = (await res.json()) as { content?: { type: string; text?: string }[] };
   const text = body.content?.find((c) => c.type === 'text')?.text ?? '';
@@ -104,12 +146,15 @@ async function translate(texts: Record<string, string>, apiKey: string): Promise
 function translator(collection: string) {
   const fields = FIELDS[collection];
   return onDocumentWritten(
-    { document: `${collection}/{docId}`, region: FIRESTORE_REGION, secrets: [ANTHROPIC_API_KEY], retry: false },
+    { document: `${collection}/{docId}`, region: FIRESTORE_REGION, secrets: [ANTHROPIC_API_KEY], retry: false, timeoutSeconds: 300 },
     async (event) => {
       const after = event.data?.after.exists ? event.data.after.data() : undefined;
       if (!after) return;
 
-      const current = (after.translations ?? {}) as Translations;
+      // Some editors replace the whole document, which drops `translations` and
+      // any hand-made correction in it: carry the previous ones over.
+      const dropped = !after.translations && !!event.data?.before.data()?.translations;
+      const current = ((after.translations ?? event.data?.before.data()?.translations) ?? {}) as Translations;
       const src = current._src ?? {};
 
       // Only the fields whose Hebrew changed (or that were never translated).
@@ -123,8 +168,26 @@ function translator(collection: string) {
         if (src[f] !== h || missing) { todo[f] = v; nextSrc[f] = h; }
       }
       const phrases = { ...(current.phrases ?? {}) };
-      const newPhrases = nestedPhrases(collection, after).filter((p) => !LANGS.every((l) => phrases[p]?.[l]));
-      if (Object.keys(todo).length === 0 && newPhrases.length === 0) return;
+      const own = collection === 'synagogues' ? ownPhrases(after) : new Map<string, Partial<Record<Lang, string>>>();
+      let worded = false;
+      const newPhrases = nestedPhrases(collection, after).filter((p) => {
+        if (LANGS.every((l) => phrases[p]?.[l])) return false;
+        const mine = own.get(p);
+        if (!mine) return true;
+        phrases[p] = { ...mine, ...(phrases[p] ?? {}) };
+        worded = true;
+        return false;
+      });
+      if (!worded && Object.keys(todo).length === 0 && newPhrases.length === 0) {
+        if (dropped) await event.data!.after.ref.update({ translations: current });
+        return;
+      }
+
+      // A synagogue's name (also on its hall) comes from the reviewed list where
+      // it is there; only the others are translated automatically.
+      const isShul = collection === 'synagogues' || (collection === 'halls' && after.kind === 'synagogue');
+      const reviewed = isShul && todo.name ? reviewedName(todo.name) : undefined;
+      if (reviewed) delete todo.name;
 
       const apiKey = ANTHROPIC_API_KEY.value();
       let out: Record<Lang, Record<string, string>> | null = null;
@@ -146,6 +209,7 @@ function translator(collection: string) {
         }
       } catch (e) {
         logger.error('translateContent failed', { collection, id: event.params.docId, error: String(e) });
+        if (dropped) await event.data!.after.ref.update({ translations: current });
         return;
       }
 
@@ -156,10 +220,11 @@ function translator(collection: string) {
           const t = out?.[l][f];
           if (typeof t === 'string' && t.trim()) next[l]![f] = t.trim();
         }
+        if (reviewed) next[l]!.name = reviewed[l];
       }
       // Our own write triggers this function again: stop when nothing changed
       // (a translation that came back empty would otherwise loop).
-      if (JSON.stringify(next) === JSON.stringify(current)) return;
+      if (!dropped && JSON.stringify(next) === JSON.stringify(current)) return;
       await event.data!.after.ref.update({ translations: next });
     },
   );
@@ -169,3 +234,7 @@ export const translateSynagogues = translator('synagogues');
 export const translateBusinesses = translator('businesses');
 export const translateEvents = translator('events');
 export const translateKashrutUpdates = translator('kashrutUpdates');
+export const translateMikvaot = translator('mikvaot');
+export const translateGemachs = translator('gemachs');
+export const translateCemeteries = translator('cemeteries');
+export const translateHalls = translator('halls');

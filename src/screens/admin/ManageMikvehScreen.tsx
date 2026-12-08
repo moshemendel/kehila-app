@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect, useMemo } from 'react';
 import {
   View, Text, ScrollView, StyleSheet,
   TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView,
@@ -9,6 +9,7 @@ import { AppAlert as Alert } from '../../components/AppAlert';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import { useMikvaot } from '../../hooks/useMikvaot';
+import { rawOf } from '../../i18n/localize';
 import { useCityId } from '../../hooks/useCityId';
 import { useAuth } from '../../context/AuthContext';
 import { managesContent } from '../../utils/roles';
@@ -263,7 +264,9 @@ export default function ManageMikvehScreen() {
   const cityId = useCityId();
   const { appUser } = useAuth();
   const navigation = useNavigation<any>();
-  const { mikvaot, loading } = useMikvaot(cityId);
+  const { mikvaot: shownMikvaot, loading } = useMikvaot(cityId);
+  // Edit from the stored Hebrew, never from the translated text on screen.
+  const mikvaot = useMemo(() => shownMikvaot.map(rawOf), [shownMikvaot]);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Mikveh | null>(null);
   // Deep-link from a content report ("פתח לתיקון") — preselect the reported

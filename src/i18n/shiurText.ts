@@ -45,7 +45,7 @@ const TERMS: Record<string, Entry> = {
   'פלא יועץ': ['Pele Yoetz', 'Pélé Yoets', 'Pele Yoetz'],
   'מוסר': ['Mussar', 'Moussar', 'Musar'],
   'נביא': ['Prophets', 'Prophètes', 'Profetas'],
-  'נ"ך': ['Tanach', 'Tanakh', 'Tanaj'],
+  'נ"ך': ['Nach', 'Nakh', 'Naj'],
   'תנ"ך': ['Tanach', 'Tanakh', 'Tanaj'],
   'תנך': ['Tanach', 'Tanakh', 'Tanaj'],
   'שולחן ערוך': ['Shulchan Aruch', 'Choulkhan Aroukh', 'Shulján Aruj'],
