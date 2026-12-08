@@ -16,7 +16,8 @@ import EditListingButton from '../../components/EditListingButton';
 import { useNavigateTo } from '../../hooks/useNavigateTo';
 import { Mikveh, DayKey } from '../../types';
 import { getMikveh } from '../../services/mikvaot';
-import { hoursTextForDay, hasPublishedHours, openStatus } from '../../utils/appointmentSlots';
+import { hoursTextForDay, hasPublishedHours, hasSeasonalHours, openStatus } from '../../utils/appointmentSlots';
+import { isSummerTime, SEASON_LABEL } from '../../utils/prayerUtils';
 import { useAppForegroundTick } from '../../hooks/useAppForegroundTick';
 import { useAuth } from '../../context/AuthContext';
 import { useTodayZmanim } from '../../hooks/useTodayZmanim';
@@ -63,6 +64,7 @@ export default function MikvehDetailScreen() {
   const [mikveh,  setMikveh]  = useState<Mikveh | null>(null);
   const [loading, setLoading] = useState(true);
   const todayZmanim = useTodayZmanim(mikveh?.cityId ?? '');
+  const [pickedSummer, setPickedSummer] = useState<boolean | null>(null);
   useAppForegroundTick(); // re-read the clock when the app comes back
 
   function handleBookPress() {
@@ -158,6 +160,9 @@ export default function MikvehDetailScreen() {
   const todayKey      = DAY_KEYS[todayIdx];
   const todayHours    = hoursTextForDay(mikveh.hoursSchedule, todayKey, todayZmanim);
   const hoursKnown    = hasPublishedHours(mikveh);
+  const summerNow     = isSummerTime();
+  const seasonal      = hasSeasonalHours(mikveh.hoursSchedule);
+  const shownSummer   = pickedSummer ?? summerNow;
   const isClosedToday = hoursKnown && todayHours === 'סגור';
   const status        = openStatus(mikveh, new Date(), todayZmanim);
   // Same pill as BusinessDetailScreen: open now, opens later today, or closed.
@@ -296,6 +301,24 @@ export default function MikvehDetailScreen() {
               </TouchableOpacity>
             )}
 
+            {/* Attendants */}
+            {(mikveh.contacts ?? []).filter((c) => c.name).map((c, i) => (
+              <TouchableOpacity
+                key={i}
+                style={styles.metaRow}
+                onPress={() => Linking.openURL(`tel:${c.phone}`)}
+                disabled={!c.phone}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="person-outline" size={15} color={Colors.textSecondary} />
+                <Text style={styles.metaLabel}>
+                  {mikveh.type === 'women' ? tr("בלנית:") : mikveh.type === 'men' ? tr("בלן:") : tr("איש קשר:")}
+                </Text>
+                <Text style={styles.metaValue}>{c.name}</Text>
+                {!!c.phone && <Text style={[styles.metaValue, { color: Colors.mikveh }]}>{c.phone}</Text>}
+              </TouchableOpacity>
+            ))}
+
             {/* Description */}
             {!!mikveh.description && (
               <Text style={styles.description}>{mikveh.description}</Text>
@@ -369,9 +392,26 @@ export default function MikvehDetailScreen() {
             </View>
           ) : (
           <View style={styles.hoursCard}>
+            {seasonal && (
+              <View style={styles.seasonRow}>
+                {[true, false].map((summer) => (
+                  <TouchableOpacity
+                    key={String(summer)}
+                    style={[styles.seasonBtn, shownSummer === summer && styles.seasonBtnOn]}
+                    onPress={() => setPickedSummer(summer)}
+                  >
+                    <Text style={[styles.seasonTxt, shownSummer === summer && styles.seasonTxtOn]}>
+                      {summer ? SEASON_LABEL.summer : SEASON_LABEL.winter}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
             {DAY_KEYS.map((key, i) => {
-              const isToday = i === todayIdx;
-              const hours   = hoursTextForDay(mikveh.hoursSchedule, key, todayZmanim);
+              // The other season's week is not "today", and today's zmanim do not apply to it.
+              const current = shownSummer === summerNow;
+              const isToday = current && i === todayIdx;
+              const hours   = hoursTextForDay(mikveh.hoursSchedule, key, current ? todayZmanim : null, shownSummer);
               const closed  = hours === 'סגור';
               return (
                 <View key={key} style={[styles.hoursRow, isToday && styles.hoursRowToday]}>
@@ -417,6 +457,11 @@ export default function MikvehDetailScreen() {
 const styles = StyleSheet.create({
 
   container: { flex: 1, backgroundColor: Colors.background },
+  seasonRow:   { flexDirection: 'row', gap: 8, paddingVertical: 8 },
+  seasonBtn:   { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: Radius.full, borderWidth: 1.5, borderColor: Colors.border },
+  seasonBtnOn: { backgroundColor: Colors.mikveh, borderColor: Colors.mikveh },
+  seasonTxt:   { fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
+  seasonTxtOn: { color: Colors.white },
   loader:    { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.background, gap: 12 },
   notFound:  { fontSize: 15, color: Colors.textSecondary, fontWeight: '600' },
 

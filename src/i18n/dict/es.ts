@@ -1229,5 +1229,13 @@ const dict: Record<string, string> = {
   "עד {{n}} מקומות": "Hasta {{n}} plazas",
   "איש קשר: {{name}}": "Contacto: {{name}}",
   "אולם להשכרה": "Salón en alquiler",
+  "בלנית:": "Balanit:",
+  "בלן:": "Balán:",
+  "איש קשר:": "Contacto:",
+  "באיזו עונה": "Qué temporada",
+  "כל השנה": "Todo el año",
+  "קיץ בלבד": "Solo verano",
+  "חורף בלבד": "Solo invierno",
+  "שונה בקיץ ובחורף": "Distinto en verano e invierno",
 };
 export default dict;

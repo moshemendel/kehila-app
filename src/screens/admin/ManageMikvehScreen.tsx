@@ -170,6 +170,7 @@ function EditForm({ mikveh, onBack }: { mikveh: Mikveh; onBack: () => void }) {
             <Text style={s.sectionTitle}>שעות פתיחה</Text>
             <View style={s.card}>
               <HoursScheduleEditor
+                seasons
                 value={form.hoursSchedule ?? []}
                 onChange={(v) => set('hoursSchedule', v)}
               />

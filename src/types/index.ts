@@ -641,7 +641,14 @@ export interface HoursBlock {
   endAnchor?: ZmanimAnchor;
   endOffsetMin?: number;
   endProportional?: boolean;
+  /** Runs only on that side of the clock change. Absent = all year. */
+  season?: 'summer' | 'winter';
+  /** Different hours on the winter clock; the block's own fields are then summer. */
+  winter?: HoursTiming;
 }
+
+export type HoursTiming = Pick<HoursBlock,
+  'start' | 'end' | 'startAnchor' | 'startOffsetMin' | 'startProportional' | 'endAnchor' | 'endOffsetMin' | 'endProportional'>;
 
 /** Stored inline in the Mikveh document — appointment-specific settings only.
  *  The actual schedule lives on Mikveh.hoursSchedule (shared with general display). */

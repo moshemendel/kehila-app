@@ -4,8 +4,8 @@ import { AppAlert as Alert } from './AppAlert';
 
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
-import { DayKey, HoursBlock, ZmanimAnchor } from '../types';
-import { formatAnchorFormula } from '../utils/prayerUtils';
+import { DayKey, HoursBlock, HoursTiming, ZmanimAnchor } from '../types';
+import { formatAnchorFormula, SEASON_LABEL } from '../utils/prayerUtils';
 import TimePicker from './TimePicker';
 import Dropdown from './Dropdown';
 import { tr } from '../i18n/tr';
@@ -33,8 +33,25 @@ function makeId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** The block's hours with its season, or both seasons' hours. */
+function describeBlock(block: HoursBlock): string {
+  if (block.winter) {
+    return `${SEASON_LABEL.summer} ${formatBlockFormula(block)}\n${SEASON_LABEL.winter} ${formatBlockFormula(block.winter)}`;
+  }
+  const hours = formatBlockFormula(block);
+  return block.season ? `${hours}\n${SEASON_LABEL[block.season]}` : hours;
+}
+
+function timingOf(b: HoursTiming): HoursTiming {
+  return {
+    start: b.start, end: b.end,
+    startAnchor: b.startAnchor, startOffsetMin: b.startOffsetMin, startProportional: b.startProportional,
+    endAnchor: b.endAnchor, endOffsetMin: b.endOffsetMin, endProportional: b.endProportional,
+  };
+}
+
 /** Formula text for a whole block's two boundaries, e.g. "שקיעה -30 – 22:00". */
-function formatBlockFormula(block: HoursBlock): string {
+function formatBlockFormula(block: HoursTiming): string {
   const start = block.startAnchor ? formatAnchorFormula(block.startAnchor, block.startOffsetMin ?? 0, block.startProportional) : block.start;
   const end   = block.endAnchor   ? formatAnchorFormula(block.endAnchor,   block.endOffsetMin ?? 0,   block.endProportional)   : block.end;
   return `${start}–${end}`;
@@ -123,6 +140,8 @@ function BoundaryEditor({
 export interface HoursScheduleEditorProps {
   value: HoursBlock[];
   onChange: (blocks: HoursBlock[]) => void;
+  /** Offer separate summer / winter-clock hours. */
+  seasons?: boolean;
 }
 
 // Flexible opening-hours editor: each block is a time range applied to
@@ -131,11 +150,33 @@ export interface HoursScheduleEditorProps {
 // boundary (start/end) can independently be a fixed clock time or relative
 // to a halachic anchor (e.g. "30 min before sunset"), mirroring the anchor
 // model already used for synagogue prayer times.
-export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEditorProps) {
+export default function HoursScheduleEditor({ value, onChange, seasons }: HoursScheduleEditorProps) {
   const [draft, setDraft] = useState<HoursBlock | null>(null);
+  const [side, setSide] = useState<'summer' | 'winter'>('summer');
+  // The hours the two boundary editors show and change.
+  const timing = draft ? (side === 'winter' && draft.winter ? draft.winter : draft) : null;
+
+  function setTiming(patch: Partial<HoursTiming>) {
+    setDraft((d) => {
+      if (!d) return d;
+      return side === 'winter' && d.winter ? { ...d, winter: { ...d.winter, ...patch } } : { ...d, ...patch };
+    });
+  }
+
+  function editBlock(block: HoursBlock | null) {
+    setSide('summer');
+    setDraft(block);
+  }
+
+  function pickSeason(key: 'all' | 'summer' | 'winter' | 'split') {
+    if (!draft) return;
+    setSide('summer');
+    if (key === 'split') setDraft({ ...draft, season: undefined, winter: draft.winter ?? timingOf(draft) });
+    else setDraft({ ...draft, season: key === 'all' ? undefined : key, winter: undefined });
+  }
 
   function openNew() {
-    setDraft({ id: makeId(), days: [], start: '18:00', end: '22:00' });
+    editBlock({ id: makeId(), days: [], start: '18:00', end: '22:00' });
   }
 
   function toggleDay(day: DayKey) {
@@ -153,7 +194,8 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
     if (draft.days.length === 0) { Alert.alert(tr("שגיאה"), tr("יש לבחור לפחות יום אחד")); return; }
     // Can't compare unresolved anchor-relative times as strings — only
     // validate ordering when both boundaries are fixed clock times.
-    if (!draft.startAnchor && !draft.endAnchor && draft.start >= draft.end) {
+    const badOrder = (t: HoursTiming) => !t.startAnchor && !t.endAnchor && t.start >= t.end;
+    if (badOrder(draft) || (draft.winter && badOrder(draft.winter))) {
       Alert.alert(tr("שגיאה"), tr("שעת הפתיחה חייבת להיות לפני שעת הסגירה")); return;
     }
     const exists = value.some((b) => b.id === draft.id);
@@ -183,8 +225,8 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
               </View>
             ))}
           </View>
-          <Text style={s.blockHours}>{formatBlockFormula(block)}</Text>
-          <TouchableOpacity onPress={() => setDraft({ ...block })} hitSlop={HIT_SLOP} style={s.blockBtn}>
+          <Text style={s.blockHours}>{describeBlock(block)}</Text>
+          <TouchableOpacity onPress={() => editBlock({ ...block })} hitSlop={HIT_SLOP} style={s.blockBtn}>
             <Ionicons name="pencil-outline" size={16} color={Colors.textSecondary} />
           </TouchableOpacity>
           <TouchableOpacity onPress={() => deleteBlock(block.id)} hitSlop={HIT_SLOP} style={s.blockBtn}>
@@ -212,28 +254,57 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
             })}
           </View>
 
+          {seasons && (
+            <>
+              <Text style={s.draftLabel}>{tr("באיזו עונה")}</Text>
+              <View style={s.modeRow}>
+                {([
+                  { key: 'all', label: tr("כל השנה"), active: !draft.winter && !draft.season },
+                  { key: 'summer', label: tr("קיץ בלבד"), active: !draft.winter && draft.season === 'summer' },
+                  { key: 'winter', label: tr("חורף בלבד"), active: !draft.winter && draft.season === 'winter' },
+                  { key: 'split', label: tr("שונה בקיץ ובחורף"), active: !!draft.winter },
+                ] as const).map(({ key, label, active }) => (
+                  <TouchableOpacity key={key} style={[s.modeBtn, active && s.modeBtnOn]} onPress={() => pickSeason(key)}>
+                    <Text style={[s.modeBtnTxt, active && s.modeBtnTxtOn, { textAlign: 'center' }]}>{label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              {draft.winter && (
+                <View style={s.modeRow}>
+                  {(['summer', 'winter'] as const).map((k) => (
+                    <TouchableOpacity key={k} style={[s.modeBtn, side === k && s.modeBtnOn]} onPress={() => setSide(k)}>
+                      <Text style={[s.modeBtnTxt, side === k && s.modeBtnTxtOn]}>{SEASON_LABEL[k]}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+            </>
+          )}
+
           <BoundaryEditor
+            key={`start-${side}`}
             label={tr("פתיחה")}
-            time={draft.start}
-            anchor={draft.startAnchor}
-            offsetMin={draft.startOffsetMin}
-            proportional={draft.startProportional}
-            onSetFixed={(t) => setDraft({ ...draft, start: t, startAnchor: undefined, startOffsetMin: undefined, startProportional: undefined })}
-            onSetAnchor={(a) => setDraft({ ...draft, start: '', startAnchor: a, startOffsetMin: draft.startOffsetMin ?? 0 })}
-            onSetOffset={(o) => setDraft({ ...draft, startOffsetMin: o })}
-            onSetProportional={(p) => setDraft({ ...draft, startProportional: p })}
+            time={timing!.start}
+            anchor={timing!.startAnchor}
+            offsetMin={timing!.startOffsetMin}
+            proportional={timing!.startProportional}
+            onSetFixed={(t) => setTiming({ start: t, startAnchor: undefined, startOffsetMin: undefined, startProportional: undefined })}
+            onSetAnchor={(a) => setTiming({ start: '', startAnchor: a, startOffsetMin: timing!.startOffsetMin ?? 0 })}
+            onSetOffset={(o) => setTiming({ startOffsetMin: o })}
+            onSetProportional={(p) => setTiming({ startProportional: p })}
           />
 
           <BoundaryEditor
+            key={`end-${side}`}
             label={tr("סגירה")}
-            time={draft.end}
-            anchor={draft.endAnchor}
-            offsetMin={draft.endOffsetMin}
-            proportional={draft.endProportional}
-            onSetFixed={(t) => setDraft({ ...draft, end: t, endAnchor: undefined, endOffsetMin: undefined, endProportional: undefined })}
-            onSetAnchor={(a) => setDraft({ ...draft, end: '', endAnchor: a, endOffsetMin: draft.endOffsetMin ?? 0 })}
-            onSetOffset={(o) => setDraft({ ...draft, endOffsetMin: o })}
-            onSetProportional={(p) => setDraft({ ...draft, endProportional: p })}
+            time={timing!.end}
+            anchor={timing!.endAnchor}
+            offsetMin={timing!.endOffsetMin}
+            proportional={timing!.endProportional}
+            onSetFixed={(t) => setTiming({ end: t, endAnchor: undefined, endOffsetMin: undefined, endProportional: undefined })}
+            onSetAnchor={(a) => setTiming({ end: '', endAnchor: a, endOffsetMin: timing!.endOffsetMin ?? 0 })}
+            onSetOffset={(o) => setTiming({ endOffsetMin: o })}
+            onSetProportional={(p) => setTiming({ endProportional: p })}
           />
 
           <View style={s.draftActions}>

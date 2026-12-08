@@ -1,6 +1,6 @@
 import { tr } from '../i18n/tr';
 import { DayKey, HoursBlock, OpeningHours } from '../types';
-import { resolveSlotTime, formatAnchorFormula } from './prayerUtils';
+import { resolveSlotTime, formatAnchorFormula, isSummerTime } from './prayerUtils';
 import { ZmanimResult } from './zmanim';
 
 // ─── Slot generation ──────────────────────────────────────────────────────────
@@ -62,13 +62,34 @@ function formatBlockFormula(block: HoursBlock): string {
   return `${start}–${end}`;
 }
 
+/** The blocks in force on a weekday on one side of the clock change, with each
+ *  block's winter timing already applied when that side is winter. */
+export function blocksForDay(hoursSchedule: HoursBlock[] | undefined, day: DayKey, summer: boolean): HoursBlock[] {
+  return (hoursSchedule ?? [])
+    .filter((b) => b.days.includes(day) && (!!b.winter || !b.season || (b.season === 'summer') === summer))
+    .map((b) => {
+      const w = b.winter;
+      if (!w || summer) return b;
+      // Every field is assigned, so a fixed winter time does not inherit a summer anchor.
+      return {
+        ...b, start: w.start, end: w.end,
+        startAnchor: w.startAnchor, startOffsetMin: w.startOffsetMin, startProportional: w.startProportional,
+        endAnchor: w.endAnchor, endOffsetMin: w.endOffsetMin, endProportional: w.endProportional,
+      };
+    });
+}
+
+export function hasSeasonalHours(hoursSchedule: HoursBlock[] | undefined): boolean {
+  return (hoursSchedule ?? []).some((b) => !!b.season || !!b.winter);
+}
+
 /** All bookable base-slot times for a date, derived from whichever hour blocks
  *  apply to that day of the week (a day can be covered by more than one block). */
 export function slotsForDate(
   hoursSchedule: HoursBlock[] | undefined, dateStr: string, durationMin: number, zmanim?: ZmanimResult | null,
 ): string[] {
   const day    = dayKeyFromDate(dateStr);
-  const blocks = (hoursSchedule ?? []).filter((b) => b.days.includes(day));
+  const blocks = blocksForDay(hoursSchedule, day, isSummerTime(parseLocalDate(dateStr)));
   const all    = blocks.flatMap((b) => {
     const resolved = resolveHoursBlock(b, zmanim);
     return resolved ? generateSlots(resolved.start, resolved.end, durationMin) : [];
@@ -129,8 +150,11 @@ const DAY_KEYS: DayKey[] = [
  *  Anchor-relative boundaries resolve to real times when `zmanim` is supplied;
  *  otherwise (or while zmanim is still loading) they fall back to a formula
  *  like "שקיעה -30 – 22:00". */
-export function hoursTextForDay(hoursSchedule: HoursBlock[] | undefined, day: DayKey, zmanim?: ZmanimResult | null): string {
-  const blocks = (hoursSchedule ?? []).filter((b) => b.days.includes(day));
+export function hoursTextForDay(
+  hoursSchedule: HoursBlock[] | undefined, day: DayKey, zmanim?: ZmanimResult | null,
+  summer: boolean = isSummerTime(),
+): string {
+  const blocks = blocksForDay(hoursSchedule, day, summer);
   if (!blocks.length) return 'סגור';
   return blocks.map((b) => {
     const resolved = resolveHoursBlock(b, zmanim);
@@ -268,11 +292,12 @@ function dayRanges(
   business: { hoursSchedule?: HoursBlock[]; openingHours?: OpeningHours },
   day: DayKey,
   zmanim?: ZmanimResult | null,
+  summer: boolean = isSummerTime(),
 ): [number, number][] | null {
   const span = (s: number, e: number): [number, number] => [s, e <= s ? e + 1440 : e];
   if (business.hoursSchedule?.length) {
     const out: [number, number][] = [];
-    for (const b of business.hoursSchedule.filter((x) => x.days.includes(day))) {
+    for (const b of blocksForDay(business.hoursSchedule, day, summer)) {
       const r = resolveHoursBlock(b, zmanim);
       if (!r) return null;
       const [sh, sm] = r.start.split(':').map(Number);
@@ -304,11 +329,12 @@ export function openStatus(
   const yesterday = DAY_KEYS[(now.getDay() + 6) % 7];
   const nowMin = now.getHours() * 60 + now.getMinutes();
 
-  const ranges = dayRanges(business, today, zmanim);
+  const ranges = dayRanges(business, today, zmanim, isSummerTime(now));
   if (ranges === null) return { kind: 'unclear' };
   // Last night's range still running into this morning. Yesterday's zmanim
   // are not at hand, so an anchored overnight range there is simply skipped.
-  for (const [, e] of dayRanges(business, yesterday, null) ?? []) {
+  const lastNight = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  for (const [, e] of dayRanges(business, yesterday, null, isSummerTime(lastNight)) ?? []) {
     if (e > 1440 && nowMin < e - 1440) return { kind: 'open', until: hhmm(e) };
   }
 
