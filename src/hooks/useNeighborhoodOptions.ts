@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { doc, getDoc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db } from '../services/firebase';
+import { useAuth } from '../context/AuthContext';
 
 // Mirrors useNusachOptions — a city's neighborhood list lives on the city doc
 // itself (City.neighborhoods) so every screen that needs to pick one (mikveh,
@@ -9,6 +10,12 @@ import { db } from '../services/firebase';
 export function useNeighborhoodOptions(cityId: string | undefined) {
   const [options, setOptions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const { appUser } = useAuth();
+  // The list lives on the city record, which firestore.rules lets only
+  // super_admin / dev and that city's city_admin write.
+  const roles = appUser?.roles ?? (appUser?.role ? [appUser.role] : []);
+  const canAdd = roles.includes('super_admin') || roles.includes('dev')
+    || (roles.includes('city_admin') && appUser?.homeCityId === cityId);
 
   useEffect(() => {
     if (!cityId) { setLoading(false); return; }
@@ -29,5 +36,5 @@ export function useNeighborhoodOptions(cityId: string | undefined) {
     return true;
   };
 
-  return { options, loading, addOption };
+  return { options, loading, addOption, canAdd };
 }

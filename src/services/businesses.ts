@@ -306,7 +306,10 @@ export async function getBusiness(id: string): Promise<Business | null> {
 }
 
 export async function updateBusiness(id: string, data: Partial<Business>): Promise<void> {
-  await updateDoc(doc(db, COL, id), { ...sanitize(data), updatedAt: serverTimestamp() });
+  // `id` is the document's name, not a field: a whole-business form carries it,
+  // and the rules refuse a save that adds it with any other value.
+  const { id: _id, ...fields } = data;
+  await updateDoc(doc(db, COL, id), { ...sanitize(fields), updatedAt: serverTimestamp() });
 }
 
 export async function addBusiness(data: Omit<Business, 'id'>): Promise<string> {

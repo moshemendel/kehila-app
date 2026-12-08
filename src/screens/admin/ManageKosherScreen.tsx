@@ -307,12 +307,16 @@ function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
         ...(rabbanutReactivated ? { isHidden: false } : {}),
       });
 
-      if (certChanges.length > 0) {
+      // Publishing a change belongs to the kashrut authority, not the mashgiach
+      // (canEditIdentity is that authority; the rules refuse anyone else).
+      if (certChanges.length > 0 && canEditIdentity) {
         // Let the admin choose which alerts to publish
         setAlertsToConfirm(certChanges);
         setSelectedAlerts(new Set(certChanges.map((_, i) => i))); // all checked by default
       } else {
-        Alert.alert('✓ נשמר', 'פרטי הכשרות עודכנו בהצלחה', [{ text: 'אישור', onPress: onBack }]);
+        Alert.alert('✓ נשמר', certChanges.length > 0
+          ? 'פרטי הכשרות עודכנו. פרסום העדכון לציבור נעשה על ידי אחראי הכשרות.'
+          : 'פרטי הכשרות עודכנו בהצלחה', [{ text: 'אישור', onPress: onBack }]);
       }
     } catch (e: any) {
       Alert.alert('שגיאה', e.message);

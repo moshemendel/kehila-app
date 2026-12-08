@@ -42,7 +42,7 @@ function EditForm({ mikveh, onBack }: { mikveh: Mikveh; onBack: () => void }) {
   const [form, setForm] = useState<Mikveh>({ ...mikveh });
   const [saving, setSaving] = useState(false);
   const [editingLoc, setEditingLoc] = useState(false);
-  const { options: neighborhoodOptions, addOption: addNeighborhood } = useNeighborhoodOptions(mikveh.cityId);
+  const { options: neighborhoodOptions, addOption: addNeighborhood, canAdd: canAddNeighborhood } = useNeighborhoodOptions(mikveh.cityId);
   const [neighborhoodPickerOpen, setNeighborhoodPickerOpen] = useState(false);
 
   function set(key: keyof Mikveh, value: any) {
@@ -117,7 +117,7 @@ function EditForm({ mikveh, onBack }: { mikveh: Mikveh; onBack: () => void }) {
             visible={neighborhoodPickerOpen}
             options={neighborhoodOptions}
             selected={form.neighborhood}
-            canAdd={isAdmin}
+            canAdd={canAddNeighborhood}
             onSelect={(name) => set('neighborhood', name)}
             onAddNew={addNeighborhood}
             onClose={() => setNeighborhoodPickerOpen(false)}

@@ -48,7 +48,7 @@ export default function GemachEditModal({ gemach, visible, onClose, onSaved, onD
   const [description,  setDescription]  = useState(gemach.description ?? '');
   const [isActive,     setIsActive]     = useState(gemach.isActive);
   const [saving,       setSaving]       = useState(false);
-  const { options: neighborhoodOptions, addOption: addNeighborhood } = useNeighborhoodOptions(gemach.cityId);
+  const { options: neighborhoodOptions, addOption: addNeighborhood, canAdd: canAddNeighborhood } = useNeighborhoodOptions(gemach.cityId);
   const [neighborhoodPickerOpen, setNeighborhoodPickerOpen] = useState(false);
 
   // Re-seed the form whenever a different gemach (or a fresh copy) is opened.
@@ -160,7 +160,7 @@ export default function GemachEditModal({ gemach, visible, onClose, onSaved, onD
           visible={neighborhoodPickerOpen}
           options={neighborhoodOptions}
           selected={neighborhood || undefined}
-          canAdd
+          canAdd={canAddNeighborhood}
           onSelect={(name) => setNeighborhood(name ?? '')}
           onAddNew={addNeighborhood}
           onClose={() => setNeighborhoodPickerOpen(false)}

@@ -1543,7 +1543,7 @@ function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName }: {
   const { areas: synAreas } = useAreas(syn.cityId);
   const [showAddNusach, setShowAddNusach] = useState(false);
   const [newNusachText, setNewNusachText] = useState('');
-  const { options: neighborhoodOptions, addOption: addNeighborhood } = useNeighborhoodOptions(syn.cityId);
+  const { options: neighborhoodOptions, addOption: addNeighborhood, canAdd: canAddNeighborhood } = useNeighborhoodOptions(syn.cityId);
   const [neighborhoodPickerOpen, setNeighborhoodPickerOpen] = useState(false);
 
   const toArr = (v: unknown): string[] =>
@@ -1930,7 +1930,7 @@ function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName }: {
             visible={neighborhoodPickerOpen}
             options={neighborhoodOptions}
             selected={form.neighborhood}
-            canAdd={isAdmin}
+            canAdd={canAddNeighborhood}
             onSelect={(name) => set('neighborhood', name)}
             onAddNew={addNeighborhood}
             onClose={() => setNeighborhoodPickerOpen(false)}

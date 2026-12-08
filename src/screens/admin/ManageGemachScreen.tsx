@@ -77,7 +77,7 @@ export default function ManageGemachScreen() {
   const [editId,   setEditId]   = useState<string | null>(null);
   const [form,     setForm]     = useState(EMPTY_FORM);
   const [saving,   setSaving]   = useState(false);
-  const { options: neighborhoodOptions, addOption: addNeighborhood } = useNeighborhoodOptions(cityId);
+  const { options: neighborhoodOptions, addOption: addNeighborhood, canAdd: canAddNeighborhood } = useNeighborhoodOptions(cityId);
   const [neighborhoodPickerOpen, setNeighborhoodPickerOpen] = useState(false);
 
   // ── Load ──────────────────────────────────────────────────────────────────
@@ -361,7 +361,7 @@ export default function ManageGemachScreen() {
               visible={neighborhoodPickerOpen}
               options={neighborhoodOptions}
               selected={form.neighborhood || undefined}
-              canAdd
+              canAdd={canAddNeighborhood}
               onSelect={(name) => setField('neighborhood', name ?? '')}
               onAddNew={addNeighborhood}
               onClose={() => setNeighborhoodPickerOpen(false)}

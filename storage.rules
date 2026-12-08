@@ -78,11 +78,12 @@ service firebase.storage {
     // ── Business gallery ──────────────────────────────────────────────────────
     // Gallery images are `images`/`imageUrl` on the business document, which
     // firestore.rules puts in bizOperationsKeys() — the shop's own day-to-day.
-    // So: the assigned operator, or content management. Membership in
+    // So: the assigned operator, content management, or a kosher_manager, who
+    // edits shops that have no operator (not city-scoped here). Membership in
     // managedRestaurantIds is the grant, whatever else the account is — the
     // same test operatesBusiness() applies, and admin-written like the above.
     function managesBusinessGallery(bizId) {
-      return isContentManager() ||
+      return isContentManager() || hasRole('kosher_manager') ||
         (isSignedIn() && bizId in userDoc().get('managedRestaurantIds', []));
     }
     match /businesses/{bizId}/gallery/{file} {

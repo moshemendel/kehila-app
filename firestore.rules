@@ -220,7 +220,12 @@ service cloud.firestore {
         .concat(supervisesBusiness(bizId) ? bizKashrutKeys() : [])
         .concat(operatesBusiness(bizId) ? bizOperationsKeys() : [])
         // Correcting the app's translations (console): dev and super admins only.
-        .concat(isSuperAdminRole() ? ['translations'] : []);
+        .concat(isSuperAdminRole() ? ['translations'] : [])
+        // Installed apps send the document's own id along with a whole-business
+        // save (ManageBusinessScreen). Allowed for whoever runs the listing, and
+        // only with the right value — see the update rule.
+        .concat(managesContentIn(bizCityId) || hasCityRole('kosher_manager', bizCityId)
+                  || operatesBusiness(bizId) ? ['id'] : []);
     }
     function managesBusiness(bizId, bizCityId) {
       return isSignedIn() && (
@@ -504,7 +509,9 @@ service cloud.firestore {
       // kashrut manager was refused with the same error as a stranger.
       allow update: if isSignedIn()
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(bizWritableKeys(bizId, resource.data.cityId));
+             .hasOnly(bizWritableKeys(bizId, resource.data.cityId))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['id'])
+            || request.resource.data.id == bizId);
       // A listing exists because it is certified, so removing it is a kashrut
       // act, not an operational one — an operator closing for the season hides
       // the business (isHidden, already driven by the rabbanut certificate's
