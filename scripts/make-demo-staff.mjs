@@ -27,6 +27,7 @@ const first = async (col, extra) => {
 const syn = await first('synagogues'), mik = await first('mikvaot'), biz = await first('businesses');
 
 const STAFF = [
+  ['city_admin', 'מנהל עיר הדגמה', {}],
   ['gabbai', 'גבאי הדגמה', { managedSynagogueIds: [syn] }],
   ['mikveh_attendant', 'בלנית הדגמה', { managedMikvehIds: [mik] }],
   ['business_manager', 'בעל עסק הדגמה', { managedRestaurantIds: [biz] }],

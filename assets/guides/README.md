@@ -10,3 +10,7 @@ Record + build (demo city `demo-maale-adumim`, console dev server on :5173):
 Accounts: `node scripts/make-demo-staff.mjs --apply`; passwords live in the gitignored credentials.local.json.
 
 App segment (phone over USB, signed-out login screen): `python tools/guides/app-login.py` -> assets/guides/common-login/app-login.mp4
+
+Manager guides: `events-manager-1` needs `node scripts/reset-guide-demo.mjs --seed-pending` before recording;
+`city-admin-1-users` needs the demo city_admin (`node scripts/make-demo-staff.mjs --apply`).
+Final voice: record the blocks in elevenlabs-scripts.md, then `python scripts/import_guide_narration.py <name>`.
