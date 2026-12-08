@@ -1,6 +1,6 @@
 import { doc, getDoc, getDocs, setDoc, deleteDoc, collection, updateDoc, deleteField } from 'firebase/firestore';
 import { db } from './firebase';
-import { City } from '../types';
+import { City, TaharaRabbi } from '../types';
 import type { ZmanimSettings } from '../utils/zmanim';
 
 const COL = 'cities';
@@ -67,4 +67,14 @@ export async function updateCityZmanim(
     zmanimNote: note ? note : deleteField(),
     zmanimShown: zmanimShown ?? deleteField(),
   });
+}
+
+/** Replaces the whole list; empty removes the field. Empty values are dropped. */
+export async function updateTaharaRabbis(cityId: string, list: TaharaRabbi[]): Promise<void> {
+  const clean = list.map((r) => Object.fromEntries(
+    Object.entries(r)
+      .map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])
+      .filter(([, v]) => v !== undefined && v !== null && v !== ''),
+  ));
+  await updateDoc(doc(db, COL, cityId), { taharaRabbis: clean.length ? clean : deleteField() });
 }

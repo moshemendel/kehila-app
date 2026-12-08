@@ -26,6 +26,8 @@ import ManageSynagogueScreen      from '../screens/admin/ManageSynagogueScreen';
 import ManageAppointmentsScreen   from '../screens/admin/ManageAppointmentsScreen';
 import ManageBusinessScreen from '../screens/admin/ManageBusinessScreen';
 import ManageKosherScreen     from '../screens/admin/ManageKosherScreen';
+import TaharaRabbisScreen     from '../screens/main/TaharaRabbisScreen';
+import ManageTaharaRabbisScreen from '../screens/admin/ManageTaharaRabbisScreen';
 import ManageMikvehScreen     from '../screens/admin/ManageMikvehScreen';
 import ManageEventsScreen     from '../screens/admin/ManageEventsScreen';
 import UserManagementScreen   from '../screens/admin/UserManagementScreen';
@@ -243,6 +245,12 @@ export default function RootNavigator() {
         options={{ ...header(Colors.mikveh), title: tr("מקווה"), contentStyle: stackContentStyle }}
       />
 
+      <Root.Screen
+        name="TaharaRabbis"
+        component={TaharaRabbisScreen}
+        options={{ ...header(Colors.mikveh), title: tr("מורי הוראה"), contentStyle: stackContentStyle }}
+      />
+
       {/* Appointment booking — user-facing slot picker */}
       <Root.Screen
         name="AppointmentBooking"
@@ -297,6 +305,11 @@ export default function RootNavigator() {
         name="ManageMikveh"
         component={ManageMikvehScreen}
         options={{ ...header(Colors.mikveh), title: tr("ניהול מקוואות"), contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ManageTaharaRabbis"
+        component={ManageTaharaRabbisScreen}
+        options={{ ...header(Colors.mikveh), title: 'מורי הוראה', contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageAppointments"

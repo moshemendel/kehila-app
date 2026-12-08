@@ -1243,5 +1243,12 @@ const dict: Record<string, string> = {
   "קיץ בלבד": "Solo verano",
   "חורף בלבד": "Solo invierno",
   "שונה בקיץ ובחורף": "Distinto en verano e invierno",
+  "מורי הוראה": "Rabinos consultores",
+  "מורי הוראה לבדיקת מראות": "Rabinos para revisar mar'ot",
+  "רבנים לבדיקת מראות, לפי רשימת המועצה הדתית. מומלץ לתאם טלפונית.": "Rabinos que revisan mar'ot (manchas), según la lista del consejo religioso. Conviene coordinar antes por teléfono.",
+  "רשימה": "Lista",
+  "מפה": "Mapa",
+  "רב העיר": "Rabino de la ciudad",
+  "רב קהילה": "Rabino de comunidad",
 };
 export default dict;

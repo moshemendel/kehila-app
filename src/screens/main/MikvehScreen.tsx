@@ -21,6 +21,7 @@ import { useCity } from '../../hooks/useCity';
 import { Colors, Spacing, Radius } from '../../utils/theme';
 import { haversineKm, formatDist } from '../../utils/location';
 import { tr } from '../../i18n/tr';
+import { fwdIcon } from '../../i18n';
 
 const TYPE_LABELS: Record<string, string> = {
   get women() { return tr("👩 נשים"); }, get men() { return tr("👨 גברים"); }, get both() { return tr("♾ שניהם"); },
@@ -242,6 +243,13 @@ export default function MikvehScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          {!!city?.taharaRabbis?.length && (
+            <TouchableOpacity style={s.rabbisBtn} onPress={() => navigation.navigate('TaharaRabbis')} activeOpacity={0.8}>
+              <Ionicons name="people-outline" size={20} color={Colors.white} />
+              <Text style={s.rabbisTxt}>{tr("מורי הוראה לבדיקת מראות")}</Text>
+              <Ionicons name={fwdIcon()} size={18} color={Colors.white} />
+            </TouchableOpacity>
+          )}
           {(city?.marriageServices ?? []).map((sv) => (
             <CouncilServiceCard key={sv.id} item={sv} accent={Colors.mikveh} />
           ))}
@@ -344,6 +352,12 @@ const s = StyleSheet.create({
   infoBox:   { backgroundColor: Colors.accentLight, borderRadius: Radius.md, padding: Spacing.md, marginTop: Spacing.sm },
   infoTitle: { fontSize: 14, fontWeight: '700', color: Colors.primaryDark, marginBottom: 4 },
   infoText:  { fontSize: 13, color: Colors.primaryDark, lineHeight: 19 },
+
+  rabbisBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12,
+    backgroundColor: Colors.mikveh, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 13,
+  },
+  rabbisTxt: { flex: 1, fontSize: 15, fontWeight: '700', color: Colors.white },
 
   // ── Map mode ──────────────────────────────────────────────────────────────
 

@@ -414,6 +414,17 @@ export default function ManageMikvehScreen() {
       )}
 
       <ScrollView contentContainerStyle={{ padding: Spacing.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        {/* A city-wide list, so not an attendant's: mirrors the cities rule. */}
+        {isAdmin && !adding && (
+          <TouchableOpacity style={s.apptMgmtBtn} onPress={() => navigation.navigate('ManageTaharaRabbis')} activeOpacity={0.8}>
+            <Ionicons name="people-outline" size={22} color={Colors.mikveh} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.apptMgmtTitle}>מורי הוראה לבדיקת מראות</Text>
+              <Text style={s.apptMgmtSub}>הרשימה שמוצגת בראש המקוואות</Text>
+            </View>
+            <Ionicons name="chevron-back-outline" size={20} color={Colors.textMuted} />
+          </TouchableOpacity>
+        )}
         {adding ? (
           <AddItemModal
             visible

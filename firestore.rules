@@ -329,7 +329,11 @@ service cloud.firestore {
       // save that merely rewrites the same flag still passes).
       allow update: if isSuperAdminRole() ||
         (isCityAdminOf(cityId) &&
-         !('hidden' in request.resource.data.diff(resource.data).affectedKeys()));
+         !('hidden' in request.resource.data.diff(resource.data).affectedKeys())) ||
+        // The rabbis who check stains are part of the mikveh listings: whoever
+        // manages those may change this one field, and nothing else here.
+        ((managesContentIn(cityId) || hasCityRole('mikveh_manager', cityId)) &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['taharaRabbis']));
     }
 
     // ── Areas — a regional council's settlements, or a plain city's own one ──
