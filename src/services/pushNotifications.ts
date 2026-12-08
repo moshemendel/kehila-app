@@ -29,7 +29,7 @@ async function getDeviceId(): Promise<string> {
 // has no reason to page a resident of Ginosar, 20km away. Absent for a
 // single-area tenant, where every send is already city-wide and correct.
 export async function registerPushToken(
-  uid: string, cityId: string, role: string, roles?: string[], homeAreaId?: string,
+  uid: string, cityId: string, role: string, roles?: string[], homeAreaId?: string, lang?: string,
 ): Promise<void> {
   try {
     // THE ONE SOURCE THAT CANNOT LAG. The rule this write must satisfy is
@@ -66,6 +66,7 @@ export async function registerPushToken(
       role,
       roles: roles ?? [role],
       ...(homeAreaId ? { homeAreaId } : {}),
+      ...(lang ? { lang } : {}),
       updatedAt: new Date(),
     });
   } catch (e: any) {
@@ -102,7 +103,17 @@ interface SendPushArgs {
   data?: Record<string, unknown>; areaIds?: string[]; roles?: string[];
   /** Leave out the other gender: 'women' skips men, 'men' skips women. */
   audience?: 'men' | 'women';
+  /** What happened, so the server can word it in each device's language. */
+  template?: PushTemplate;
 }
+
+/** Mirrors functions/src/pushText.ts. */
+export type PushTemplate =
+  | {
+    type: 'kashrut'; businessId: string; businessName: string;
+    changes: { certType: string; direction: 'up' | 'down'; tags: string[]; note?: string }[];
+  }
+  | { type: 'eruv'; status: 'valid' | 'invalid'; name: string; notes?: string };
 
 // The send runs in the sendPush Cloud Function, not here: the browser blocks a
 // direct POST to exp.host (no CORS headers), so the web build could save a
@@ -124,9 +135,10 @@ export async function sendPushToCity(
   data?: Record<string, unknown>,
   areaIds?: string[],
   audience?: 'men' | 'women',
+  template?: PushTemplate,
 ): Promise<void> {
   try {
-    await callSendPush({ cityId, title, body, data, areaIds, audience });
+    await callSendPush({ cityId, title, body, data, areaIds, audience, template });
   } catch (e) {
     console.warn('[Push] sendPushToCity failed:', e);
   }

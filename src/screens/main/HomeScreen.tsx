@@ -413,6 +413,45 @@ export default function HomeScreen() {
   }, [tick, yomTovInfo, city, t]);
 
   // ──────────────────────────────────────────────────────────────────────────
+  // Stays until every update is dismissed. Hidden while kashrut is בקרוב: the
+  // banner links into the feed, and a kashrut alert with no way to see which
+  // business it concerns is worse than no alert at all.
+  const kashrutBanner = kashrutTotal > 0 && !isComingSoon(modules, 'Businesses') && (
+    <TouchableOpacity
+      style={[
+        styles.kashrutBanner,
+        kashrutCount > 0 && hasDowngrade && styles.kashrutBannerWarn,
+        kashrutCount === 0 && styles.kashrutBannerAllRead,
+      ]}
+      onPress={() => (navigation as any).navigate('KashrutUpdates')}
+      activeOpacity={0.85}
+    >
+      {kashrutCount > 0 ? (
+        <View style={[styles.kashrutBadge, hasDowngrade && { backgroundColor: Colors.danger }]}>
+          <Text style={styles.kashrutBadgeTxt}>{kashrutCount}</Text>
+        </View>
+      ) : (
+        <Ionicons name="checkmark-circle" size={24} color={Colors.kosher} />
+      )}
+      <View style={{ flex: 1 }}>
+        <Text style={styles.kashrutTitle}>
+          {kashrutCount > 0 && hasDowngrade ? '⚠️ ' : ''}{t('home.kashrutUpdates')}
+        </Text>
+        <Text style={styles.kashrutSub}>
+          {kashrutCount > 0
+            ? (hasDowngrade ? t('home.kashrutDowngrade') : t('home.kashrutTap'))
+            : t('home.allRead')}
+        </Text>
+      </View>
+      <Ionicons
+        name={fwdIcon()}
+        size={18}
+        color={kashrutCount > 0 && hasDowngrade ? Colors.danger : Colors.kosher}
+      />
+
+    </TouchableOpacity>
+  );
+
   return (
     <View style={styles.container}>
       {/* Fixed colour cap: same shade as the gradient start.
@@ -547,6 +586,9 @@ export default function HomeScreen() {
             recovery, and the user needs to know that before they need it. */}
         <EmailVerificationBanner compact />
 
+        {/* An unread kashrut change affects what someone eats today, so it leads. */}
+        {kashrutCount > 0 && kashrutBanner}
+
         {/* Sefirat HaOmer leads while it is on: it is the one card with a
             deadline tonight. Renders nothing outside the season. */}
         <OmerCard now={now} />
@@ -557,44 +599,8 @@ export default function HomeScreen() {
         {/* ── The resident's quick-access cards ────────────── */}
         {shownCards.map(renderCard)}
 
-        {/* ── Kashrut updates banner — stays until all dismissed ── */}
-        {/* Hidden while kashrut is בקרוב: the banner links into the feed, and a
-            kashrut alert with no way to see which business it concerns is worse
-            than no alert at all. */}
-        {kashrutTotal > 0 && !isComingSoon(modules, 'Businesses') && (
-          <TouchableOpacity
-            style={[
-              styles.kashrutBanner,
-              kashrutCount > 0 && hasDowngrade && styles.kashrutBannerWarn,
-              kashrutCount === 0 && styles.kashrutBannerAllRead,
-            ]}
-            onPress={() => (navigation as any).navigate('KashrutUpdates')}
-            activeOpacity={0.85}
-          >
-            {kashrutCount > 0 ? (
-              <View style={[styles.kashrutBadge, hasDowngrade && { backgroundColor: Colors.danger }]}>
-                <Text style={styles.kashrutBadgeTxt}>{kashrutCount}</Text>
-              </View>
-            ) : (
-              <Ionicons name="checkmark-circle" size={24} color={Colors.kosher} />
-            )}
-            <View style={{ flex: 1 }}>
-              <Text style={styles.kashrutTitle}>
-                {kashrutCount > 0 && hasDowngrade ? '⚠️ ' : ''}{t('home.kashrutUpdates')}
-              </Text>
-              <Text style={styles.kashrutSub}>
-                {kashrutCount > 0
-                  ? (hasDowngrade ? t('home.kashrutDowngrade') : t('home.kashrutTap'))
-                  : t('home.allRead')}
-              </Text>
-            </View>
-            <Ionicons
-              name={fwdIcon()}
-              size={18}
-              color={kashrutCount > 0 && hasDowngrade ? Colors.danger : Colors.kosher}
-            />
-          </TouchableOpacity>
-        )}
+        {/* Once read, the banner steps down to here. */}
+        {kashrutCount === 0 && kashrutBanner}
 
         {/* ── Eruv status banner — shown when status is known ── */}
         {eruvStatus && (

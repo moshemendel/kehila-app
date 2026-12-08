@@ -384,6 +384,8 @@ export default function ManageEruvScreen() {
         notes.trim() || (statusValue === 'valid' ? 'העירוב תקין' : 'העירוב אינו תקין'),
         undefined,
         activeEruv?.areaIds,
+        undefined,
+        { type: 'eruv', status: statusValue, name: eruvLabel(activeEruv), notes: notes.trim() || undefined },
       ).catch(() => {});
     } catch (e: any) {
       Alert.alert('שגיאה', e.message);

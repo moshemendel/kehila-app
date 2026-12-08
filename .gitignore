@@ -115,3 +115,7 @@ data/parked-*.json
 
 # Local docs
 /docs/
+
+# Review sheets sent out to be filled in — working files, not source
+data/kashrut-review-*.csv
+data/*-for-review.xlsx

@@ -6,7 +6,7 @@ import { AppAlert as Alert } from '../../components/AppAlert';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKashrutUpdates } from '../../context/KashrutUpdatesContext';
-import { formatKashrutUpdateTitle as formatTitle, formatKashrutUpdateDetail as formatDetail } from '../../services/kashrutUpdates';
+import { formatKashrutUpdate } from '../../services/kashrutUpdates';
 import { KashrutUpdate } from '../../types';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import { dateLocale } from '../../i18n';
@@ -88,18 +88,17 @@ export default function KashrutUpdatesScreen() {
                     color={accentColor}
                   />
                   <Text style={[s.title, { color: accentColor }]}>
-                    {formatTitle(u)}
+                    {formatKashrutUpdate(u)}
                   </Text>
                 </View>
 
                 {/* ── Content ── */}
                 <Text style={s.biz}>{u.businessName}</Text>
-                <Text style={s.tags}>{formatDetail(u)}</Text>
 
                 {u.note && (
                   <View style={s.noteRow}>
                     <Ionicons name="shield-checkmark-outline" size={13} color={Colors.success} />
-                    <Text style={s.noteText}>{u.note}</Text>
+                    <Text style={s.noteText}>{tr(u.note)}</Text>
                   </View>
                 )}
 

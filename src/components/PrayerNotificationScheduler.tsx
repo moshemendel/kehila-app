@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import Constants from 'expo-constants';
@@ -32,6 +33,11 @@ export default function PrayerNotificationScheduler() {
   const { enabled, settings: notifSettings } = useNotifications();
   const { favorites } = useFavorites();
   const { appUser, firebaseUser, isGuest } = useAuth();
+  // Re-renders on a language switch, so the registration below is renewed.
+  const { i18n } = useTranslation();
+  const lang = i18n.language;
+  // Alerts follow where the person lives, not the city they are looking at.
+  const pushCityId = appUser?.homeCityId || cityId;
 
   const hasPermission    = useRef(false);
   // Tracks *which identity + city* we last registered a token for — a plain boolean would
@@ -49,9 +55,9 @@ export default function PrayerNotificationScheduler() {
    */
   const identity = useRef<{
     uid: string | null; role: string | null; roles: string[] | null;
-    cityId: string; homeAreaId: string | null;
+    cityId: string; homeAreaId: string | null; lang: string;
   }>({
-    uid: null, role: null, roles: null, cityId, homeAreaId: null,
+    uid: null, role: null, roles: null, cityId: pushCityId, homeAreaId: null, lang,
   });
 
   // The roles, as one stable string: appUser.roles is a fresh array on every
@@ -69,9 +75,9 @@ export default function PrayerNotificationScheduler() {
     const role       = appUser?.role  ?? (isGuest ? 'guest' : null);
     const roles      = appUser?.roles ?? (role ? [role] : null);
     const homeAreaId = appUser?.homeAreaId ?? null;
-    identity.current = { uid, role, roles, cityId, homeAreaId };
+    identity.current = { uid, role, roles, cityId: pushCityId, homeAreaId, lang };
 
-    if (!uid || !role || !cityId) return;
+    if (!uid || !role || !pushCityId) return;
     // homeAreaId is part of the key too — picking a settlement for the first
     // time (or switching it) must re-register so an eruv/kashrut send scoped
     // to that area actually reaches this device, the same way a cityId
@@ -80,7 +86,7 @@ export default function PrayerNotificationScheduler() {
     // is matched against the roles stored on the token, so an account appointed
     // gabbai after it first registered would otherwise keep its old roles there
     // and never receive it (until it signed out and in again).
-    const key = `${uid}:${cityId}:${homeAreaId ?? ''}:${rolesKey}`;
+    const key = `${uid}:${pushCityId}:${homeAreaId ?? ''}:${rolesKey}:${lang}`;
     if (registeredForKey.current === key) return;
 
     const timer = setTimeout(async () => {
@@ -105,15 +111,15 @@ export default function PrayerNotificationScheduler() {
       const now = identity.current;
       if (!now.uid || !now.role) return;
       const nowRolesKey = (now.roles ?? (now.role ? [now.role] : [])).slice().sort().join(',');
-      if (`${now.uid}:${now.cityId}:${now.homeAreaId ?? ''}:${nowRolesKey}` !== key) return; // a newer effect owns this
+      if (`${now.uid}:${now.cityId}:${now.homeAreaId ?? ''}:${nowRolesKey}:${now.lang}` !== key) return; // a newer effect owns this
 
       registeredForKey.current = key;
       hasPermission.current = true;
       syncDailyReminders();
-      registerPushToken(now.uid, now.cityId, now.role, now.roles ?? [now.role], now.homeAreaId ?? undefined);
+      registerPushToken(now.uid, now.cityId, now.role, now.roles ?? [now.role], now.homeAreaId ?? undefined, now.lang);
     }, 3000);
     return () => clearTimeout(timer);
-  }, [appUser?.uid, isGuest, firebaseUser?.uid, cityId, appUser?.role, rolesKey, appUser?.homeAreaId]);
+  }, [appUser?.uid, isGuest, firebaseUser?.uid, pushCityId, appUser?.role, rolesKey, appUser?.homeAreaId, lang]);
 
   async function reschedule() {
     if (IS_EXPO_GO || !enabled || !city || synagogues.length === 0) return;

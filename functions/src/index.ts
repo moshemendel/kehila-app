@@ -20,7 +20,8 @@ import * as admin from 'firebase-admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { DECEASED_SOURCES, syncDeceasedSource } from './deceasedSync';
 import { createHash } from 'crypto';
-import { activeKeys, Cert, transitions, updateText } from './kashrutDetect';
+import { activeKeys, Cert, KASHRUT_PUSH_TITLE, pushBody, transitions, updateText } from './kashrutDetect';
+import { PUSH_LANGS, PushTemplate, renderPush } from './pushText';
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -127,6 +128,8 @@ async function recipientUids(report: ContentReport): Promise<string[]> {
 interface TokenEntry {
   docId: string;
   token: string;
+  /** The app's language on that device; absent on versions that did not record it. */
+  lang?: string;
 }
 
 async function tokensForUids(uids: string[]): Promise<TokenEntry[]> {
@@ -580,20 +583,51 @@ async function broadcastEntries(cityId: string, { areaIds, roles, excludeGuests,
       const tokenRoles: string[] = t.roles ?? [t.role];
       if (!tokenRoles.some((r) => roles.includes(r))) return;
     }
-    entries.push({ docId: d.id, token: t.token });
+    entries.push({ docId: d.id, token: t.token, lang: t.lang });
   });
   return entries;
+}
+
+/**
+ * Each device in its own language where the words are fixed (a template); the
+ * publisher's Hebrew for the rest, including devices that never said.
+ */
+async function sendLocalized(
+  entries: TokenEntry[], title: string, body: string, template: PushTemplate | undefined,
+  data: Record<string, unknown>, channelId?: string,
+): Promise<{ ok: number; failReasons: string[] }> {
+  let rest = entries;
+  const total = { ok: 0, failReasons: [] as string[] };
+  const send = async (group: TokenEntry[], t: string, b: string) => {
+    const r = await sendExpoPush(group, t, b, data, channelId);
+    total.ok += r.ok;
+    total.failReasons.push(...r.failReasons);
+  };
+  if (template?.type === 'eruv' || (template?.type === 'kashrut' && Array.isArray(template.changes))) {
+    const translations = template.type === 'kashrut' && template.businessId
+      ? (await db.collection('businesses').doc(template.businessId).get()).data()?.translations
+      : undefined;
+    for (const lang of PUSH_LANGS) {
+      const group = rest.filter((e) => e.lang === lang);
+      if (!group.length) continue;
+      const text = renderPush(template, lang, translations?.[lang]?.name);
+      await send(group, text.title, text.body);
+      rest = rest.filter((e) => e.lang !== lang);
+    }
+  }
+  await send(rest, title, body);
+  return total;
 }
 
 export const sendPush = onCall({ region: REGION }, async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'יש להתחבר.');
 
-  const { cityId, title, body, data, areaIds, roles, excludeGuests, channelId, audience } = (request.data ?? {}) as {
+  const { cityId, title, body, data, areaIds, roles, excludeGuests, channelId, audience, template } = (request.data ?? {}) as {
     cityId?: string; title?: string; body?: string;
     data?: Record<string, unknown>; areaIds?: string[] | null; roles?: string[] | null;
     excludeGuests?: boolean; channelId?: string;
-    audience?: 'men' | 'women';
+    audience?: 'men' | 'women'; template?: PushTemplate;
   };
   if (!cityId || !title) throw new HttpsError('invalid-argument', 'cityId ו-title נדרשים.');
 
@@ -609,7 +643,7 @@ export const sendPush = onCall({ region: REGION }, async (request) => {
 
   const entries = await broadcastEntries(cityId, { areaIds, roles, excludeGuests, audience });
 
-  const { ok, failReasons } = await sendExpoPush(entries, title, body ?? '', data ?? {}, channelId);
+  const { ok, failReasons } = await sendLocalized(entries, title, body ?? '', template, data ?? {}, channelId);
   return { targeted: entries.length, sent: ok, failReasons };
 });
 // ── Kashrut changes waiting to be published ─────────────────────────────────
@@ -738,25 +772,40 @@ export const kashrutChangeAction = onCall({ region: REGION }, async (request) =>
     throw new HttpsError('failed-precondition', 'מצב התעודה השתנה מאז. אין מה לפרסם.');
   }
 
-  const text = updateText({
-    certType: change.certType, issuedBy: change.issuedBy,
-    direction: change.direction, rabbanutActive: active.has('rabbanut'),
-  });
-  // Claiming the record and writing the update together: two taps publish once.
-  await db.runTransaction(async (tx) => {
-    if ((await tx.get(ref)).data()?.status !== 'pending') throw new HttpsError('failed-precondition', 'השינוי כבר טופל.');
-    tx.update(ref, { status: 'published', handledBy: uid });
-    tx.set(db.collection('kashrutUpdates').doc(), {
-      cityId: change.cityId, businessId: change.businessId, businessName: biz.name,
-      direction: change.direction, certType: change.certType, tags: text.tags,
-      ...(text.note ? { note: text.note } : {}),
-      fromChange: id,
-      createdAt: FieldValue.serverTimestamp(),
-      expiresAt: Timestamp.fromMillis(Date.now() + KASHRUT_UPDATE_TTL_DAYS * 24 * 60 * 60 * 1000),
+  // Everything else of this business waiting in the same direction goes out with
+  // it, in one notification: the rabbanut's removal takes the badatz with it.
+  const others = (await db.collection('kashrutChanges').where('businessId', '==', change.businessId).get()).docs
+    .filter((d) => {
+      const c = d.data();
+      return d.id !== id && c.status === 'pending' && c.cityId === change.cityId && c.direction === change.direction
+        && active.has(c.certKey) === (c.direction === 'up') && (manager || c.kind !== 'added');
+    });
+  // Claiming the records and writing the updates together: two taps publish once.
+  const published = await db.runTransaction(async (tx) => {
+    const snaps = await tx.getAll(ref, ...others.map((d) => d.ref));
+    if (snaps[0].data()?.status !== 'pending') throw new HttpsError('failed-precondition', 'השינוי כבר טופל.');
+    return snaps.filter((s) => s.data()?.status === 'pending').map((s) => {
+      const c = s.data()!;
+      const text = updateText({
+        certType: c.certType, issuedBy: c.issuedBy,
+        direction: c.direction, rabbanutActive: active.has('rabbanut'),
+      });
+      tx.update(s.ref, { status: 'published', handledBy: uid });
+      tx.set(db.collection('kashrutUpdates').doc(), {
+        cityId: c.cityId, businessId: c.businessId, businessName: biz.name,
+        direction: c.direction, certType: c.certType, tags: text.tags,
+        ...(text.note ? { note: text.note } : {}),
+        fromChange: s.id,
+        createdAt: FieldValue.serverTimestamp(),
+        expiresAt: Timestamp.fromMillis(Date.now() + KASHRUT_UPDATE_TTL_DAYS * 24 * 60 * 60 * 1000),
+      });
+      return { ...text, certType: c.certType as 'local_rabbanut' | 'badatz', direction: c.direction as 'up' | 'down' };
     });
   });
-  const { ok } = await sendExpoPush(await broadcastEntries(change.cityId),
-    `${biz.name} — ${text.title}`, text.body, { screen: 'Businesses' });
+  const { ok } = await sendLocalized(await broadcastEntries(change.cityId),
+    KASHRUT_PUSH_TITLE, pushBody(biz.name, published),
+    { type: 'kashrut', businessId: change.businessId, businessName: biz.name, changes: published },
+    { screen: 'KashrutUpdates' });
   return { sent: ok };
 });
 

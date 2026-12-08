@@ -36,24 +36,37 @@ export async function createKashrutUpdate(
   return ref.id;
 }
 
-// Shared phrasing so the push notification and the in-app feed (KashrutUpdatesScreen)
-// describe the same change the same way.
+// What residents are told: whether the certificate is there now. One wording for
+// the push and the in-app feed; the console and the server keep the same one.
 type FormattableUpdate = Pick<KashrutUpdate, 'direction' | 'certType' | 'tags'>;
 
-export function formatKashrutUpdateTitle(u: FormattableUpdate): string {
-  const down = u.direction === 'down';
-  if (u.certType === 'local_rabbanut') return down ? tr("שינוי כשרות רבנות") : tr("שדרוג כשרות רבנות");
-  if (u.certType === 'badatz')         return down ? tr("הסרת בד\"ץ")         : tr("הוספת בד\"ץ");
-  return down ? tr("ירידת כשרות") : tr("שדרוג כשרות");
+export const KASHRUT_PUSH_TITLE = 'עדכון כשרות';
+
+export function formatKashrutUpdate(u: FormattableUpdate, t: typeof tr = tr): string {
+  if (u.certType === 'local_rabbanut') {
+    if (u.tags.includes('מהדרין')) return t("כשרות הרבנות היא כעת מהדרין");
+    if (u.tags.includes('רגיל'))   return t("כשרות הרבנות היא כעת רגילה, לא מהדרין");
+    return u.direction === 'down' ? t("הוסרה כשרות הרבנות") : t("כשרות הרבנות בתוקף");
+  }
+  const tag = u.tags.map((x) => t(x)).join(' · ');
+  return u.direction === 'down' ? t("הוסרה כשרות {{tag}}", { tag }) : t("נוספה כשרות {{tag}}", { tag });
 }
 
-export function formatKashrutUpdateDetail(u: FormattableUpdate): string {
-  const tag = u.tags.map((x) => tr(x)).join(' · ');
-  if (u.certType === 'local_rabbanut') {
-    return u.direction === 'up' ? tr("שודרגה ל{{tag}}", { tag }) : tr("שונתה ל{{tag}}", { tag });
+const hebrew = ((key: string, v: Record<string, string> = {}) =>
+  key.replace(/\{\{(\w+)\}\}/g, (_, n) => v[n])) as typeof tr;
+
+// One notification per publish: certificates leaving together are named in one
+// sentence, so a resident is not pinged once per certificate.
+export function kashrutPushBody(businessName: string, changes: (FormattableUpdate & { note?: string })[]): string {
+  const removed = (c: (FormattableUpdate & { note?: string })) => c.direction === 'down' && !c.tags.includes('רגיל');
+  const gone = changes.filter(removed);
+  const parts = changes.filter((c) => gone.length < 2 || !removed(c)).map((c) => formatKashrutUpdate(c, hebrew));
+  if (gone.length > 1) {
+    const names = [...gone]
+      .sort((a, b) => Number(b.certType === 'local_rabbanut') - Number(a.certType === 'local_rabbanut'))
+      .map((c) => (c.certType === 'local_rabbanut' ? 'הרבנות' : c.tags.join(' · ')));
+    parts.unshift(`הוסרה כשרות ${names.slice(0, -1).join(', ')} ו${names[names.length - 1]}`);
   }
-  if (u.certType === 'badatz') {
-    return u.direction === 'up' ? tr("נוסף: {{tag}}", { tag }) : tr("הוסר: {{tag}}", { tag });
-  }
-  return (u.direction === 'down' ? tr("הוסרה כשרות: ") : tr("נוספה כשרות: ")) + tag;
+  const notes = [...new Set(changes.map((c) => c.note).filter(Boolean))];
+  return `${businessName}: ${[...parts, ...notes].join('. ')}`;
 }

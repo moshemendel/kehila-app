@@ -176,6 +176,37 @@ export function isLocalRabbanut(c: KosherCertificate): boolean {
 }
 
 /**
+ * The local rabbanut's certificate is the base one: with it paused, no
+ * additional certificate (badatz) stands. Pausing an additional one says
+ * nothing about the rabbanut.
+ */
+export function rabbanutPaused(certs: KosherCertificate[]): boolean {
+  return certs.some(isLocalRabbanut) && !certs.some(c => isLocalRabbanut(c) && c.isActive);
+}
+
+export function withRabbanutRule(certs: KosherCertificate[]): KosherCertificate[] {
+  return rabbanutPaused(certs)
+    ? certs.map(c => (!isLocalRabbanut(c) && c.isActive ? { ...c, isActive: false } : c))
+    : certs;
+}
+
+/**
+ * One certificate switched on or off. `saved` is what is stored now: switching
+ * the rabbanut back on before saving also brings back what its pause took down.
+ * After a saved pause, the additional ones are switched on one by one.
+ */
+export function setCertActive(
+  certs: KosherCertificate[], saved: KosherCertificate[], id: string, on: boolean,
+): KosherCertificate[] {
+  const target = certs.find(c => c.id === id);
+  const undo = on && !!target && isLocalRabbanut(target) && !rabbanutPaused(saved);
+  return withRabbanutRule(certs.map(c => {
+    if (c.id === id) return { ...c, isActive: on };
+    return undo && !c.isActive && saved.find(s => s.id === c.id)?.isActive ? { ...c, isActive: true } : c;
+  }));
+}
+
+/**
  * Filterable kashrut tags for a business, derived from its active certificates:
  *  • local rabbanut (רגיל)   → "רבנות"
  *  • local rabbanut (מהדרין) → "מהדרין"

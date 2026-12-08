@@ -13,9 +13,9 @@ import { useBusinessesFeed } from '../../context/BusinessesContext';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useCityId } from '../../hooks/useCityId';
 import { useAuth } from '../../context/AuthContext';
-import { updateBusiness, addBusiness, deleteBusiness, businessCategories, allCategoryKeys, isLegacyFoodTypeKey, kindCategoriesFor, DIET_CATEGORIES, FOOD_TYPE_META, CATEGORY_ICONS, detectCertChanges, CertChange, BADATZ_LIST, isLocalRabbanut, CATEGORY_META, BUSINESS_TYPE_META, businessTypesOf } from '../../services/businesses';
+import { updateBusiness, addBusiness, deleteBusiness, businessCategories, allCategoryKeys, isLegacyFoodTypeKey, kindCategoriesFor, DIET_CATEGORIES, FOOD_TYPE_META, CATEGORY_ICONS, detectCertChanges, CertChange, BADATZ_LIST, isLocalRabbanut, rabbanutPaused, setCertActive, withRabbanutRule, CATEGORY_META, BUSINESS_TYPE_META, businessTypesOf } from '../../services/businesses';
 import { getUserByEmail, getBusinessManagers, setManagedRestaurants, setUserRole } from '../../services/users';
-import { createKashrutUpdate, formatKashrutUpdateTitle, formatKashrutUpdateDetail } from '../../services/kashrutUpdates';
+import { createKashrutUpdate, formatKashrutUpdate, kashrutPushBody, KASHRUT_PUSH_TITLE } from '../../services/kashrutUpdates';
 import { sendPushToCity } from '../../services/pushNotifications';
 import { addBadatz, addRabbanut } from '../../services/kashrutConfig';
 import { useCity } from '../../hooks/useCity';
@@ -182,6 +182,10 @@ function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
     setCerts((p) => p.map((c, i) => (i === idx ? { ...c, ...patch } : c)));
   }
 
+  function switchCert(idx: number, on: boolean) {
+    setCerts((p) => setCertActive(p, rest.kosherCertificates ?? [], p[idx].id, on));
+  }
+
   function toggleFoodType(idx: number, type: FoodType) {
     setCerts((p) => p.map((c, i) => (i !== idx ? c : {
       ...c,
@@ -244,20 +248,6 @@ function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
   }
 
   // ── Display helpers for the confirmation modal ──────────────────────────────
-  function changeTitle(ch: CertChange): string {
-    const down = ch.direction === 'down';
-    if (ch.certType === 'local_rabbanut') return down ? 'שינוי כשרות רבנות' : 'שדרוג כשרות רבנות';
-    if (ch.certType === 'badatz')         return down ? 'הסרת בד"ץ'          : 'הוספת בד"ץ';
-    return down ? 'ירידת כשרות' : 'שדרוג כשרות';
-  }
-
-  function changeDetail(ch: CertChange): string {
-    const tag = ch.tags.join(' · ');
-    if (ch.certType === 'local_rabbanut') return ch.direction === 'up' ? `שודרגה ל${tag}` : `שונתה ל${tag}`;
-    if (ch.certType === 'badatz')         return ch.direction === 'up' ? `נוסף: ${tag}`    : `הוסר: ${tag}`;
-    return tag;
-  }
-
   function toggleAlert(i: number) {
     setSelectedAlerts((prev) => {
       const next = new Set(prev);
@@ -289,14 +279,16 @@ function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
   async function handleSave() {
     setSaving(true);
     try {
-      const certChanges = detectCertChanges(rest.kosherCertificates ?? [], certs);
+      // Covers a certificate added while the rabbanut's is paused.
+      const savedCerts = withRabbanutRule(certs);
+      const certChanges = detectCertChanges(rest.kosherCertificates ?? [], savedCerts);
 
       // Sync isHidden with rabbanut cert active state
       const rabbanutDeactivated = certChanges.some((c) => c.certType === 'local_rabbanut' && c.direction === 'down' && c.tags.includes('הושבתה'));
       const rabbanutReactivated = certChanges.some((c) => c.certType === 'local_rabbanut' && c.direction === 'up'   && c.tags.includes('הופעלה'));
 
       await updateBusiness(rest.id, {
-        kosherCertificates: certs,
+        kosherCertificates: savedCerts,
         mashgiachName:  mashgiachName.trim()  || undefined,
         mashgiachPhone: mashgiachPhone.trim() || undefined,
         // Sent only when changed: they are identity fields, which a mashgiach may
@@ -344,13 +336,22 @@ function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
           cityId: rest.cityId, businessId: rest.id, businessName: rest.name,
           direction: ch.direction, certType: ch.certType, tags: ch.tags, note: ch.note,
         });
-        // Awaited (unlike a typical fire-and-forget push call) because handlePublish
-        // navigates away right after this loop — an un-awaited fetch here could get
-        // abandoned mid-flight when the screen unmounts before it resolves.
+      }
+      // Awaited (unlike a typical fire-and-forget push call) because handlePublish
+      // navigates away right after this — an un-awaited fetch here could get
+      // abandoned mid-flight when the screen unmounts before it resolves.
+      if (toPublish.length) {
         await sendPushToCity(
           rest.cityId,
-          `${rest.name} — ${formatKashrutUpdateTitle(ch)}`,
-          ch.note || formatKashrutUpdateDetail(ch),
+          KASHRUT_PUSH_TITLE,
+          kashrutPushBody(rest.name, toPublish),
+          { screen: 'KashrutUpdates' },
+          undefined,
+          undefined,
+          {
+            type: 'kashrut', businessId: rest.id, businessName: rest.name,
+            changes: toPublish.map(({ certType, direction, tags, note }) => ({ certType, direction, tags, note })),
+          },
         );
       }
       setAlertsToConfirm(null);
@@ -537,7 +538,8 @@ function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
                 <View style={s.certHeaderLeft}>
                   <Switch
                     value={cert.isActive}
-                    onValueChange={(v) => updateCert(idx, { isActive: v })}
+                    onValueChange={(v) => switchCert(idx, v)}
+                    disabled={!cert.isActive && !isLocalRabbanut(cert) && rabbanutPaused(certs)}
                     trackColor={{ true: Colors.success }}
                   />
                   <View style={{ flexShrink: 1 }}>
@@ -561,7 +563,9 @@ function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
 
               {!cert.isActive && (
                 <View style={s.inactiveBanner}>
-                  <Text style={s.inactiveBannerText}>תעודה לא פעילה</Text>
+                  <Text style={s.inactiveBannerText}>
+                    {!isLocalRabbanut(cert) && rabbanutPaused(certs) ? 'לא פעילה: כשרות הרבנות מושהית' : 'תעודה לא פעילה'}
+                  </Text>
                 </View>
               )}
 
@@ -712,8 +716,7 @@ function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
                 <Ionicons name={sel ? 'checkbox' : 'square-outline'} size={22} color={sel ? Colors.primary : Colors.textMuted} />
                 <Ionicons name={down ? 'warning' : 'arrow-up-circle'} size={18} color={down ? Colors.danger : Colors.success} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[s.alertRowTitle, { color: down ? Colors.danger : Colors.success }]}>{changeTitle(ch)}</Text>
-                  <Text style={s.alertRowDetail}>{changeDetail(ch)}</Text>
+                  <Text style={[s.alertRowTitle, { color: down ? Colors.danger : Colors.success }]}>{formatKashrutUpdate(ch)}</Text>
                   {ch.note && (
                     <View style={s.alertRowNoteRow}>
                       <Ionicons name="shield-checkmark-outline" size={11} color={Colors.success} />

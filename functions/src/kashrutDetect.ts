@@ -62,28 +62,38 @@ export function transitions(before: Cert[], after: Cert[]): Transition[] {
 export interface UpdateText {
   tags: string[];
   note?: string;
-  title: string;
-  body: string;
+  /** The change in words; the push puts the business's name before it. */
+  text: string;
 }
 
-// The wording of the app's formatKashrutUpdateTitle/Detail, so an update reads
-// the same whoever published it.
+export const KASHRUT_PUSH_TITLE = 'עדכון כשרות';
+
+// The wording of the app's formatKashrutUpdate, so an update reads the same
+// whoever published it.
 export function updateText(t: Pick<Transition, 'certType' | 'issuedBy' | 'direction' | 'rabbanutActive'>): UpdateText {
   const up = t.direction === 'up';
   if (t.certType === 'local_rabbanut') {
-    const tag = up ? 'הופעלה' : 'הושבתה';
-    return {
-      tags: [tag],
-      title: up ? 'שדרוג כשרות רבנות' : 'שינוי כשרות רבנות',
-      body: up ? `שודרגה ל${tag}` : `שונתה ל${tag}`,
-    };
+    return { tags: [up ? 'הופעלה' : 'הושבתה'], text: up ? 'כשרות הרבנות בתוקף' : 'הוסרה כשרות הרבנות' };
   }
   const tag = t.issuedBy || 'בד"ץ';
   const note = !up && t.rabbanutActive ? 'כשרות הרבנות בתוקף' : undefined;
-  return {
-    tags: [tag],
-    note,
-    title: up ? 'הוספת בד"ץ' : 'הסרת בד"ץ',
-    body: note ?? (up ? `נוסף: ${tag}` : `הוסר: ${tag}`),
-  };
+  return { tags: [tag], note, text: up ? `נוספה כשרות ${tag}` : `הוסרה כשרות ${tag}` };
+}
+
+type Published = UpdateText & Pick<Transition, 'certType' | 'direction'>;
+
+// One notification per publish: certificates leaving together are named in one
+// sentence, so a resident is not pinged once per certificate.
+export function pushBody(businessName: string, changes: Published[]): string {
+  const removed = (c: Published) => c.direction === 'down' && !c.tags.includes('רגיל');
+  const gone = changes.filter(removed);
+  const parts = changes.filter((c) => gone.length < 2 || !removed(c)).map((c) => c.text);
+  if (gone.length > 1) {
+    const names = [...gone]
+      .sort((a, b) => Number(b.certType === 'local_rabbanut') - Number(a.certType === 'local_rabbanut'))
+      .map((c) => (c.certType === 'local_rabbanut' ? 'הרבנות' : c.tags.join(' · ')));
+    parts.unshift(`הוסרה כשרות ${names.slice(0, -1).join(', ')} ו${names[names.length - 1]}`);
+  }
+  const notes = [...new Set(changes.map((c) => c.note).filter(Boolean))];
+  return `${businessName}: ${[...parts, ...notes].join('. ')}`;
 }
