@@ -32,6 +32,7 @@ export const Colors = {
   mincha:    '#2E6DB4',   // = primary     — mincha prayer
   maariv:    '#5B3594',   // = events      — maariv / night
   cemetery:  '#5C6670',   // muted slate   — cemeteries / burial
+  marriage: '#9C4668',
 
   // ── System states ───────────────────────────────────────────────────────
   success: '#1B6B47',   // = kosher green

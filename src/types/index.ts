@@ -150,8 +150,8 @@ export interface City {
   mourningServices?: MourningService[];
   /**
    * The council's marriage-registration services (opening a file, documents, the
-   * discount…), same shape as the mourning ones, shown above the list in the
-   * mikveh tab — where a bride-to-be already looks. Absent or empty = none.
+   * discount…), same shape as the mourning ones, shown in the marriage
+   * section. Absent or empty = none.
    */
   marriageServices?: MourningService[];
   /** Rabbis who check stains (מראות), as the council publishes them: a button
@@ -903,6 +903,7 @@ export type MainTabParamList = {
   Cemeteries: undefined;
   Selichot: undefined;
   Shiurim: undefined;
+  Marriage: undefined;
   Profile: undefined;
 };
 

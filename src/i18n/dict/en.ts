@@ -751,6 +751,7 @@ const dict: Record<string, string> = {
   "שעות הפתיחה עשויות להשתנות בחגים ובשבתות. מומלץ לאמת טלפונית לפני ביקור.": "Opening hours may change on holidays and Shabbatot. It is recommended to confirm by phone before visiting.",
   "יום {{p0}}": "{{p0}}",
   "טופס / פרטים": "Form / details",
+  "הטופס נמצא באתר המשרד לשירותי דת": "The form is on the Ministry of Religious Services website",
   "אפשר לברר את השעה בתעודת הפטירה או אצל החברה קדישא. על המצבה כתוב בדרך כלל התאריך העברי.": "The time can be found on the death certificate or from the Chevra Kadisha. The tombstone usually shows the Hebrew date.",
   "אפשר לברר את השעה אצל החברה קדישא.": "The time can be found from the Chevra Kadisha.",
   "לפני השקיעה": "Before sunset",
@@ -1250,5 +1251,9 @@ const dict: Record<string, string> = {
   "מפה": "Map",
   "רב העיר": "City rabbi",
   "רב קהילה": "Community rabbi",
+  "אין עדיין פרטים על רישום נישואין בעיר הזו.": "There are no marriage registration details for this city yet.",
+  "נישואין": "Marriage",
+  "סדר החופה ושבע ברכות": "The chuppah order and Sheva Berachot",
+  "נוסח הכתובה": "The ketubah text",
 };
 export default dict;

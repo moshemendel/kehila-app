@@ -24,6 +24,7 @@ const fr: Translations = {
     mourning: 'Deuil',
     selichot: 'Sélihot',
     shiurim: 'Cours de Torah',
+    marriage: 'Mariage',
     profile: 'Profil',
     pickFour: 'Choisissez 4 boutons pour la barre ({{n}}/4)',
   },

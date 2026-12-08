@@ -79,6 +79,7 @@ const QUICK_LINKS = [
   { icon: 'calendar-outline',      customIcon: EventsIcon,              label: 'nav.events',      tab: 'Events'      as const, color: Colors.events   },
   { icon: 'shield-outline',        customIcon: EruvIcon,                label: 'nav.eruv',         tab: 'Eruv'        as const, color: Colors.gold     },
   { icon: 'gift-outline',          customIcon: GemachIcon,              label: 'nav.gemach',          tab: 'Gemach'      as const, color: '#B06B3A'        },
+  { icon: 'heart-outline',         customIcon: undefined,               label: 'nav.marriage',       tab: 'Marriage'    as const, color: Colors.marriage },
   { icon: 'flower-outline',        customIcon: undefined,               label: 'nav.mourning',       tab: 'Cemeteries'  as const, color: Colors.cemetery  },
   { icon: 'person-circle-outline', customIcon: undefined,               label: 'nav.profile',      tab: 'Profile'     as const, color: Colors.primary   },
 ];

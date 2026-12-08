@@ -23,6 +23,7 @@ import MourningScreen    from '../screens/main/MourningScreen';
 import SearchScreen      from '../screens/main/SearchScreen';
 import SelichotScreen    from '../screens/main/SelichotScreen';
 import ShiurimScreen     from '../screens/main/ShiurimScreen';
+import MarriageScreen    from '../screens/main/MarriageScreen';
 
 import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
 import { MainTabParamList }                 from '../types';
@@ -73,6 +74,7 @@ const TAB_INFO: Record<TabName, TabInfo> = {
   Cemeteries:  { icon: 'flower-outline',     iconActive: 'flower',     label: 'nav.mourning',    color: Colors.cemetery  },
   Selichot:    { icon: 'moon-outline',       iconActive: 'moon',       label: 'nav.selichot',    color: Colors.gold      },
   Shiurim:     { icon: 'book-outline',       iconActive: 'book',       label: 'nav.shiurim',   color: Colors.events    },
+  Marriage:    { icon: 'heart-outline',      iconActive: 'heart',      label: 'nav.marriage',  color: Colors.marriage  },
   Profile:    { icon: 'person-outline',     iconActive: 'person',     label: 'nav.profile',   color: Colors.primary   },
 };
 
@@ -95,11 +97,12 @@ const SECTION_TABS: { name: ModuleKey; screen: React.ComponentType<any> }[] = [
   { name: 'Cemeteries',  screen: MourningScreen },
   { name: 'Selichot',    screen: SelichotScreen },
   { name: 'Shiurim',     screen: ShiurimScreen },
+  { name: 'Marriage',    screen: MarriageScreen },
 ];
 
 const ALL_TABS: TabName[] = [
   'Home','Search','Synagogues','PrayerTimes','Zmanim',
-  'Businesses','Mikveh','Events','Eruv','Gemach','Cemeteries','Selichot','Shiurim','Profile',
+  'Businesses','Mikveh','Events','Eruv','Gemach','Cemeteries','Selichot','Shiurim','Marriage','Profile',
 ];
 
 // Default: 4 bar slots (More fixed in center, remaining 4 go to popup)

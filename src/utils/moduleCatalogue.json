@@ -99,6 +99,15 @@
     "soonText": "לוח שיעורי התורה בעיר ייפתח בקרוב."
   },
   {
+    "key": "Marriage",
+    "kind": "section",
+    "label": "נישואין",
+    "hint": "רישום נישואין והכנה לחתונה",
+    "icon": "heart-outline",
+    "color": "marriage",
+    "soonText": "פרטי רישום הנישואין וההכנה לחתונה ייפתחו בקרוב."
+  },
+  {
     "key": "mikvehBooking",
     "kind": "feature",
     "label": "קביעת תורים למקווה",

@@ -22,6 +22,7 @@ const he = {
     mourning: 'אבלות',
     selichot: 'סליחות',
     shiurim: 'שיעורים',
+    marriage: 'נישואין',
     profile: 'פרופיל',
     pickFour: 'בחר 4 כפתורים לסרגל ({{n}}/4)',
   },

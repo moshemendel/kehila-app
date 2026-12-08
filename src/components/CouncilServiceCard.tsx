@@ -1,9 +1,13 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as WebBrowser from 'expo-web-browser';
 import { Colors, Radius, CardShell } from '../utils/theme';
 import { MourningService } from '../types';
 import { tr } from '../i18n/tr';
+
+/** The Ministry of Religious Services' registration forms. */
+const MINISTRY_FORM = /^https:\/\/[a-z0-9-]+\.m-datit\.org\.il\//i;
 
 const ICON: Record<MourningService['kind'], keyof typeof Ionicons.glyphMap> = {
   register: 'document-text-outline',
@@ -19,6 +23,9 @@ const ICON: Record<MourningService['kind'], keyof typeof Ionicons.glyphMap> = {
  */
 export default function CouncilServiceCard({ item, accent }: { item: MourningService; accent: string }) {
   const open = (url: string) => Linking.openURL(url).catch(() => {});
+  // A browser tab over the app, not a WebView: the app can't read what is typed
+  // there (ID numbers, documents), which is what the privacy policy promises.
+  const openPage = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => open(url));
   return (
     <View style={s.card}>
       <View style={s.header}>
@@ -40,12 +47,15 @@ export default function CouncilServiceCard({ item, accent }: { item: MourningSer
           </TouchableOpacity>
         )}
         {!!item.url && /^https:\/\//i.test(item.url) && (
-          <TouchableOpacity style={[s.outlineBtn, { borderColor: accent + '55' }]} onPress={() => open(item.url!)} activeOpacity={0.75}>
+          <TouchableOpacity style={[s.outlineBtn, { borderColor: accent + '55' }]} onPress={() => openPage(item.url!)} activeOpacity={0.75}>
             <Ionicons name="open-outline" size={14} color={accent} />
             <Text style={[s.outlineTxt, { color: accent }]}>{tr("טופס / פרטים")}</Text>
           </TouchableOpacity>
         )}
       </View>
+      {!!item.url && MINISTRY_FORM.test(item.url) && (
+        <Text style={s.source}>{tr("הטופס נמצא באתר המשרד לשירותי דת")}</Text>
+      )}
     </View>
   );
 }
@@ -55,6 +65,7 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { fontSize: 16, fontWeight: '700', color: Colors.text, flex: 1 },
   desc: { fontSize: 13.5, color: Colors.textSecondary, marginTop: 6, lineHeight: 19 },
+  source: { fontSize: 12, color: Colors.textMuted, marginTop: 6 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   callBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 5,

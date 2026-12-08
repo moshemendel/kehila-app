@@ -15,5 +15,6 @@ export type ModuleKey =
   | 'Cemeteries'
   | 'Selichot'
   | 'Shiurim'
+  | 'Marriage'
   | 'mikvehBooking'
   | 'zmanimSettings';
