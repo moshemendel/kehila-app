@@ -546,7 +546,10 @@ async function broadcastEntries(cityId: string, { areaIds, roles, excludeGuests,
   // A broadcast is for the city's real audience. Devices signed in to a dev-team
   // account (super_admin, dev, or one flagged isTestAccount) are left out, so the
   // developers' own phones don't receive — or inflate the count of — every
-  // announcement. The console's recipient count applies the same rule.
+  // announcement. A hidden city is where things are tried before residents see
+  // them, so there they are kept in. The console's recipient count applies the
+  // same rule.
+  const rehearsal = cityId !== 'all' && (await db.collection('cities').doc(cityId).get()).data()?.hidden === true;
   const testUids = new Set((await db.collection('users').where('isTestAccount', '==', true).get()).docs.map((d) => d.id));
   // Audience targeting: a women's-only notice skips accounts that said "גבר",
   // and vice versa. Only a stated opposite excludes — "לא משנה", an account from
@@ -569,7 +572,7 @@ async function broadcastEntries(cityId: string, { areaIds, roles, excludeGuests,
     const t = d.data();
     if (!t.token) return;
     const heldRoles: string[] = t.roles ?? [t.role];
-    if (heldRoles.some((r) => r === 'super_admin' || r === 'dev') || testUids.has(t.uid)) return;
+    if (!rehearsal && (heldRoles.some((r) => r === 'super_admin' || r === 'dev') || testUids.has(t.uid))) return;
     if (excludeGuests && t.role === 'guest') return;
     if (skipGender && genderOf.get(t.uid) === skipGender) return;
     if (areaIds && !areaIds.includes(t.homeAreaId)) return;

@@ -733,6 +733,12 @@ service cloud.firestore {
     // ── Sent notifications log ───────────────────────────────────────────────
     match /sentNotifications/{id} {
       allow read, write: if isAdminRole();
+      // The other roles sendPush accepts log what they sent — in their own
+      // city and under their own name. History stays with the admins.
+      allow create: if isSignedIn()
+        && userRoles().hasAny(['content_admin', 'kosher_manager', 'event_manager', 'eruv_manager'])
+        && request.resource.data.cityId == userDoc().homeCityId
+        && request.resource.data.sentBy == request.auth.uid;
     }
 
     // ── Eruv status ───────────────────────────────────────────────────────────
