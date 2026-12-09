@@ -13,6 +13,9 @@ import CompleteCityScreen from '../screens/auth/CompleteCityScreen';
 import CityGpsPrompt from '../components/CityGpsPrompt';
 import GuestCityBootstrap from '../components/GuestCityBootstrap';
 import { useFirstRunAuthPrompt } from '../hooks/useFirstRunAuthPrompt';
+import { useInviteLinks } from '../hooks/useInviteLinks';
+import InviteScreen from '../screens/auth/InviteScreen';
+import CreateInviteScreen from '../screens/admin/CreateInviteScreen';
 import AuthNavigator from './AuthNavigator';
 import MainTabNavigator from './MainTabNavigator';
 import SynagogueDetailScreen  from '../screens/main/SynagogueDetailScreen';
@@ -141,6 +144,8 @@ export default function RootNavigator() {
     signedIn: isDemo || (!!appUser && !isGuest),
   });
   const showSplash = useSplashHold(loading || firstRun.pending);
+  // Invitation links (kehila://invite/<token>): see the hook for the flow.
+  useInviteLinks(!showSplash);
 
   if (showSplash) return <AppLoadingScreen />;
   mark('splash cleared — first real screen');
@@ -219,6 +224,13 @@ export default function RootNavigator() {
           headerShown: false,
           presentation: firstRun.owed ? 'card' : 'modal',
         }}
+      />
+
+      {/* Invitation landing — opened by a role-invite link */}
+      <Root.Screen
+        name="Invite"
+        component={InviteScreen}
+        options={{ headerShown: false }}
       />
 
       {/* Synagogue detail */}
@@ -325,6 +337,11 @@ export default function RootNavigator() {
         name="UserManagement"
         component={UserManagementScreen}
         options={{ ...header(Colors.danger), title: tr("ניהול משתמשים"), contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="CreateInvite"
+        component={CreateInviteScreen}
+        options={{ ...header(Colors.danger), title: 'הזמנת בעלי תפקידים', contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageEruv"

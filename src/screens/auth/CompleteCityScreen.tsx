@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../context/AuthContext';
 import { Colors, Spacing } from '../../utils/theme';
@@ -39,7 +39,7 @@ export default function CompleteCityScreen() {
     return (
       <LinearGradient colors={[Colors.primaryDark, Colors.primary, Colors.primaryLight]} style={styles.gradient}>
         <View style={styles.header}>
-          <Text style={styles.icon}>✡</Text>
+          <Image source={require('../../../assets/icon.png')} style={styles.logoImg} />
           <Text style={styles.title}>{tr("ברוכים הבאים לקהילה!")}</Text>
           <Text style={styles.subtitle}>{tr("כדי להתאים לך שיעורים, התראות ופרסומים")}</Text>
         </View>
@@ -62,7 +62,7 @@ export default function CompleteCityScreen() {
   return (
     <LinearGradient colors={[Colors.primaryDark, Colors.primary, Colors.primaryLight]} style={styles.gradient}>
       <View style={styles.header}>
-        <Text style={styles.icon}>✡</Text>
+        <Image source={require('../../../assets/icon.png')} style={styles.logoImg} />
         <Text style={styles.title}>{tr("ברוכים הבאים לקהילה!")}</Text>
         <Text style={styles.subtitle}>{tr("נשאר רק לבחור את העיר שלך כדי להתחיל")}</Text>
       </View>
@@ -79,7 +79,7 @@ export default function CompleteCityScreen() {
 const styles = StyleSheet.create({
   gradient: { flex: 1, justifyContent: 'center' },
   header: { alignItems: 'center', paddingHorizontal: Spacing.xl, marginBottom: Spacing.xl },
-  icon: { fontSize: 48, color: Colors.accentLight, marginBottom: Spacing.sm },
+  logoImg: { width: 72, height: 72, borderRadius: 16, marginBottom: Spacing.sm },
   title: { fontSize: 22, fontWeight: '800', color: Colors.white, textAlign: 'center' },
   card: { backgroundColor: Colors.white, borderRadius: 16, marginHorizontal: Spacing.lg, padding: Spacing.lg, gap: Spacing.md },
   cardLabel: { fontSize: 13, fontWeight: '600', color: Colors.textSecondary },

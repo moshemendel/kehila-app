@@ -677,6 +677,17 @@ service cloud.firestore {
     // ── Push notification tokens ──────────────────────────────────────────────
     // Keyed by device id (not uid) so one physical device never ends up with more than
     // one token doc, even if multiple accounts have logged into it over time.
+    // ── Invitations ──────────────────────────────────────────────────────────
+    // One-time role-invite links (functions/src/invites.ts). Written ONLY by the
+    // callables, which run with Admin SDK rights — a client write here would be
+    // a self-service role grant. The creator may read their own, to list and
+    // revoke them; the doc id is a hash of the secret token, so reading one
+    // reveals nothing that can be redeemed.
+    match /invites/{inviteId} {
+      allow read: if isSignedIn() && (resource.data.createdBy == request.auth.uid || isSuperAdminRole());
+      allow write: if false;
+    }
+
     match /pushTokens/{deviceId} {
       // The device roster for a city: token, uid, role and city, one row per
       // phone. isAdminRole() is unscoped, so a city_admin could read every

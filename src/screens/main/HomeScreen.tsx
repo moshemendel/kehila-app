@@ -791,7 +791,7 @@ export default function HomeScreen() {
             activeOpacity={0.85}
           >
             <View style={styles.fastLeft}>
-              <Text style={styles.fastEmoji}>✡</Text>
+              <Image source={require('../../assets/icons/LogoMark.png')} style={styles.fastLogo} resizeMode="contain" />
             </View>
             <View style={styles.fastBody}>
               <Text style={styles.fastHeading}>
@@ -1056,7 +1056,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.events + '18',
   },
-  fastEmoji:       { fontSize: 26, color: Colors.events },
+  fastLogo:        { width: 46, height: 35 },
   fastBody:        { flex: 1, paddingVertical: 14, paddingHorizontal: 16 },
   fastHeading:     { fontSize: 14, color: Colors.text, fontWeight: '700', textAlign: 'center', marginBottom: 10 },
   fastTimesRow:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },

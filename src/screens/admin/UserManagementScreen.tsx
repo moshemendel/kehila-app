@@ -81,7 +81,7 @@ function initDraft(user: AppUser): UserDraft {
   };
 }
 
-export default function UserManagementScreen() {
+export default function UserManagementScreen({ navigation }: any) {
   const { appUser } = useAuth();
   const cityId = useCityId();
   const { synagogues } = useSynagoguesFeed();
@@ -223,6 +223,12 @@ export default function UserManagementScreen() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.subtitle}>{loading ? '...' : `${editable.length} משתמשים`}</Text>
+        {/* One-time link: the invitee signs up and gets the role without waiting for an admin. */}
+        <TouchableOpacity onPress={() => navigation.navigate('CreateInvite')}
+          style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, marginTop: 8 }}>
+          <Ionicons name="link-outline" size={18} color={Colors.primary} />
+          <Text style={{ color: Colors.primary, fontWeight: '800' }}>הזמן בעל תפקיד בקישור</Text>
+        </TouchableOpacity>
       </View>
 
       <View style={styles.searchBar}>

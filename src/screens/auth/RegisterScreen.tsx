@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity,
+  View, Text, TextInput, TouchableOpacity, Image,
   StyleSheet, KeyboardAvoidingView, Platform, ScrollView,
   ActivityIndicator,
 } from 'react-native';
@@ -136,7 +136,7 @@ export default function RegisterScreen({ navigation }: Props) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.logoArea}>
-            <Text style={styles.logoIcon}>✡</Text>
+            <Image source={require('../../../assets/icon.png')} style={styles.logoImg} />
             <Text style={styles.appName}>{tr("קהילה")}</Text>
           </View>
 
@@ -295,7 +295,7 @@ export default function RegisterScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: { flexGrow: 1, justifyContent: 'center', padding: Spacing.lg },
   logoArea: { alignItems: 'center', marginBottom: Spacing.lg },
-  logoIcon: { fontSize: 40, color: Colors.accentLight },
+  logoImg: { width: 72, height: 72, borderRadius: 16 },
   appName: { fontSize: 30, fontWeight: '800', color: Colors.white, letterSpacing: 2 },
   card: { backgroundColor: Colors.white, borderRadius: Radius.lg, padding: Spacing.lg },
   title: { fontSize: 22, fontWeight: '700', color: Colors.text, marginBottom: Spacing.lg },
