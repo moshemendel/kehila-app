@@ -39,22 +39,20 @@ export default function HomeCardShell({
  * boxed because it opens its own page, not the section the card around it does.
  */
 export function HomeCardRow({
-  time, color, title, detail, inline, onPress, onLongPress,
+  time, color, title, detail, onPress, onLongPress,
 }: {
   time: string;
   color: string;
   title: string;
   detail?: string;
-  /** Puts a short detail beside the title instead of under it. */
-  inline?: boolean;
   onPress: () => void;
   onLongPress: () => void;
 }) {
   return (
     <TouchableOpacity style={s.row} onPress={onPress} onLongPress={onLongPress} activeOpacity={0.7}>
       <Text style={[s.rowTime, { color }]}>{time}</Text>
-      <View style={[{ flex: 1 }, inline && s.rowInline]}>
-        <Text style={[s.rowTitle, inline && s.rowTitleInline]} numberOfLines={1}>{title}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={s.rowTitle} numberOfLines={1}>{title}</Text>
         {!!detail && <Text style={s.rowDetail} numberOfLines={1}>{detail}</Text>}
       </View>
     </TouchableOpacity>
@@ -98,8 +96,4 @@ const s = StyleSheet.create({
   rowTime:   { fontSize: 20, fontWeight: '800', minWidth: 60 },
   rowTitle:  { fontSize: 17, fontWeight: '700', color: Colors.text },
   rowDetail: { fontSize: 15, color: Colors.textSecondary },
-
-  rowInline:      { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  // A long name gives way, so the detail beside it is never cut off.
-  rowTitleInline: { flexShrink: 1 },
 });

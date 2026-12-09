@@ -683,16 +683,18 @@ export default function HomeScreen() {
                 <View style={styles.shabbatEndRow}>
                   <View style={styles.shabbatEndCol}>
                     {!!shabbat.subRight && (
-                      <Text style={styles.shabbatEndItem}>
-                        {shabbat.subRight.label}: <Text style={styles.shabbatEndTime}>{shabbat.subRight.time}</Text>
-                      </Text>
+                      <>
+                        <Text style={styles.shabbatEndItem}>{shabbat.subRight.label}:</Text>
+                        <Text style={styles.shabbatEndTime}>{shabbat.subRight.time}</Text>
+                      </>
                     )}
                   </View>
                   <View style={styles.shabbatEndCol}>
                     {!!shabbat.subLeft && (
-                      <Text style={styles.shabbatEndItem}>
-                        {shabbat.subLeft.label}: <Text style={styles.shabbatEndTime}>{shabbat.subLeft.time}</Text>
-                      </Text>
+                      <>
+                        <Text style={styles.shabbatEndItem}>{shabbat.subLeft.label}:</Text>
+                        <Text style={styles.shabbatEndTime}>{shabbat.subLeft.time}</Text>
+                      </>
                     )}
                   </View>
                 </View>
@@ -1010,7 +1012,7 @@ const styles = StyleSheet.create({
   shabbatBigTime:    { fontSize: 28, fontWeight: '800', color: Colors.gold, lineHeight: 32 },
   shabbatEndRow:     { flexDirection: 'row', marginTop: 12 },
   shabbatEndCol:     { flex: 1, alignItems: 'center' },
-  shabbatEndItem:    { fontSize: 13, color: Colors.textSecondary },
+  shabbatEndItem:    { fontSize: 13, color: Colors.textSecondary, textAlign: 'center' },
   shabbatEndTime:    { fontSize: 13, color: Colors.gold, fontWeight: '700' },
   shabbatCountdown:  { fontSize: 13, color: Colors.gold, fontWeight: '700', textAlign: 'center', marginTop: -4, marginBottom: 8 },
 
