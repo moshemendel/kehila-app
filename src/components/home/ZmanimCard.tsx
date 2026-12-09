@@ -5,6 +5,7 @@ import { useResidentZmanim } from '../../hooks/useResidentZmanim';
 import { minToStr, visibleZmanim, ZmanimResult } from '../../utils/zmanim';
 import { getNextZmanKey, nextZmanCandidates, zmanRowLabel } from '../../utils/zmanimRows';
 import { HOME_CARDS } from '../../utils/homeCards';
+import { Colors } from '../../utils/theme';
 import HomeCardShell, { HomeCardProps, homeCardText } from './HomeCardShell';
 import { useTranslation } from 'react-i18next';
 
@@ -60,7 +61,7 @@ export default function ZmanimCard({ onLongPress }: HomeCardProps) {
       onLongPress={onLongPress}
     >
       <View style={s.row}>
-        <Text style={[homeCardText.big, s.label, { color }]}>{label}</Text>
+        <Text style={[homeCardText.big, s.label, { color: Colors.goldDeep }]}>{label}</Text>
         <Text style={homeCardText.time}>
           {minToStr(result[key] as number, isNetz || key === 'shkia')}
         </Text>

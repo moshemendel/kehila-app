@@ -155,7 +155,7 @@ const st = StyleSheet.create({
   emoji:   { fontSize: 28 },
   body:    { flex: 1, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center' },
   heading: { fontSize: 13, color: Colors.textSecondary, fontWeight: '700', marginBottom: 6 },
-  count:   { fontSize: 20, color: Colors.gold, fontWeight: '800', textAlign: 'center' },
+  count:   { fontSize: 20, color: Colors.goldDeep, fontWeight: '800', textAlign: 'center' },
   weeks:   { fontSize: 13, color: Colors.textSecondary, marginTop: 3, textAlign: 'center' },
   hintRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10 },
   hint:    { fontSize: 12, color: Colors.textMuted, fontWeight: '600' },

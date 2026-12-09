@@ -47,7 +47,7 @@ const st = StyleSheet.create({
   emoji:    { fontSize: 28 },
   body:     { flex: 1, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center' },
   heading:  { fontSize: 13, color: Colors.textSecondary, fontWeight: '700', marginBottom: 6 },
-  headline: { fontSize: 19, color: Colors.gold, fontWeight: '800', textAlign: 'center' },
+  headline: { fontSize: 19, color: Colors.goldDeep, fontWeight: '800', textAlign: 'center' },
   note:     { fontSize: 12.5, color: Colors.textSecondary, marginTop: 6, textAlign: 'center' },
   hint:     { fontSize: 12, color: Colors.textMuted, fontWeight: '600', marginTop: 8 },
 });

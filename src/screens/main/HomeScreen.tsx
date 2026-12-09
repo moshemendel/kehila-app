@@ -1009,12 +1009,12 @@ const styles = StyleSheet.create({
   shabbatTimesRow:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   shabbatTimeCol:    { alignItems: 'center', flex: 1 },
   shabbatTimeLabel:  { fontSize: 12, color: Colors.textSecondary, fontWeight: '600', marginBottom: 2 },
-  shabbatBigTime:    { fontSize: 28, fontWeight: '800', color: Colors.gold, lineHeight: 32 },
+  shabbatBigTime:    { fontSize: 28, fontWeight: '800', color: Colors.goldDeep, lineHeight: 32 },
   shabbatEndRow:     { flexDirection: 'row', marginTop: 12 },
   shabbatEndCol:     { flex: 1, alignItems: 'center' },
   shabbatEndItem:    { fontSize: 13, color: Colors.textSecondary, textAlign: 'center' },
-  shabbatEndTime:    { fontSize: 13, color: Colors.gold, fontWeight: '700' },
-  shabbatCountdown:  { fontSize: 13, color: Colors.gold, fontWeight: '700', textAlign: 'center', marginTop: -4, marginBottom: 8 },
+  shabbatEndTime:    { fontSize: 13, color: Colors.goldDeep, fontWeight: '700' },
+  shabbatCountdown:  { fontSize: 13, color: Colors.goldDeep, fontWeight: '700', textAlign: 'center', marginTop: -4, marginBottom: 8 },
 
   // ── Fast day widget ───────────────────────────────────────────
   selichotCard: {
