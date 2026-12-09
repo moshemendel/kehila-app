@@ -47,9 +47,31 @@ function deviceLang(): Lang {
   return code === 'iw' ? 'he' : isLang(code) ? code : 'he';
 }
 
-function reload() {
-  Updates.reloadAsync().catch(() => { DevSettings.reload(); });
+/** Restarts the app. Resolves false when the restart could not be started. */
+async function reload(): Promise<boolean> {
+  try {
+    await Updates.reloadAsync();
+    return true;
+  } catch {
+    try { DevSettings.reload(); return true; } catch { return false; }
+  }
 }
+
+/**
+ * Sets the layout direction for the next start. `forceRTL(false)` alone is not
+ * enough: it only means "not forced", and Android then falls back to the
+ * device language. On a Hebrew phone that is still RTL, so an LTR app language
+ * never took effect and the app restarted forever. Direction is therefore
+ * pinned both ways: allowRTL decides whether the device language may impose
+ * RTL, forceRTL whether we impose it.
+ */
+function applyDirection(rtl: boolean) {
+  I18nManager.allowRTL(rtl);
+  I18nManager.forceRTL(rtl);
+}
+
+/** Remembers the language we already restarted for, to never restart in a loop. */
+const DIR_TRIED_KEY = 'app.language.dirTried';
 
 /**
  * Loads the saved language (or the device's) before the first render. Layout
@@ -66,12 +88,18 @@ export async function initI18n(): Promise<boolean> {
     lang = deviceLang();
   }
   await i18n.changeLanguage(lang);
-  I18nManager.allowRTL(true);
   if (I18nManager.isRTL !== isRtlLang(lang)) {
-    I18nManager.forceRTL(isRtlLang(lang));
-    reload();
-    return false;
+    // One restart per language at most; if the direction still does not match
+    // after it, show the app anyway instead of restarting forever.
+    const tried = await AsyncStorage.getItem(DIR_TRIED_KEY).catch(() => null);
+    if (tried !== lang) {
+      await AsyncStorage.setItem(DIR_TRIED_KEY, lang).catch(() => {});
+      applyDirection(isRtlLang(lang));
+      if (await reload()) return false;
+    }
+    return true;
   }
+  AsyncStorage.removeItem(DIR_TRIED_KEY).catch(() => {});
   return true;
 }
 
@@ -80,8 +108,9 @@ export async function setAppLanguage(lang: Lang): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEY, lang).catch(() => {});
   await i18n.changeLanguage(lang);
   if (I18nManager.isRTL !== isRtlLang(lang)) {
-    I18nManager.forceRTL(isRtlLang(lang));
-    reload();
+    await AsyncStorage.removeItem(DIR_TRIED_KEY).catch(() => {});
+    applyDirection(isRtlLang(lang));
+    await reload();
   }
 }
 
