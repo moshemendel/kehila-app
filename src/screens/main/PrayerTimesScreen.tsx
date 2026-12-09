@@ -17,11 +17,11 @@ import { Colors, Spacing, Radius, Shadow, CardShellFlush } from '../../utils/the
 import { Synagogue } from '../../types';
 import {
   parseTimeToMinutes, nowInMinutes, hebrewDayOfWeek, tomorrowDayOfWeek,
-  todayDayNumber, tomorrowDayNumber, resolveSlotTime, slotRunsInSeason, fridayMinchaSlots, exceptionsOn, findCancellation,
+  todayDayNumber, tomorrowDayNumber, STARTED_GRACE_MIN, resolveSlotTime, slotRunsInSeason, fridayMinchaSlots, exceptionsOn, findCancellation,
 } from '../../utils/prayerUtils';
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader from '../../components/ScreenHeader';
-import { reachInTime, formatMinutes, walkingMinutes, drivingMinutes } from '../../utils/travel';
+import { reachInTime, formatMinutes, walkingMinutes, drivingMinutes, haversineKm } from '../../utils/travel';
 import { fwdIcon } from '../../i18n';
 import { tr } from '../../i18n/tr';
 
@@ -46,20 +46,6 @@ const PRAYER_HE: Record<PrayerType, string> = {
   get shacharit() { return tr("שחרית"); }, get mincha() { return tr("מנחה"); }, get maariv() { return tr("ערבית"); },
 };
 
-/**
- * How long after its posted time a minyan stays on today's list.
- *
- * A minyan does not end the minute it starts, and people arrive late: a
- * shacharit runs long, so someone opening the app at 7:40
- * should still see the 7:30 one and be told how far away it is. Mincha and
- * maariv are short, so they drop off sooner.
- */
-const STARTED_GRACE_MIN: Record<PrayerType, number> = {
-  shacharit: 15,
-  mincha:    10,
-  maariv:    10,
-};
-
 /** Past/started state of a slot at `timeMinutes`, for the day being viewed. */
 function slotTiming(type: PrayerType, timeMinutes: number, nowMin: number, isTomorrow: boolean) {
   if (isTomorrow || timeMinutes > nowMin) return { isPast: false, startedAgo: undefined };
@@ -81,16 +67,6 @@ function synNusachValues(syn: Synagogue): string[] {
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
 function formatDist(km: number): string {
   return km < 1 ? tr("{{p0}} מ'", { p0: Math.round(km * 1000) }) : tr("{{p0}} ק\"מ", { p0: km.toFixed(1) });
 }

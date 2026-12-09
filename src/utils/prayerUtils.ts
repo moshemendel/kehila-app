@@ -304,6 +304,40 @@ function shabbatTimes(
 }
 
 /**
+ * How long after its posted time a minyan still counts as one you can join.
+ *
+ * A minyan does not end the minute it starts, and people arrive late: shacharit
+ * runs long, so someone opening the app at 7:40 should still see the 7:30 one
+ * and be told how far away it is. Mincha and maariv are short, so they drop off
+ * sooner.
+ */
+export const STARTED_GRACE_MIN: Record<'shacharit' | 'mincha' | 'maariv', number> = {
+  shacharit: 15,
+  mincha:    10,
+  maariv:    10,
+};
+
+/** The prayer that began most recently and is still within its grace window. */
+export function getStartedPrayer(times: PrayerTimes): {
+  type: 'shacharit' | 'mincha' | 'maariv';
+  time: string;
+  startedAgo: number;
+} | null {
+  const now = nowInMinutes();
+  let best: { type: 'shacharit' | 'mincha' | 'maariv'; time: string; startedAgo: number } | null = null;
+  for (const type of ['shacharit', 'mincha', 'maariv'] as const) {
+    for (const t of times[type] ?? []) {
+      const m = parseTimeToMinutes(t);
+      const ago = now - m;
+      if (m >= 0 && ago >= 0 && ago < STARTED_GRACE_MIN[type] && (!best || ago < best.startedAgo)) {
+        best = { type, time: t, startedAgo: ago };
+      }
+    }
+  }
+  return best;
+}
+
+/**
  * The next prayer from now — today's if any is left, otherwise tomorrow's
  * first, flagged `tomorrow`.
  *
@@ -323,8 +357,14 @@ export function getNextPrayerTodayOrTomorrow(
   shabbatSchedule?: ShabbatSchedule,
   zmanim?: ZmanimResult | null,
   exceptions?: ScheduleException[],
-): { type: 'shacharit' | 'mincha' | 'maariv'; nextTime: string; tomorrow: boolean } | null {
+  /** Report a minyan that began within its grace window, with `startedAgo`. */
+  includeStarted = false,
+): { type: 'shacharit' | 'mincha' | 'maariv'; nextTime: string; tomorrow: boolean; startedAgo?: number } | null {
   const today = getTodaySchedule(weeklySchedule, shabbatSchedule, zmanim, exceptions);
+  if (includeStarted && today) {
+    const started = getStartedPrayer(today);
+    if (started) return { type: started.type, nextTime: started.time, tomorrow: false, startedAgo: started.startedAgo };
+  }
   const next = today ? getNextPrayer(today) : null;
   if (next) return { type: next.type, nextTime: next.nextTime, tomorrow: false };
 

@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import * as Location from 'expo-location';
 import { useSynagoguesFeed } from '../../context/SynagoguesContext';
 import { useSynagogueZmanim } from '../../hooks/useSynagogueZmanim';
 import { useCityId } from '../../hooks/useCityId';
@@ -8,6 +9,7 @@ import {
   getNextPrayerTodayOrTomorrow, formatPrayerLabel, parseTimeToMinutes,
 } from '../../utils/prayerUtils';
 import { Colors, Spacing } from '../../utils/theme';
+import { haversineKm, walkingMinutes, drivingMinutes, formatMinutes } from '../../utils/travel';
 import HomeCardShell, { HomeCardProps, homeCardText } from './HomeCardShell';
 import { tr } from '../../i18n/tr';
 
@@ -22,6 +24,25 @@ export default function NextPrayerCard({ tick, onLongPress }: HomeCardProps & { 
   const navigation = useNavigation<any>();
   const { synagogues, loading } = useSynagoguesFeed();
   const zmanimFor = useSynagogueZmanim(useCityId());
+  const [userLoc, setUserLoc] = useState<{ lat: number; lon: number } | null>(null);
+
+  // Position only when permission is already granted — the card never asks. Used
+  // just to say how far a minyan that has already begun is.
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const { status } = await Location.getForegroundPermissionsAsync();
+        if (status !== 'granted') return;
+        const pos = (await Location.getLastKnownPositionAsync({ maxAge: 5 * 60_000 }))
+          ?? await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        if (live) setUserLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+      } catch {
+        // No distance shown; the card works without it.
+      }
+    })();
+    return () => { live = false; };
+  }, []);
 
   // Today's earliest remaining prayer in the city; once every shul is done
   // for the day, tomorrow's earliest, flagged — so the card shows "מחר
@@ -39,7 +60,7 @@ export default function NextPrayerCard({ tick, onLongPress }: HomeCardProps & { 
       parseTimeToMinutes(p.nextTime) + (p.tomorrow ? 1440 : 0);
 
     for (const syn of synagogues) {
-      const prayer = getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, zmanimFor(syn), syn.scheduleExceptions);
+      const prayer = getNextPrayerTodayOrTomorrow(syn.weeklySchedule, syn.shabbatSchedule, zmanimFor(syn), syn.scheduleExceptions, true);
       if (!prayer || parseTimeToMinutes(prayer.nextTime) < 0) continue;
       if (!best || rank(prayer) < rank(best.prayer)) {
         best = { syn, prayer };
@@ -61,6 +82,10 @@ export default function NextPrayerCard({ tick, onLongPress }: HomeCardProps & { 
   if (!nextPrayer || !earliestSyn) return null;
 
   const accent = prayerAccent(nextPrayer.type);
+  const started = nextPrayer.startedAgo !== undefined;
+  const km = started && userLoc && earliestSyn.latitude && earliestSyn.longitude
+    ? haversineKm(userLoc.lat, userLoc.lon, earliestSyn.latitude, earliestSyn.longitude)
+    : null;
   return (
     <HomeCardShell
       color={accent}
@@ -75,6 +100,14 @@ export default function NextPrayerCard({ tick, onLongPress }: HomeCardProps & { 
         <Text style={homeCardText.time}>{nextPrayer.nextTime}</Text>
       </View>
       <Text style={homeCardText.detail} numberOfLines={1}>{earliestSyn.name}</Text>
+      {started && (
+        <Text style={[homeCardText.detail, { color: Colors.warning, fontWeight: '700' }]} numberOfLines={1}>
+          {(nextPrayer.startedAgo === 0 ? tr("התחיל כרגע") : tr("התחיל לפני {{m}} דק׳", { m: nextPrayer.startedAgo }))
+            + (km !== null
+              ? ` · ${tr("בהליכה {{w}} · ברכב {{d}}", { w: formatMinutes(walkingMinutes(km)), d: formatMinutes(drivingMinutes(km)) })}`
+              : '')}
+        </Text>
+      )}
     </HomeCardShell>
   );
 }
