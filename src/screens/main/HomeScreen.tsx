@@ -42,7 +42,7 @@ import HomeCardsSheet, { HomeCardsSheetTarget } from '../../components/home/Home
 import { formatHebrewDate }  from '../../utils/hebrewDate';
 import { getJewishDayInfo, getUpcomingFast, getUpcomingYomTov } from '../../utils/jewishCalendar';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
-import { MODULE_ICONS } from '../../utils/moduleIcons';
+import { MODULE_ICONS, SEASONAL_ICONS } from '../../utils/moduleIcons';
 import { MainTabParamList, City } from '../../types';
 import { calcZmanim, minToStr } from '../../utils/zmanim';
 import { withCityCandles } from '../../utils/zmanimProfile';
@@ -658,7 +658,7 @@ export default function HomeScreen() {
             activeOpacity={0.85}
           >
             <View style={styles.shabbatLeft}>
-              <Image source={require('../../../assets/images/candles.png')} style={styles.shabbatEmoji} resizeMode="contain" />
+              <Image source={SEASONAL_ICONS.shabbat} style={styles.shabbatEmoji} resizeMode="contain" />
             </View>
             <View style={styles.shabbatBody}>
               <Text style={styles.shabbatHeading}>{shabbat.heading}</Text>
@@ -711,7 +711,7 @@ export default function HomeScreen() {
             activeOpacity={0.85}
           >
             <View style={styles.yomTovLeft}>
-              <Text style={styles.yomTovEmoji}>✨</Text>
+              <Image source={SEASONAL_ICONS.yomTov} style={styles.yomTovEmoji} resizeMode="contain" />
             </View>
             <View style={styles.yomTovBody}>
               <Text style={styles.yomTovHeading}>
@@ -772,7 +772,7 @@ export default function HomeScreen() {
             activeOpacity={0.85}
           >
             <View style={styles.selichotLeft}>
-              <Text style={styles.selichotEmoji}>🌙</Text>
+              <Image source={SEASONAL_ICONS.selichot} style={styles.selichotEmoji} resizeMode="contain" />
             </View>
             <View style={styles.selichotBody}>
               <Text style={styles.selichotHeading}>{t('home.selichot')} · {nextSelichot.label}</Text>
@@ -793,7 +793,7 @@ export default function HomeScreen() {
             activeOpacity={0.85}
           >
             <View style={styles.fastLeft}>
-              <Image source={require('../../assets/icons/LogoMark.png')} style={styles.fastLogo} resizeMode="contain" />
+              <Image source={SEASONAL_ICONS.fastDay} style={styles.fastLogo} resizeMode="contain" />
             </View>
             <View style={styles.fastBody}>
               <Text style={styles.fastHeading}>
@@ -1003,7 +1003,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.gold + '18',
   },
-  shabbatEmoji:      { width: 40, height: 40 },
+  shabbatEmoji:      { width: 60, height: 60 },
   shabbatBody:       { flex: 1, paddingVertical: 14, paddingHorizontal: 16 },
   shabbatHeading:    { fontSize: 14, color: Colors.text, fontWeight: '700', textAlign: 'center', marginBottom: 10 },
   shabbatTimesRow:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
@@ -1035,7 +1035,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.gold + '18',
   },
-  selichotEmoji:   { fontSize: 24 },
+  selichotEmoji:   { width: 60, height: 60 },
   selichotBody:    { flex: 1, paddingVertical: 14, paddingHorizontal: 16 },
   selichotHeading: { fontSize: 15, fontWeight: '800', color: Colors.text },
   selichotSub:     { fontSize: 12.5, color: Colors.textSecondary, marginTop: 3 },
@@ -1058,7 +1058,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.events + '18',
   },
-  fastLogo:        { width: 46, height: 35 },
+  fastLogo:        { width: 60, height: 60 },
   fastBody:        { flex: 1, paddingVertical: 14, paddingHorizontal: 16 },
   fastHeading:     { fontSize: 14, color: Colors.text, fontWeight: '700', textAlign: 'center', marginBottom: 10 },
   fastTimesRow:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
@@ -1086,7 +1086,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#E07B2A18',
   },
-  yomTovEmoji:      { fontSize: 30 },
+  yomTovEmoji:      { width: 60, height: 60 },
   yomTovBody:       { flex: 1, paddingVertical: 14, paddingHorizontal: 16 },
   yomTovHeading:    { fontSize: 14, color: Colors.text, fontWeight: '700', textAlign: 'center', marginBottom: 10 },
   yomTovCountdown:  { fontSize: 13, color: '#E07B2A', fontWeight: '700', textAlign: 'center', marginTop: -4, marginBottom: 8 },

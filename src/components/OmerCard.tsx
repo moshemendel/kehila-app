@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppAlert as Alert } from './AppAlert';
 import BottomSheetModal from './BottomSheetModal';
 import TimePicker from './TimePicker';
+import { SEASONAL_ICONS } from '../utils/moduleIcons';
 import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
 import {
   omerCountTonight, omerCountLine, omerWeeksLine, omerLiturgy,
@@ -63,7 +64,7 @@ export default function OmerCard({ now }: { now: Date }) {
   return (
     <>
       <TouchableOpacity style={st.card} onPress={() => setOpen(true)} activeOpacity={0.85}>
-        <View style={st.left}><Text style={st.emoji}>🌾</Text></View>
+        <View style={st.left}><Image source={SEASONAL_ICONS.omer} style={st.icon} resizeMode="contain" /></View>
         <View style={st.body}>
           <Text style={st.heading}>{tr("ספירת העומר · הערב")}</Text>
           <Text style={st.count}>{omerCountLine(n)}</Text>
@@ -152,7 +153,7 @@ const st = StyleSheet.create({
     ...Shadow.card,
   },
   left:    { width: 68, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.gold + '18' },
-  emoji:   { fontSize: 28 },
+  icon:    { width: 60, height: 60 },
   body:    { flex: 1, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center' },
   heading: { fontSize: 13, color: Colors.textSecondary, fontWeight: '700', marginBottom: 6 },
   count:   { fontSize: 20, color: Colors.goldDeep, fontWeight: '800', textAlign: 'center' },

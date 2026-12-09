@@ -1,11 +1,12 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { hanukkahStatus, hanukkahHeadline, hanukkahShabbatNote } from '../utils/hanukkah';
 import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
 import { fwdIcon } from '../i18n';
 import { tr } from '../i18n/tr';
+import { hanukkahIcon } from '../utils/moduleIcons';
 
 /**
  * The way into the Hanukkah page: from a week before the first candle until the
@@ -19,7 +20,7 @@ export default function HanukkahCard({ now }: { now: Date }) {
 
   return (
     <TouchableOpacity style={st.card} onPress={() => navigation.navigate('Hanukkah')} activeOpacity={0.85}>
-      <View style={st.left}><Text style={st.emoji}>🕎</Text></View>
+      <View style={st.left}><Image source={hanukkahIcon(status.tonight)} style={st.icon} resizeMode="contain" /></View>
       <View style={st.body}>
         <Text style={st.heading}>{tr("חנוכה")}</Text>
         <Text style={st.headline}>{hanukkahHeadline(status)}</Text>
@@ -44,7 +45,7 @@ const st = StyleSheet.create({
     ...Shadow.card,
   },
   left:     { width: 68, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.gold + '18' },
-  emoji:    { fontSize: 28 },
+  icon:     { width: 60, height: 60 },
   body:     { flex: 1, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center' },
   heading:  { fontSize: 13, color: Colors.textSecondary, fontWeight: '700', marginBottom: 6 },
   headline: { fontSize: 19, color: Colors.goldDeep, fontWeight: '800', textAlign: 'center' },
