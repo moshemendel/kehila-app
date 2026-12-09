@@ -13,7 +13,7 @@ import { tr } from '../../i18n/tr';
 
 function prayerAccent(type: string): string {
   if (type === 'shacharit') return Colors.shacharit;
-  if (type === 'maariv')    return Colors.events;
+  if (type === 'maariv')    return Colors.maariv;
   return Colors.primary;
 }
 

@@ -30,7 +30,7 @@ export const Colors = {
   events:    '#5B3594',   // deep purple   — events / community / shiurim
   shacharit: '#C2600A',   // amber morning — shacharit prayer
   mincha:    '#2E6DB4',   // = primary     — mincha prayer
-  maariv:    '#5B3594',   // = events      — maariv / night
+  maariv:    '#3A3F8C',   // night indigo  — maariv; own hue, events/shiurim keep the purple
   cemetery:  '#5C6670',   // muted slate   — cemeteries / burial
   marriage: '#9C4668',
 
