@@ -21,7 +21,7 @@ import {
 } from '../../utils/prayerUtils';
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader from '../../components/ScreenHeader';
-import { reachInTime, formatMinutes } from '../../utils/travel';
+import { reachInTime, formatMinutes, walkingMinutes, drivingMinutes } from '../../utils/travel';
 import { fwdIcon } from '../../i18n';
 import { tr } from '../../i18n/tr';
 
@@ -35,6 +35,8 @@ interface PrayerSlot {
   timeMinutes: number;
   distanceKm: number | null;
   isPast: boolean;
+  /** Minutes since it began, while it is still within its grace window. */
+  startedAgo?: number;
   /** Read from the erev Shabbat board rather than the weekday one. */
   erevShabbat?: boolean;
 }
@@ -43,6 +45,29 @@ interface PrayerSlot {
 const PRAYER_HE: Record<PrayerType, string> = {
   get shacharit() { return tr("שחרית"); }, get mincha() { return tr("מנחה"); }, get maariv() { return tr("ערבית"); },
 };
+
+/**
+ * How long after its posted time a minyan stays on today's list.
+ *
+ * A minyan does not end the minute it starts, and people arrive late: a
+ * shacharit runs long, so someone opening the app at 7:40
+ * should still see the 7:30 one and be told how far away it is. Mincha and
+ * maariv are short, so they drop off sooner.
+ */
+const STARTED_GRACE_MIN: Record<PrayerType, number> = {
+  shacharit: 15,
+  mincha:    10,
+  maariv:    10,
+};
+
+/** Past/started state of a slot at `timeMinutes`, for the day being viewed. */
+function slotTiming(type: PrayerType, timeMinutes: number, nowMin: number, isTomorrow: boolean) {
+  if (isTomorrow || timeMinutes > nowMin) return { isPast: false, startedAgo: undefined };
+  const ago = nowMin - timeMinutes;
+  return ago < STARTED_GRACE_MIN[type]
+    ? { isPast: false, startedAgo: ago }
+    : { isPast: true,  startedAgo: undefined };
+}
 
 const PRAYER_COLOR: Record<PrayerType, string> = {
   shacharit: Colors.shacharit,
@@ -113,12 +138,18 @@ const PrayerSlotRow = React.memo(function PrayerSlotRow({
   const minutesLeft = slot.timeMinutes - nowMin;
   // Don't show countdowns for tomorrow — they'd show "עוד 14 שעות" which is useless
   const countdown   = viewDay === 'today' && !slot.isPast ? formatCountdown(minutesLeft) : '';
-  const isVeryClose = viewDay === 'today' && !slot.isPast && minutesLeft <= 15;
+  const started     = slot.startedAgo !== undefined;
+  const isVeryClose = viewDay === 'today' && !slot.isPast && !started && minutesLeft <= 15;
   // Only meaningful for today's upcoming slots — a countdown to
   // tomorrow's shacharit says nothing about whether you can walk there.
-  const reach = (viewDay === 'today' && !slot.isPast)
+  const reach = (viewDay === 'today' && !slot.isPast && !started)
     ? reachInTime(slot.distanceKm, minutesLeft)
     : { kind: 'unknown' as const, walkMin: 0, driveMin: 0 };
+  // Already under way: "can you make it" no longer applies, but how long the
+  // trip takes does, so show both times without graying either out.
+  const travel = started && slot.distanceKm !== null
+    ? { kind: 'walk-ok' as const, walkMin: walkingMinutes(slot.distanceKm), driveMin: drivingMinutes(slot.distanceKm) }
+    : reach;
   const cantWalk = reach.kind === 'drive-only' || reach.kind === 'late';
 
   return (
@@ -154,18 +185,18 @@ const PrayerSlotRow = React.memo(function PrayerSlotRow({
             real and usually forgotten. The walking figure greys out
             when there isn't time to walk, so the icons carry the
             state and the badge below only has to name it once. */}
-        {reach.kind !== 'unknown' && (
+        {travel.kind !== 'unknown' && (
           <View style={s.travelRow}>
             <Ionicons name="walk-outline" size={12}
               color={cantWalk ? Colors.textMuted : Colors.textSecondary} />
             <Text style={[s.travelTxt, cantWalk && s.travelTxtOff]}>
-              {formatMinutes(reach.walkMin)}
+              {formatMinutes(travel.walkMin)}
             </Text>
             <Text style={s.travelSep}>·</Text>
             <Ionicons name="car-outline" size={12}
               color={reach.kind === 'late' ? Colors.textMuted : Colors.textSecondary} />
             <Text style={[s.travelTxt, reach.kind === 'late' && s.travelTxtOff]}>
-              {formatMinutes(reach.driveMin)}
+              {formatMinutes(travel.driveMin)}
             </Text>
           </View>
         )}
@@ -173,6 +204,14 @@ const PrayerSlotRow = React.memo(function PrayerSlotRow({
         {/* Bottom row: time + countdown */}
         <View style={s.cardBottom}>
           <Text style={[s.timeText, { color }]}>{slot.time}</Text>
+          {started && (
+            <View style={s.startedBadge}>
+              <Ionicons name="play-circle-outline" size={11} color={Colors.warning} />
+              <Text style={s.startedTxt}>
+                {slot.startedAgo === 0 ? tr("התחיל כרגע") : tr("התחיל לפני {{m}} דק׳", { m: slot.startedAgo })}
+              </Text>
+            </View>
+          )}
           {countdown !== '' && (
             <View style={[s.countdownBadge, isVeryClose && { backgroundColor: color + '18', borderColor: color }]}>
               <Ionicons name="time-outline" size={11}
@@ -339,7 +378,7 @@ export default function PrayerTimesScreen() {
           seen.add(resolvedTime);
           slots.push({
             synagogue: syn, type: 'mincha', time: resolvedTime, timeMinutes: minutes,
-            distanceKm: distKm, isPast: isTomorrow ? false : minutes <= nowMin, erevShabbat: true,
+            distanceKm: distKm, ...slotTiming('mincha', minutes, nowMin, isTomorrow), erevShabbat: true,
           });
         }
       }
@@ -357,7 +396,7 @@ export default function PrayerTimesScreen() {
           slots.push({
             synagogue: syn, type, time: resolvedTime, timeMinutes: minutes,
             distanceKm: distKm,
-            isPast: isTomorrow ? false : minutes <= nowMin, // tomorrow's slots are never "past"
+            ...slotTiming(type, minutes, nowMin, isTomorrow), // tomorrow's slots are never "past"
           });
         }
       }
@@ -705,6 +744,13 @@ const s = StyleSheet.create({
   travelTxt: { fontSize: 11.5, color: Colors.textSecondary, fontWeight: '600' },
   travelTxtOff: { color: Colors.textMuted, textDecorationLine: 'line-through' },
   travelSep: { fontSize: 11.5, color: Colors.border, marginHorizontal: 2 },
+
+  startedBadge: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.full,
+    backgroundColor: Colors.warning + '14', borderWidth: 1, borderColor: Colors.warning + '55',
+  },
+  startedTxt: { fontSize: 11.5, color: Colors.warning, fontWeight: '700' },
 
   reachLate: {
     flexDirection: 'row', alignItems: 'center', gap: 4,

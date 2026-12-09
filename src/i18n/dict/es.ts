@@ -817,6 +817,8 @@ const dict: Record<string, string> = {
   "מנחה ע״ש": "Minjá de Erev Shabat",
   "לא תספיק": "No llegará",
   "ברכב בלבד": "Solo en auto",
+  "התחיל כרגע": "Acaba de empezar",
+  "התחיל לפני {{m}} דק׳": "Empezó hace {{m}} min",
   "בקושי תספיק": "Llegará justo",
   "500 מ׳": "500 m",
   "1 ק״מ": "1 km",
