@@ -61,7 +61,7 @@ const s = StyleSheet.create({
     borderColor: Colors.goldBright,
     backgroundColor: Colors.cardBackground,
   },
-  chipActive: { backgroundColor: Colors.goldBright, borderColor: Colors.goldBright },
-  txt: { fontSize: 13, fontWeight: '700', color: Colors.goldBright },
+  chipActive: { backgroundColor: Colors.goldDeep, borderColor: Colors.goldDeep },
+  txt: { fontSize: 13, fontWeight: '700', color: Colors.goldDeep },
   txtActive: { color: Colors.white },
 });
