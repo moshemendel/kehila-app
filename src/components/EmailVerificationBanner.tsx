@@ -111,6 +111,6 @@ const s = StyleSheet.create({
   actions:      { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   actionBtn:    { paddingVertical: 2 },
   actionTxt:    { fontSize: 12.5, fontWeight: '700', color: Colors.primary },
-  actionTxtOff: { color: Colors.textMuted },
+  actionTxtOff: { color: Colors.textMuted, opacity: 0.6 },
   sep:          { color: Colors.border },
 });

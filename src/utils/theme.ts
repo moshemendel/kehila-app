@@ -46,7 +46,7 @@ export const Colors = {
   // ── Text hierarchy ──────────────────────────────────────────────────────
   text:          '#0F1E38',   // near-black navy
   textSecondary: '#4A5A7A',   // slate blue
-  textMuted:     '#8A9BBF',   // muted blue-grey
+  textMuted:     '#627196',   // muted blue-grey (4.5:1 on white)
 
   // ── Borders & utility ───────────────────────────────────────────────────
   border:  '#D0DAF0',
