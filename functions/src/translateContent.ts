@@ -32,8 +32,22 @@ import { translateShiurTitle, translateShiurNote } from './shiurText';
 const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
 const FIRESTORE_REGION = 'me-west1';
 const MODEL = 'claude-haiku-5-5';
-const LANGS = ['en', 'fr', 'es'] as const;
-type Lang = (typeof LANGS)[number];
+/** Every language the app shows. */
+const ALL = ['he', 'en', 'fr', 'es'] as const;
+type Lang = (typeof ALL)[number];
+/** The languages a Hebrew text is translated into. */
+const FROM_HE = ['en', 'fr', 'es'] as const;
+
+const HEB = /[א-ת]/;
+const HAS_LETTERS = /\p{L}/u;
+
+/**
+ * The languages a text has to exist in. Text with Hebrew letters is Hebrew,
+ * the original, so it is translated into the other three. Anything else
+ * (English, French, Spanish: the model tells them apart) is stored in all four
+ * languages, its own included, so that nothing is left to work out later.
+ */
+const targetsOf = (text: string): readonly Lang[] => (HEB.test(text) ? FROM_HE : ALL);
 
 /** The top-level text fields of each collection that are worth translating. */
 const FIELDS: Record<string, string[]> = {
@@ -66,7 +80,7 @@ const NESTED: Record<string, { list: string; fields: string[] }[]> = {
 
 function nestedPhrases(collection: string, data: Record<string, unknown>): string[] {
   const out = new Set<string>();
-  const add = (v: unknown) => { if (typeof v === 'string' && /[א-ת]/.test(v) && v.trim()) out.add(v.trim()); };
+  const add = (v: unknown) => { if (typeof v === 'string' && HAS_LETTERS.test(v) && v.trim()) out.add(v.trim()); };
   if (collection === 'synagogues') add((data.address as { he?: string } | undefined)?.he);
   for (const { list, fields } of NESTED[collection] ?? []) {
     const arr = data[list];
@@ -93,8 +107,8 @@ function ownPhrases(data: Record<string, unknown>): Map<string, Partial<Record<L
         const v = (item as Record<string, unknown> | null)?.[field];
         if (typeof v !== 'string' || !v.trim()) continue;
         const words: Partial<Record<Lang, string>> = {};
-        for (const l of LANGS) { const t = word(v.trim(), l); if (t) words[l] = t; }
-        if (LANGS.every((l) => words[l])) out.set(v.trim(), words);
+        for (const l of FROM_HE) { const t = word(v.trim(), l); if (t) words[l] = t; }
+        if (FROM_HE.every((l) => words[l])) out.set(v.trim(), words);
       }
     }
   }
@@ -110,13 +124,16 @@ type Translations = Partial<Record<Lang, Record<string, string>>> & {
 
 async function translate(texts: Record<string, string>, apiKey: string): Promise<Record<Lang, Record<string, string>> | null> {
   const prompt =
-    'You translate short texts from the Hebrew-language app of a Jewish community (synagogues, kosher businesses, ' +
-    'events, shiurim) into English (en), French (fr) and Spanish (es).\n' +
+    'You translate short texts from the app of a Jewish community (synagogues, kosher businesses, events, shiurim). ' +
+    'Each text is written by a community manager in Hebrew (he), English (en), French (fr) or Spanish (es): ' +
+    'work out which, and give it in all four languages. For the language a text is already written in, ' +
+    'return it unchanged.\n' +
     '- Names of synagogues, people and places: transliterate the way the community would write them in that language ' +
-    '(e.g. "אור הלבנה" -> "Or HaLevana"); translate only if the name is an ordinary phrase.\n' +
+    '(e.g. "אור הלבנה" -> "Or HaLevana", and "Or HaLevana" -> "אור הלבנה" in Hebrew); translate only if the name is an ' +
+    'ordinary phrase. A place outside Israel takes its usual Hebrew name (Brooklyn -> ברוקלין).\n' +
     '- Keep halachic and community terms in their usual transliteration (minyan, shiur, mikveh, eruv, Chabad).\n' +
     '- Keep numbers, times and phone numbers unchanged. Do not add or drop information.\n' +
-    'Return ONLY JSON of the form {"en":{key:text},"fr":{key:text},"es":{key:text}} using exactly the input keys.\n\n' +
+    'Return ONLY JSON of the form {"he":{key:text},"en":{key:text},"fr":{key:text},"es":{key:text}} using exactly the input keys.\n\n' +
     JSON.stringify(texts);
 
   // Translation needs little reasoning; low effort keeps the cost down.
@@ -140,7 +157,7 @@ async function translate(texts: Record<string, string>, apiKey: string): Promise
   const text = body.content?.find((c) => c.type === 'text')?.text ?? '';
   const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
   const parsed = JSON.parse(json) as Record<Lang, Record<string, string>>;
-  return LANGS.every((l) => parsed[l] && typeof parsed[l] === 'object') ? parsed : null;
+  return ALL.every((l) => parsed[l] && typeof parsed[l] === 'object') ? parsed : null;
 }
 
 function translator(collection: string) {
@@ -162,16 +179,17 @@ function translator(collection: string) {
       const nextSrc: Record<string, string> = { ...src };
       for (const f of fields) {
         const v = after[f];
-        if (typeof v !== 'string' || !v.trim()) { delete nextSrc[f]; continue; }
+        // Numbers, hours and the like read the same in every language.
+        if (typeof v !== 'string' || !HAS_LETTERS.test(v)) { delete nextSrc[f]; continue; }
         const h = hash(v);
-        const missing = LANGS.some((l) => !current[l]?.[f]);
+        const missing = targetsOf(v).some((l) => !current[l]?.[f]);
         if (src[f] !== h || missing) { todo[f] = v; nextSrc[f] = h; }
       }
       const phrases = { ...(current.phrases ?? {}) };
       const own = collection === 'synagogues' ? ownPhrases(after) : new Map<string, Partial<Record<Lang, string>>>();
       let worded = false;
       const newPhrases = nestedPhrases(collection, after).filter((p) => {
-        if (LANGS.every((l) => phrases[p]?.[l])) return false;
+        if (targetsOf(p).every((l) => phrases[p]?.[l])) return false;
         const mine = own.get(p);
         if (!mine) return true;
         phrases[p] = { ...mine, ...(phrases[p] ?? {}) };
@@ -201,7 +219,7 @@ function translator(collection: string) {
           if (!got) continue;
           newPhrases.slice(i, i + 40).forEach((p, j) => {
             phrases[p] = { ...(phrases[p] ?? {}) };
-            for (const l of LANGS) {
+            for (const l of targetsOf(p)) {
               const t = got[l][`p${j}`];
               if (!phrases[p][l] && typeof t === 'string' && t.trim()) phrases[p][l] = t.trim();
             }
@@ -214,14 +232,18 @@ function translator(collection: string) {
       }
 
       const next: Translations = { ...current, _src: nextSrc, phrases };
-      for (const l of LANGS) {
+      for (const l of ALL) {
         next[l] = { ...(current[l] ?? {}) };
         for (const f of Object.keys(todo)) {
+          // A Hebrew original has no Hebrew "translation" of itself (and a field
+          // that was English before has to lose the one it had).
+          if (!targetsOf(todo[f]).includes(l)) { delete next[l]![f]; continue; }
           const t = out?.[l][f];
           if (typeof t === 'string' && t.trim()) next[l]![f] = t.trim();
         }
-        if (reviewed) next[l]!.name = reviewed[l];
+        if (reviewed && l !== 'he') next[l]!.name = reviewed[l];
       }
+      if (!Object.keys(next.he ?? {}).length) delete next.he;
       // Our own write triggers this function again: stop when nothing changed
       // (a translation that came back empty would otherwise loop).
       if (!dropped && JSON.stringify(next) === JSON.stringify(current)) return;
