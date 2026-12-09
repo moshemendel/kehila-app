@@ -184,11 +184,20 @@ export const getInvite = onCall({ region: REGION }, async (request: CallableRequ
 
   const city = await db().collection('cities').doc(data.cityId).get();
   const names: string[] = [];
+  // Grouped by what the thing is, so the screen can say "בית כנסת: X" rather
+  // than an unlabelled list that could be a shul, a shop or a mikveh.
+  const KIND_LABEL: Record<string, string> = { synagogues: 'בית כנסת', mikvaot: 'מקווה', businesses: 'עסק' };
+  const grouped: Record<string, string[]> = {};
   for (const [field, ids] of Object.entries(data.assignments as Record<string, string[]>)) {
     const spec = Object.values(ASSIGNMENT_FIELD).find((s) => s!.field === field);
     if (!spec) continue;
     const docs = await Promise.all(ids.map((id) => db().collection(spec.collection).doc(id).get()));
-    docs.forEach((d) => { const n = d.data()?.name; if (n) names.push(String(n)); });
+    docs.forEach((d) => {
+      const n = d.data()?.name;
+      if (!n) return;
+      names.push(String(n));
+      (grouped[KIND_LABEL[spec.collection]] ??= []).push(String(n));
+    });
   }
   return {
     state,
@@ -196,6 +205,7 @@ export const getInvite = onCall({ region: REGION }, async (request: CallableRequ
     cityName: city.data()?.name ?? '',
     roles: data.roles as string[],
     assignedNames: names,
+    assigned: Object.entries(grouped).map(([kind, list]) => ({ kind, names: list })),
     invitedBy: data.createdByName ?? '',
     label: data.label ?? '',
   };

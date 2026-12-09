@@ -52,6 +52,7 @@ export interface InvitePreview {
   cityName?: string;
   roles?: string[];
   assignedNames?: string[];
+  assigned?: { kind: string; names: string[] }[];
   invitedBy?: string;
   label?: string;
 }

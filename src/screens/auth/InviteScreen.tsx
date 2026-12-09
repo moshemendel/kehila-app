@@ -89,12 +89,12 @@ export default function InviteScreen({ route, navigation }: any) {
               <Text style={styles.value}>
                 {(preview.roles ?? []).map((r) => ROLE_LABELS[r as UserRole] ?? r).join(', ')}
               </Text>
-              {!!preview.assignedNames?.length && (
-                <>
-                  <Text style={styles.label}>אחראי על</Text>
-                  <Text style={styles.value}>{preview.assignedNames.join(', ')}</Text>
-                </>
-              )}
+              {(preview.assigned ?? []).map((g) => (
+                <React.Fragment key={g.kind}>
+                  <Text style={styles.label}>אחראי על {g.kind}</Text>
+                  <Text style={styles.value}>{g.names.join(', ')}</Text>
+                </React.Fragment>
+              ))}
 
               {isAccount ? (
                 <>
