@@ -487,8 +487,10 @@ export default function SynagogueDetailScreen() {
     const diff = parseTimeToMinutes(nextPrayer.nextTime) - nowInMinutes();
     const h    = Math.floor(diff / 60);
     const m    = diff % 60;
-    diffTxt = h > 0
-      ? (h >= 2 ? tr("בעוד {{h}} שעות{{p1}}", { h, p1: m > 0 ? tr(" ו{{m}} דקות", { m }) : '' }) : tr("בעוד 01:{{p0}}", { p0: String(m).padStart(2, '0') }))
+    const minPart = m === 0 ? '' : m === 1 ? tr(" ודקה") : tr(" ו{{m}} דקות", { m });
+    diffTxt = h >= 2 ? tr("בעוד {{h}} שעות{{p1}}", { h, p1: minPart })
+      : h === 1 ? tr("בעוד שעה{{p1}}", { p1: minPart })
+      : m === 1 ? tr("בעוד דקה")
       : tr("בעוד {{m}} דקות", { m });
   }
 

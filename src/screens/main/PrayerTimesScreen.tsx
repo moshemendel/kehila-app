@@ -72,17 +72,18 @@ function formatDist(km: number): string {
 
 function formatCountdown(minutesLeft: number): string {
   if (minutesLeft <= 0) return '';
+  if (minutesLeft === 1) return tr("עוד דקה");
   if (minutesLeft < 60) {
     return tr("עוד {{minutesLeft}} דקות", { minutesLeft });
   }
   const h = Math.floor(minutesLeft / 60);
   const m = minutesLeft % 60;
-  if (h >= 2) {
-    return m > 0 ? tr("עוד {{h}} שעות ו{{m}} דקות", { h, m }) : tr("עוד {{h}} שעות", { h });
+  if (h === 1) {
+    if (m === 0) return tr("עוד שעה");
+    return m === 1 ? tr("עוד שעה ודקה") : tr("עוד שעה ו{{m}} דקות", { m });
   }
-  // 1–2 hours: digital "עוד 01:MM"
-  const mm = String(m).padStart(2, '0');
-  return tr("עוד 01:{{mm}}", { mm });
+  if (m === 0) return tr("עוד {{h}} שעות", { h });
+  return m === 1 ? tr("עוד {{h}} שעות ודקה", { h }) : tr("עוד {{h}} שעות ו{{m}} דקות", { h, m });
 }
 
 function currentTimeString(): string {
