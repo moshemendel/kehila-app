@@ -118,7 +118,9 @@ export default function UserManagementScreen({ navigation }: any) {
     // permissions"). Only the super admin, who reads everything, may use cityId.
     const r = rolesOf(appUser);
     const unscoped = r.includes('super_admin') || r.includes('dev');
-    (unscoped ? getUsersByCity(cityId) : getUsersByHomeCity(cityId))
+    // A scoped admin's own homeCityId is exactly what the rule compares against —
+    // the screen's cityId is just the city being browsed and may differ from it.
+    (unscoped ? getUsersByCity(cityId) : getUsersByHomeCity(appUser?.homeCityId ?? cityId))
       .then(setUsers)
       .catch((e) => Alert.alert('שגיאה', e.message))
       .finally(() => setLoading(false));
