@@ -104,3 +104,12 @@ Rendered the weekday prayers tab and the "הוסף זמן תפילה" bottom she
 
 ## Update 2026-12-10 (edit-time modal rendered)
 "עריכת זמן" modal rendered: clean, same layout as the add modal plus delete. The earlier failure to open it was a missed tap, not a bug. Remaining never-rendered: open invitation card. Unreachable with this account (code-checked): MyEvents, CompleteCity, KashrutUpdates.
+
+## Final: screens not rendered, with reasons (2026-12-10)
+Checked in code only (no findings beyond what plans 11-21 cover):
+- MyEvents — linked only from an Events banner (needs reminded synagogue events) or a Home card (needs starred events); this account has neither.
+- CompleteCity — shown only to a new account with no city.
+- KashrutUpdates — linked from a banner that appears only when `kashrutTotal > 0`; this account has no kashrut updates.
+Not checked at all:
+- Invite screen, open-invitation card — needs a live, unaccepted invitation for the signed-in user; accepting one would change a real account, so it was not done. The invite landing (error state) was rendered.
+Everything else reachable with this account was rendered on the emulator; fixes are in commits 40241e8 and 99b93c7 (plans), nothing pushed.
