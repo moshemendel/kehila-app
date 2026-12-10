@@ -212,6 +212,28 @@ export function findCancellation(
   });
 }
 
+/**
+ * Applies the gabbai's merge setting on a sunrise (netz) minyan: another minyan
+ * of the same prayer within `mergeNearby.withinMin` of it is the same gathering,
+ * so only one of the two is listed — the netz one or the other, as `keep` says.
+ * Only a slot that carries `mergeNearby` ever merges; nothing is merged by default.
+ */
+export function dropMergedMinyanim<T extends { slot: PrayerTimeSlot; time: string }>(entries: T[]): T[] {
+  const drop = new Set<T>();
+  for (const e of entries) {
+    const m = e.slot.mergeNearby;
+    if (!m) continue;
+    for (const o of entries) {
+      if (o === e || o.slot.mergeNearby || drop.has(o) || drop.has(e)) continue;
+      const x = parseTimeToMinutes(e.time);
+      const y = parseTimeToMinutes(o.time);
+      if (x < 0 || y < 0 || Math.abs(x - y) > m.withinMin) continue;
+      drop.add(m.keep === 'netz' ? o : e);
+    }
+  }
+  return drop.size ? entries.filter((e) => !drop.has(e)) : entries;
+}
+
 function splitCancelled(
   prayer: PrayerKind,
   entries: { slot: PrayerTimeSlot; time: string }[],
@@ -219,11 +241,18 @@ function splitCancelled(
 ): { running: string[]; cancelled: CancelledMinyan[] } {
   const running: string[] = [];
   const cancelled: CancelledMinyan[] = [];
-  for (const { slot, time } of entries) {
-    const ex = findCancellation(prayer, slot, time, active);
-    if (ex) cancelled.push({ time, reason: ex.reason });
-    else if (!running.includes(time)) running.push(time);
+  const live = entries.filter((e) => !findCancellation(prayer, e.slot, e.time, active));
+  const kept = new Set(dropMergedMinyanim(live));
+  for (const e of entries) {
+    const ex = findCancellation(prayer, e.slot, e.time, active);
+    if (ex) cancelled.push({ time: e.time, reason: ex.reason });
+    else if (kept.has(e) && !running.includes(e.time)) running.push(e.time);
   }
+  // By today's real time: a netz minyan moves with the season, so it falls
+  // before the fixed ones some days and after them on others.
+  const byTime = (a: string, b: string) => parseTimeToMinutes(a) - parseTimeToMinutes(b);
+  running.sort(byTime);
+  cancelled.sort((a, b) => byTime(a.time, b.time));
   return { running, cancelled };
 }
 

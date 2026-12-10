@@ -255,6 +255,13 @@ export interface PrayerTimeSlot {
    * does not enter the minyan twice. Absent = the same timing all year.
    */
   winter?: SeasonTiming;
+  /**
+   * Only on a sunrise (netz) minyan. The gabbai says another minyan of the same
+   * prayer within `withinMin` minutes of it is really the same gathering; then
+   * only one is listed — the netz one (`keep: 'netz'`) or the other
+   * (`keep: 'other'`). Absent = no merging.
+   */
+  mergeNearby?: { withinMin: number; keep: 'netz' | 'other' };
   days?: number[];
   /**
    * Specific dates, each "YYYY-MM-DD". When non-empty this slot happens ONLY on

@@ -17,7 +17,7 @@ import { Colors, Spacing, Radius, Shadow, CardShellFlush } from '../../utils/the
 import { Synagogue } from '../../types';
 import {
   parseTimeToMinutes, nowInMinutes, hebrewDayOfWeek, tomorrowDayOfWeek,
-  todayDayNumber, tomorrowDayNumber, STARTED_GRACE_MIN, resolveSlotTime, slotRunsInSeason, fridayMinchaSlots, exceptionsOn, findCancellation,
+  todayDayNumber, tomorrowDayNumber, STARTED_GRACE_MIN, resolveSlotTime, dropMergedMinyanim, slotRunsInSeason, fridayMinchaSlots, exceptionsOn, findCancellation,
 } from '../../utils/prayerUtils';
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader from '../../components/ScreenHeader';
@@ -360,10 +360,12 @@ export default function PrayerTimesScreen() {
       }
       if (!ws) continue;
       for (const type of ['shacharit', 'mincha', 'maariv'] as PrayerType[]) {
-        for (const slot of ws[type] ?? []) {
-          if (!(slot.days ?? []).includes(dayNum) || !slotRunsInSeason(slot, day)) continue;
-          const resolvedTime = resolveSlotTime(slot, zmanim);
-          if (!resolvedTime || findCancellation(type, slot, resolvedTime, cancelledOn)) continue;
+        const running = (ws[type] ?? [])
+          .filter((slot) => (slot.days ?? []).includes(dayNum) && slotRunsInSeason(slot, day))
+          .map((slot) => ({ slot, time: resolveSlotTime(slot, zmanim) }))
+          .filter((e) => e.time && !findCancellation(type, e.slot, e.time, cancelledOn));
+        // A netz minyan the gabbai marked as merging with a nearby one.
+        for (const { slot, time: resolvedTime } of dropMergedMinyanim(running)) {
           const minutes = parseTimeToMinutes(resolvedTime);
           if (minutes < 0) continue;
           // Already listed from the erev Shabbat board at the same time.

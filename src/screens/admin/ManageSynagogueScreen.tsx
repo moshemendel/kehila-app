@@ -248,6 +248,8 @@ function SlotEditModal({ visible, slot, prayerType: initialType, showTypeSelecto
     onSave(withRecurrence({
       ...draft, time: summer.time, anchor: summer.anchor, offsetMin: summer.offsetMin, proportional: summer.proportional,
       winter: winter ?? undefined, season: split ? undefined : draft.season,
+      // Merging is only meaningful for a sunrise minyan.
+      mergeNearby: summer.anchor === 'netz' || winter?.anchor === 'netz' ? draft.mergeNearby : undefined,
     }), draftType);
     onClose();
   }
@@ -424,6 +426,67 @@ function SlotEditModal({ visible, slot, prayerType: initialType, showTypeSelecto
                   <Text style={[sm.modeBtnTxt, draftProportional && sm.modeBtnTxtActive]}>דקות זמניות</Text>
                 </TouchableOpacity>
               </View>
+
+              {/* Sunrise minyanim often coincide with a fixed-time minyan a few
+                  minutes away; ask the gabbai whether they are one gathering. */}
+              {draftAnchor === 'netz' && (
+                <>
+                  <Text style={[sm.label, { marginTop: 12 }]}>האם יש איחוד עם מניין סמוך בזמן?</Text>
+                  <View style={sm.modeRow}>
+                    <TouchableOpacity
+                      style={[sm.modeBtn, !draft.mergeNearby && sm.modeBtnActive]}
+                      onPress={() => setDraft({ ...draft, mergeNearby: undefined })}
+                    >
+                      <Text style={[sm.modeBtnTxt, !draft.mergeNearby && sm.modeBtnTxtActive]}>לא</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[sm.modeBtn, !!draft.mergeNearby && sm.modeBtnActive]}
+                      onPress={() => setDraft({ ...draft, mergeNearby: draft.mergeNearby ?? { withinMin: 10, keep: 'netz' } })}
+                    >
+                      <Text style={[sm.modeBtnTxt, !!draft.mergeNearby && sm.modeBtnTxtActive]}>כן</Text>
+                    </TouchableOpacity>
+                  </View>
+                  {draft.mergeNearby && (
+                    <>
+                      <Text style={sm.label}>מרווח מקסימלי לאיחוד (דקות)</Text>
+                      <View style={sm.offsetRow}>
+                        <TouchableOpacity
+                          style={sm.stepBtn}
+                          onPress={() => setDraft({ ...draft, mergeNearby: { ...draft.mergeNearby!, withinMin: Math.max(1, draft.mergeNearby!.withinMin - 1) } })}
+                        >
+                          <Ionicons name="remove" size={20} color={Colors.text} />
+                        </TouchableOpacity>
+                        <Text style={sm.offsetVal}>{draft.mergeNearby.withinMin}׳</Text>
+                        <TouchableOpacity
+                          style={sm.stepBtn}
+                          onPress={() => setDraft({ ...draft, mergeNearby: { ...draft.mergeNearby!, withinMin: Math.min(60, draft.mergeNearby!.withinMin + 1) } })}
+                        >
+                          <Ionicons name="add" size={20} color={Colors.text} />
+                        </TouchableOpacity>
+                      </View>
+                      <Text style={sm.label}>איזה מניין להציג כשהם מתאחדים</Text>
+                      <View style={sm.modeRow}>
+                        {([
+                          { key: 'netz', label: 'מניין הנץ' },
+                          { key: 'other', label: 'המניין הסמוך' },
+                        ] as const).map(({ key, label }) => {
+                          const on = draft.mergeNearby!.keep === key;
+                          return (
+                            <TouchableOpacity
+                              key={key}
+                              style={[sm.modeBtn, on && sm.modeBtnActive]}
+                              onPress={() => setDraft({ ...draft, mergeNearby: { ...draft.mergeNearby!, keep: key } })}
+                            >
+                              <Text style={[sm.modeBtnTxt, on && sm.modeBtnTxtActive]}>{label}</Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                      <Text style={sm.hint}>מניינים של אותה תפילה שהזמנים שלהם צמודים עד המרווח שנבחר יוצגו כמניין אחד.</Text>
+                    </>
+                  )}
+                </>
+              )}
 
               {draftAnchor && (
                 <Text style={sm.relativePreview}>
