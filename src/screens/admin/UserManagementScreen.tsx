@@ -224,10 +224,9 @@ export default function UserManagementScreen({ navigation }: any) {
       <View style={styles.header}>
         <Text style={styles.subtitle}>{loading ? '...' : `${editable.length} משתמשים`}</Text>
         {/* One-time link: the invitee signs up and gets the role without waiting for an admin. */}
-        <TouchableOpacity onPress={() => navigation.navigate('CreateInvite')}
-          style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, marginTop: 8 }}>
-          <Ionicons name="link-outline" size={18} color={Colors.primary} />
-          <Text style={{ color: Colors.primary, fontWeight: '800' }}>הזמן בעל תפקיד בקישור</Text>
+        <TouchableOpacity onPress={() => navigation.navigate('CreateInvite')} style={styles.inviteBtn}>
+          <Ionicons name="link-outline" size={18} color={Colors.danger} />
+          <Text style={styles.inviteBtnText}>הזמן בעל תפקיד בקישור</Text>
         </TouchableOpacity>
       </View>
 
@@ -272,7 +271,7 @@ export default function UserManagementScreen({ navigation }: any) {
                   </View>
                   <View style={styles.userRight}>
                     <View style={[styles.rolePill, { backgroundColor: pillInfo.color + '22', borderColor: pillInfo.color }]}>
-                      <Text style={[styles.rolePillText, { color: pillInfo.color }]}>{pillInfo.label}</Text>
+                      <Text style={[styles.rolePillText, { color: Colors.text }]}>{pillInfo.label}</Text>
                     </View>
                     {isSaving
                       ? <ActivityIndicator size="small" color={Colors.primary} />
@@ -419,7 +418,11 @@ export default function UserManagementScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   container:         { flex: 1, backgroundColor: Colors.background },
   header:            { backgroundColor: Colors.danger, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
-  subtitle:          { fontSize: 14, color: 'rgba(255,255,255,0.85)', fontWeight: '600' },
+  // White on the red bar: solid white text and a white pill with red text both
+  // clear 4.5:1 (the translucent white and the blue link did not).
+  subtitle:          { fontSize: 14, color: Colors.white, fontWeight: '700' },
+  inviteBtn:         { flexDirection: 'row-reverse', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginTop: 8, marginBottom: 4, backgroundColor: Colors.white, borderRadius: Radius.full, paddingHorizontal: 14, paddingVertical: 8 },
+  inviteBtnText:     { color: Colors.danger, fontWeight: '800', fontSize: 14 },
   searchBar:         { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: Colors.cardBackground, margin: Spacing.md, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 10, borderWidth: 1, borderColor: Colors.border },
   searchInput:       { flex: 1, fontSize: 15, color: Colors.text },
   empty:             { textAlign: 'center', color: Colors.textMuted, marginTop: 40, fontSize: 16 },
@@ -432,14 +435,14 @@ const styles = StyleSheet.create({
   userEmail:         { fontSize: 12, color: Colors.textSecondary },
   userRight:         { alignItems: 'flex-end', gap: 4 },
   rolePill:          { borderRadius: Radius.full, borderWidth: 1.5, paddingHorizontal: 8, paddingVertical: 2 },
-  rolePillText:      { fontSize: 10, fontWeight: '700' },
+  rolePillText:      { fontSize: 11, fontWeight: '800' },
   editor:            { borderTopWidth: 1, borderTopColor: Colors.border, padding: Spacing.md, backgroundColor: Colors.background },
   editorLabel:       { fontSize: 12, fontWeight: '700', color: Colors.textSecondary, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 },
   rolesGrid:         { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: Spacing.md, paddingTop: 8 },
   chipWrapper:       { position: 'relative' },
   roleChipCovered: { opacity: 0.35 },
   roleChip:          { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.full, borderWidth: 1.5, borderColor: Colors.border },
-  roleChipText:      { fontSize: 11, fontWeight: '600', color: Colors.textSecondary },
+  roleChipText:      { fontSize: 12, fontWeight: '700', color: Colors.text },
   chipBadge:         { position: 'absolute', top: -7, right: -7, backgroundColor: Colors.danger, borderRadius: 10, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: Colors.background },
   chipBadgeText:     { fontSize: 9, fontWeight: '900', color: Colors.white },
   subListSection:    { marginBottom: Spacing.sm, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, overflow: 'hidden' },

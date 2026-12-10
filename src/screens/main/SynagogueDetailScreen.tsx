@@ -699,7 +699,7 @@ export default function SynagogueDetailScreen() {
             <Text style={st.sectionTitle}>{tr("היום — יום")}{' '}{hebrewDayOfWeek()}</Text>
           </View>
           <View style={st.sectionCard}>
-            {!sched
+            {!sched || (!sched.shacharit?.length && !sched.mincha?.length && !sched.maariv?.length && !sched.cancelled)
               ? <Text style={st.noTimes}>{tr("אין מידע להיום")}</Text>
               : (
                 <>

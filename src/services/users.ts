@@ -28,6 +28,17 @@ export async function getUsersByCity(cityId: string): Promise<AppUser[]> {
   return snap.docs.map((d) => ({ ...d.data() } as AppUser));
 }
 
+/**
+ * Accounts whose ADMIN city is `cityId`. Keyed on homeCityId, not cityId: that is
+ * the field the users read rule checks, so this query is allowed for a city
+ * admin / domain manager of that city, where one on cityId would be refused.
+ */
+export async function getUsersByHomeCity(cityId: string): Promise<AppUser[]> {
+  const q = query(collection(db, 'users'), where('homeCityId', '==', cityId));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ ...d.data() } as AppUser));
+}
+
 // Exact match only — email casing must match what the user registered with.
 export async function getUserByEmail(email: string): Promise<AppUser | null> {
   const q = query(collection(db, 'users'), where('email', '==', email));

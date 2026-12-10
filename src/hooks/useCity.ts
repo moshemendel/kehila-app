@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { City } from '../types';
 import { getCity, updateCityElevation, fetchElevationFromApi } from '../services/cities';
 import { tr } from '../i18n/tr';
+import { useAppForegroundTick } from './useAppForegroundTick';
 
 interface UseCityResult {
   city: City | null;
@@ -77,6 +78,7 @@ function fetchCity(cityId: string): Promise<void> {
 
 export function useCity(cityId: string): UseCityResult {
   const [, forceRender] = useState(0);
+  const foregroundTick = useAppForegroundTick();
 
   useEffect(() => {
     if (!cityId) return;
@@ -85,13 +87,21 @@ export function useCity(cityId: string): UseCityResult {
     const rerender = () => forceRender((n) => n + 1);
     set.add(rerender);
 
-    if (!cache.has(cityId)) {
+    // A fetch that failed (a slow or missing connection at launch) used to stay
+    // failed until someone pulled to refresh on Home, leaving every
+    // sunrise/sunset-relative time blank. Try again whenever a screen asks for
+    // the city, and when the app returns to the foreground.
+    const entry = cache.get(cityId);
+    if (!entry) {
       cache.set(cityId, { city: null, loading: true, error: null });
+      fetchCity(cityId);
+    } else if (entry.error && !entry.city && !inFlight.has(cityId)) {
+      cache.set(cityId, { ...entry, loading: true });
       fetchCity(cityId);
     }
 
     return () => { set!.delete(rerender); };
-  }, [cityId]);
+  }, [cityId, foregroundTick]);
 
   // This is a one-time fetch (not a live Firestore listener like most of the
   // app's other data), so a city admin changing coordinates/timezone/elevation

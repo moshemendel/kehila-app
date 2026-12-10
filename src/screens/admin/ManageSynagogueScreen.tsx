@@ -43,7 +43,8 @@ import { useAreas } from '../../hooks/useAreas';
 import { cityZmanimSettings, zmanimPoint } from '../../utils/zmanimProfile';
 import { presetByKey } from '../../utils/zmanim';
 import { splitAnnouncements } from '../../utils/synagogueAnnouncements';
-import { managesContent } from '../../utils/roles';
+import { managesContent, rolesOf } from '../../utils/roles';
+import { getUsersByHomeCity } from '../../services/users';
 import { formSnapshot } from '../../utils/formSnapshot';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GabbaiHelperCard, GuideTip, GuideKey } from '../../components/GabbaiHelper';
@@ -2430,6 +2431,22 @@ export default function ManageSynagogueScreen() {
     || (appUser?.roles ?? (appUser?.role ? [appUser.role] : [])).includes('synagogue_manager');
   const managed = appUser?.managedSynagogueIds ?? [];
   const { options: nusachOptions } = useNusachOptions(cityId);
+  // Who runs each synagogue, so one with nobody can say so and offer an
+  // invitation right there. Only those who may invite (and may therefore read the
+  // city's accounts) get it; for everyone else the load is skipped and the
+  // list looks as before. Fails closed: no answer shows nothing, never "no manager".
+  const canInvite = !isDemo && rolesOf(appUser).some((r) => ['super_admin', 'dev', 'city_admin', 'synagogue_manager'].includes(r));
+  const [managersBySyn, setManagersBySyn] = useState<Record<string, string[]> | null>(null);
+  useEffect(() => {
+    if (!canInvite) return;
+    getUsersByHomeCity(cityId).then((users) => {
+      const map: Record<string, string[]> = {};
+      users.forEach((u) => (u.managedSynagogueIds ?? []).forEach((id) => {
+        (map[id] ??= []).push(u.displayName || u.email || '');
+      }));
+      setManagersBySyn(map);
+    }).catch(() => setManagersBySyn(null));
+  }, [canInvite, cityId]);
 
   async function handleCreate(values: Record<string, string>) {
     setCreating(true);
@@ -2611,6 +2628,16 @@ export default function ManageSynagogueScreen() {
                   {(syn.rabbiName ?? syn.rabbi) && (
                     <Text style={s.listCardDetail}>רב: {syn.rabbiName ?? syn.rabbi}</Text>
                   )}
+                  {managersBySyn && (managersBySyn[syn.id]?.length ? (
+                    <Text style={s.listCardDetail}>מנהל: {managersBySyn[syn.id].join(', ')}</Text>
+                  ) : (
+                    <TouchableOpacity style={s.noManager}
+                      onPress={() => (navigation as any).navigate('CreateInvite', { role: 'gabbai', itemId: syn.id, itemName: syn.name })}>
+                      <Ionicons name="alert-circle-outline" size={15} color={Colors.warning} />
+                      <Text style={s.noManagerTxt}>אין מנהל לבית הכנסת</Text>
+                      <Text style={s.noManagerCta}>הזמן גבאי ›</Text>
+                    </TouchableOpacity>
+                  ))}
                 </View>
                 <TouchableOpacity onPress={() => handleDeleteSynagogue(syn)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                   <Ionicons name="trash-outline" size={20} color={Colors.danger} />
@@ -2653,6 +2680,9 @@ const s = StyleSheet.create({
   listCardName: { fontSize: 16, fontWeight: '700', color: Colors.text },
   listCardSub:  { fontSize: 12, color: Colors.textSecondary, marginTop: 2 },
   listCardDetail: { fontSize: 12, color: Colors.textMuted, marginTop: 2 },
+  noManager:    { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, alignSelf: 'flex-start', backgroundColor: '#FFF4E0', borderRadius: Radius.full, paddingHorizontal: 10, paddingVertical: 5 },
+  noManagerTxt: { fontSize: 12, color: '#7A4A00', fontWeight: '600' },
+  noManagerCta: { fontSize: 12, color: Colors.primary, fontWeight: '800' },
   emptyState:   { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.xl, gap: Spacing.md },
   emptyTitle:   { fontSize: 18, fontWeight: '700', color: Colors.textSecondary, textAlign: 'center' },
   emptySubtitle:{ fontSize: 14, color: Colors.textMuted, textAlign: 'center', lineHeight: 20 },
