@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
   },
   hintText: { fontSize: 13.5, fontWeight: '600', color: Colors.primaryDark, textAlign: 'center' },
   forgotLink: { alignSelf: 'flex-start' },
-  forgotTxt:  { fontSize: 12.5, fontWeight: '600', color: Colors.primaryLight },
+  forgotTxt:  { fontSize: 12.5, fontWeight: '600', color: Colors.primary },
   loginBtn: {
     borderWidth: 1.5,
     borderColor: Colors.primary,
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
   loginBtnText: { color: Colors.primary, fontSize: 15, fontWeight: '700' },
   registerLink: { marginTop: Spacing.sm, alignItems: 'center' },
   registerText: { fontSize: 14, color: Colors.textSecondary },
-  registerLinkText: { color: Colors.primaryLight, fontWeight: '700' },
+  registerLinkText: { color: Colors.primary, fontWeight: '700' },
   guestRow: {
     flexDirection: 'row',
     alignItems: 'center',

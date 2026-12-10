@@ -295,7 +295,7 @@ const s = StyleSheet.create({
   content:   { padding: Spacing.md },
 
   sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6 },
-  sortTxt: { fontSize: 12, fontWeight: '700', color: Colors.gold },
+  sortTxt: { fontSize: 12, fontWeight: '700', color: Colors.goldDeep },
 
   dayStripWrap: { flexGrow: 0, flexShrink: 0 },
   dayStrip: { gap: 8, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
@@ -304,9 +304,9 @@ const s = StyleSheet.create({
     borderRadius: Radius.md, borderWidth: 1.5, borderColor: Colors.border,
     backgroundColor: Colors.cardBackground,
   },
-  dayTabOn:     { backgroundColor: Colors.gold, borderColor: Colors.gold },
+  dayTabOn:     { backgroundColor: Colors.goldDeep, borderColor: Colors.goldDeep },
   dayTabTxt:    { fontSize: 13, fontWeight: '800', color: Colors.text },
-  dayTabHeb:    { fontSize: 11.5, fontWeight: '700', color: Colors.gold, marginTop: 2 },
+  dayTabHeb:    { fontSize: 11.5, fontWeight: '700', color: Colors.goldDeep, marginTop: 2 },
   dayTabSub:    { fontSize: 10, color: Colors.textMuted, marginTop: 1 },
   dayTabTxtOn:  { color: Colors.white },
 
@@ -321,7 +321,7 @@ const s = StyleSheet.create({
     borderRadius: Radius.md, padding: Spacing.md, marginBottom: 8,
     ...Shadow.card,
   },
-  time:    { fontSize: 18, fontWeight: '800', color: Colors.gold, minWidth: 56 },
+  time:    { fontSize: 18, fontWeight: '800', color: Colors.goldDeep, minWidth: 56 },
   synName: { fontSize: 15, fontWeight: '700', color: Colors.text },
   synMeta: { fontSize: 12, color: Colors.textSecondary, marginTop: 2 },
   note:    { fontSize: 11, color: Colors.textMuted, fontStyle: 'italic', marginTop: 2 },

@@ -350,7 +350,7 @@ export default function UserManagementScreen({ navigation }: any) {
                           activeOpacity={0.7}
                         >
                           <Ionicons name="business-outline" size={15} color={Colors.primaryLight} />
-                          <Text style={[styles.subListTitle, { color: Colors.primaryLight }]}>בתי כנסת מנוהלים</Text>
+                          <Text style={[styles.subListTitle, { color: Colors.primary }]}>בתי כנסת מנוהלים</Text>
                           <Text style={styles.subListCount}>
                             {draft.managedSynagogueIds.length > 0 ? `${draft.managedSynagogueIds.length} נבחרו` : 'לא נבחר'}
                           </Text>

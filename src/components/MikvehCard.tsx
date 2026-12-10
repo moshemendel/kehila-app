@@ -88,7 +88,7 @@ export default function MikvehCard({ mikveh, distLabel, canManage, onPress, card
             </TouchableOpacity>
           )}
           <TouchableOpacity style={styles.mapsBtn} onPress={() => navigateTo({ latitude: mikveh.latitude, longitude: mikveh.longitude, address: mikveh.address })}>
-            <Ionicons name="map-outline" size={16} color="#1A73E8" />
+            <Ionicons name="map-outline" size={16} color={Colors.primary} />
             <Text style={styles.mapsText}>{tr("ניווט")}</Text>
           </TouchableOpacity>
           {canManage && (
@@ -137,8 +137,8 @@ const styles = StyleSheet.create({
   actions:   { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginTop: Spacing.sm, borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: Spacing.sm },
   callBtn:   { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: Colors.mikveh, borderRadius: Radius.full, paddingHorizontal: 16, paddingVertical: 8 },
   callText:  { color: Colors.white, fontWeight: '700', fontSize: 14 },
-  mapsBtn:   { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.full, borderWidth: 1, borderColor: '#1A73E8', backgroundColor: '#E8F0FE' },
-  mapsText:  { fontSize: 13, color: '#1A73E8', fontWeight: '700' },
+  mapsBtn:   { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.primary, backgroundColor: Colors.primary + '14' },
+  mapsText:  { fontSize: 13, color: Colors.primary, fontWeight: '700' },
   pinBtn:    { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.warning, borderStyle: 'dashed' },
   pinText:   { fontSize: 13, color: Colors.warning, fontWeight: '600' },
 });

@@ -280,7 +280,7 @@ export default function EruvScreen() {
   // ── Derived ───────────────────────────────────────────────────────
   const isValid     = status?.status === 'valid';
   const isInvalid   = status?.status === 'invalid';
-  const statusColor = isValid ? Colors.success : isInvalid ? Colors.danger : Colors.gold;
+  const statusColor = isValid ? Colors.success : isInvalid ? Colors.danger : Colors.goldDeep;
   const statusLabel = isValid ? tr("העירוב כשר")  : isInvalid ? tr("העירוב פגום")  : tr("מצב לא ידוע");
   const statusIcon  = isValid ? 'checkmark-circle' : isInvalid ? 'alert-circle' : 'help-circle';
 
@@ -704,8 +704,8 @@ const s = StyleSheet.create({
     paddingVertical: 10, borderRadius: Radius.md, borderWidth: 1.5, borderColor: Colors.danger,
   },
   typeBtnBreach:    { backgroundColor: Colors.danger,  borderColor: Colors.danger },
-  typeBtnQ:         { borderColor: Colors.gold },
-  typeBtnQActive:   { backgroundColor: Colors.gold,    borderColor: Colors.gold },
+  typeBtnQ:         { borderColor: Colors.goldDeep },
+  typeBtnQActive:   { backgroundColor: Colors.goldDeep,    borderColor: Colors.goldDeep },
   typeBtnText:      { fontSize: 13, fontWeight: '600', color: Colors.text },
   typeBtnTextActive:{ color: Colors.white },
 

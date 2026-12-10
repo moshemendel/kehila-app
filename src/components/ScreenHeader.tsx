@@ -91,7 +91,7 @@ const s = StyleSheet.create({
   titleCol:    { flex: 1 },
   title:       { fontSize: HEADER_TITLE_SIZE, fontWeight: '800', color: Colors.white },
   titleSuffix: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.75)' },
-  subtitle:    { fontSize: 14, color: 'rgba(255,255,255,0.75)', marginTop: 2 },
+  subtitle:    { fontSize: 14, color: 'rgba(255,255,255,0.92)', marginTop: 2 },
   actions:     { flexDirection: 'row', gap: 8, paddingBottom: 2 },
   back: {
     width: 36, height: 36, borderRadius: 18, marginBottom: 2,

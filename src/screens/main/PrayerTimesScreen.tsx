@@ -711,7 +711,7 @@ const s = StyleSheet.create({
 
   cardMid:      { flexDirection: 'row', alignItems: 'center', gap: 3 },
   synAddr:      { flex: 1, fontSize: 11, color: Colors.textMuted },
-  distTxt:      { fontSize: 11, fontWeight: '700', color: Colors.primaryLight },
+  distTxt:      { fontSize: 11, fontWeight: '700', color: Colors.primary },
 
   cardBottom:   { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
   timeText:     { fontSize: 22, fontWeight: '800', letterSpacing: 0.5 },

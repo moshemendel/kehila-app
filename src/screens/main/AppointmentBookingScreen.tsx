@@ -527,7 +527,7 @@ const s = StyleSheet.create({
     gap:               4,
   },
   headerTitle:   { fontSize: 20, fontWeight: '800', color: '#fff' },
-  headerSub:     { fontSize: 13, color: 'rgba(255,255,255,0.8)' },
+  headerSub:     { fontSize: 13, color: 'rgba(255,255,255,0.92)' },
   headerDatePill: {
     flexDirection:     'row',
     alignItems:        'center',
@@ -590,7 +590,7 @@ const s = StyleSheet.create({
   },
   prepRowMine: { backgroundColor: Colors.success + '15', borderWidth: 2, borderColor: Colors.success },
   prepTime:    { fontSize: 17, fontWeight: '800', color: '#fff' },
-  prepHint:    { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.85)' },
+  prepHint:    { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.95)' },
 
   // Slots
   slotsSection: { paddingTop: Spacing.md },

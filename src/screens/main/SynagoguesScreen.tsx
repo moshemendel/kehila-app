@@ -600,16 +600,16 @@ const s = StyleSheet.create({
   neighborhoodBadgeTxt: { fontSize: 11, color: Colors.textSecondary, fontWeight: '600' },
   cardRabbi:            { fontSize: 11, color: Colors.textMuted, fontStyle: 'italic' },
   nextRow:     { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
-  nextTxt:     { fontSize: 12, color: Colors.primaryLight, fontWeight: '600' },
+  nextTxt:     { fontSize: 12, color: Colors.primary, fontWeight: '600' },
   nextTxtSoon: { color: Colors.success },
   nextTxtDone: { color: Colors.textMuted, fontWeight: '400' },
 
   cardRight: { alignItems: 'flex-end', gap: 4, marginRight: Spacing.sm },
   distBadge: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  distTxt:   { fontSize: 12, fontWeight: '700', color: Colors.primaryLight },
+  distTxt:   { fontSize: 12, fontWeight: '700', color: Colors.primary },
 
   shiurPill:    { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 6 },
-  shiurPillTxt: { fontSize: 12, color: Colors.primaryLight, fontWeight: '600' },
+  shiurPillTxt: { fontSize: 12, color: Colors.primary, fontWeight: '600' },
 
   empty:     { alignItems: 'center', justifyContent: 'center', gap: Spacing.md, paddingTop: 80 },
   emptyText: { fontSize: 16, color: Colors.textMuted },

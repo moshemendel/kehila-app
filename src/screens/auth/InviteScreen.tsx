@@ -139,6 +139,6 @@ const styles = StyleSheet.create({
   primaryBtn: { backgroundColor: Colors.primary, borderRadius: 12, paddingVertical: 14, alignSelf: 'stretch', alignItems: 'center', marginTop: 14 },
   primaryTxt: { color: '#fff', fontWeight: '800', fontSize: 16 },
   secondaryBtn: { paddingVertical: 12, alignSelf: 'stretch', alignItems: 'center', marginTop: 6 },
-  secondaryTxt: { color: Colors.primaryLight, fontWeight: '700', fontSize: 14 },
-  skip: { color: 'rgba(255,255,255,0.8)', textAlign: 'center', marginTop: Spacing.lg },
+  secondaryTxt: { color: Colors.primary, fontWeight: '700', fontSize: 14 },
+  skip: { color: '#fff', fontWeight: '700', textAlign: 'center', marginTop: Spacing.lg },
 });

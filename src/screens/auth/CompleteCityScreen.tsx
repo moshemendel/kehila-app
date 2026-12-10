@@ -86,5 +86,5 @@ const styles = StyleSheet.create({
   btn: { backgroundColor: Colors.primary, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
   btnOff: { opacity: 0.4 },
   btnTxt: { color: Colors.white, fontSize: 16, fontWeight: '700' },
-  subtitle: { fontSize: 14, color: 'rgba(255,255,255,0.8)', textAlign: 'center', marginTop: 6 },
+  subtitle: { fontSize: 14, color: 'rgba(255,255,255,0.92)', textAlign: 'center', marginTop: 6 },
 });

@@ -67,7 +67,7 @@ const PRAYER_TYPES = [
   { key: 'shacharit' as const, label: 'שחרית',  color: Colors.shacharit },
   { key: 'mincha'    as const, label: 'מנחה',   color: Colors.primary },
   { key: 'maariv'   as const, label: 'ערבית',  color: Colors.maariv },
-  { key: 'selichot' as const, label: 'סליחות', color: Colors.gold },
+  { key: 'selichot' as const, label: 'סליחות', color: Colors.goldDeep },
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -2723,14 +2723,14 @@ const s = StyleSheet.create({
   },
   selichotStartLabel: { fontSize: 14, fontWeight: '800', color: Colors.text },
   selichotStartHint:  { fontSize: 11, color: Colors.textMuted, lineHeight: 16 },
-  selichotStartResult:{ fontSize: 12.5, fontWeight: '800', color: Colors.gold },
+  selichotStartResult:{ fontSize: 12.5, fontWeight: '800', color: Colors.goldDeep },
   customRow:  { flexDirection: 'row', gap: 8, marginTop: 4 },
   customChip: {
     flex: 1, paddingVertical: 9, paddingHorizontal: 8, alignItems: 'center',
     borderRadius: Radius.md, borderWidth: 1.5, borderColor: Colors.border,
     backgroundColor: Colors.background,
   },
-  customChipOn:    { backgroundColor: Colors.gold, borderColor: Colors.gold },
+  customChipOn:    { backgroundColor: Colors.goldDeep, borderColor: Colors.goldDeep },
   customChipTxt:   { fontSize: 12.5, fontWeight: '700', color: Colors.text },
   customChipSub:   { fontSize: 10, color: Colors.textMuted, marginTop: 2 },
   customChipTxtOn: { color: Colors.white },
@@ -2753,7 +2753,7 @@ const s = StyleSheet.create({
   // Edit form
   editContent:  { paddingBottom: 40 },
   demoBanner:   { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FEF9C3', paddingHorizontal: Spacing.md, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F9E547' },
-  demoBannerTxt:{ fontSize: 13, fontWeight: '600', color: Colors.gold, flex: 1 },
+  demoBannerTxt:{ fontSize: 13, fontWeight: '600', color: Colors.goldDeep, flex: 1 },
   content:      { padding: Spacing.md, gap: Spacing.lg },
   section:      { gap: 6 },
   sectionGroup: { gap: Spacing.lg },
@@ -2857,12 +2857,12 @@ const sm = StyleSheet.create({
   stepBtn:      { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.background, borderWidth: 1.5, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' },
   stepSmall:    { fontSize: 13, fontWeight: '700', color: Colors.text },
   offsetVal:    { fontSize: 22, fontWeight: '800', color: Colors.text, minWidth: 60, textAlign: 'center' },
-  relativePreview: { fontSize: 12, color: Colors.primaryLight, textAlign: 'center', marginTop: 4, fontWeight: '600' },
+  relativePreview: { fontSize: 12, color: Colors.primary, textAlign: 'center', marginTop: 4, fontWeight: '600' },
 
   // Slot card
   slotCard:     { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Colors.background, borderRadius: Radius.sm, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 6, borderWidth: 1, borderColor: Colors.border },
   slotCardTime: { fontSize: 18, fontWeight: '800', color: Colors.text, minWidth: 50, textAlign: 'center' },
-  slotCardTimeRelative: { fontSize: 14, color: Colors.primaryLight },
+  slotCardTimeRelative: { fontSize: 14, color: Colors.primary },
   slotCardDays: { fontSize: 13, color: Colors.textSecondary, fontWeight: '600' },
   slotCardNote: { fontSize: 12, color: Colors.textMuted, marginTop: 2 },
   missingTag: { fontSize: 11, color: Colors.warning, fontWeight: '600', marginTop: 3 },

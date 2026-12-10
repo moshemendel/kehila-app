@@ -867,7 +867,7 @@ const s = StyleSheet.create({
   tab:           { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12 },
   tabActive:     { borderBottomWidth: 2, borderBottomColor: Colors.gold },
   tabText:       { fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
-  tabTextActive: { color: Colors.gold },
+  tabTextActive: { color: Colors.goldDeep },
 
   tabContent: { padding: Spacing.md },
 
@@ -907,7 +907,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.full,
     borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.gold,
   },
-  settlementAddChipText: { fontSize: 12.5, fontWeight: '600', color: Colors.gold },
+  settlementAddChipText: { fontSize: 12.5, fontWeight: '600', color: Colors.goldDeep },
 
   // ── Eruv create/edit modal ────────────────────────────────────────────
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center', padding: Spacing.lg },
@@ -964,7 +964,7 @@ const s = StyleSheet.create({
     backgroundColor: Colors.background, minHeight: 80,
   },
 
-  saveBtn:         { marginTop: Spacing.md, paddingVertical: 14, alignItems: 'center', borderRadius: Radius.md, backgroundColor: Colors.gold },
+  saveBtn:         { marginTop: Spacing.md, paddingVertical: 14, alignItems: 'center', borderRadius: Radius.md, backgroundColor: Colors.goldDeep },
   saveBtnDisabled: { opacity: 0.6 },
   saveBtnText:     { fontSize: 15, fontWeight: '700', color: Colors.white },
 
@@ -972,7 +972,7 @@ const s = StyleSheet.create({
   polygonControls: { position: 'absolute', left: Spacing.md, right: Spacing.md },
   polyBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: Colors.gold, paddingVertical: 13, borderRadius: Radius.full,
+    backgroundColor: Colors.goldDeep, paddingVertical: 13, borderRadius: Radius.full,
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 4, elevation: 4,
   },
   polyEditRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
@@ -987,7 +987,7 @@ const s = StyleSheet.create({
   polyTabBtnActive: { borderColor: Colors.gold, backgroundColor: 'rgba(0,0,0,0.75)' },
   polyTabDot:       { width: 8, height: 8, borderRadius: 4 },
   polyTabText:      { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.7)' },
-  polyTabTextActive: { color: Colors.gold },
+  polyTabTextActive: { color: Colors.goldDeep },
   polyTabAddBtn: {
     width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1.5, borderColor: Colors.gold,
@@ -1010,7 +1010,7 @@ const s = StyleSheet.create({
   },
   polyBtnSave: {
     flex: 1, paddingVertical: 13, alignItems: 'center', borderRadius: Radius.full,
-    backgroundColor: Colors.gold,
+    backgroundColor: Colors.goldDeep,
   },
   polyBtnText: { fontSize: 13, fontWeight: '700', color: Colors.white },
 

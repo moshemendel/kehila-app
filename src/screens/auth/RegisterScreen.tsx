@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
   registerBtnText: { color: Colors.white, fontSize: 16, fontWeight: '700' },
   backLink: { marginTop: Spacing.md, alignItems: 'center' },
   backText: { fontSize: 14, color: Colors.textSecondary },
-  backLinkText: { color: Colors.primaryLight, fontWeight: '700' },
+  backLinkText: { color: Colors.primary, fontWeight: '700' },
   citySelected: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     borderWidth: 1.5, borderColor: Colors.primary, borderRadius: Radius.sm,
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   citySelectedLeft:    { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
   citySelectedName:    { fontSize: 15, fontWeight: '600', color: Colors.text },
   citySelectedCountry: { fontSize: 12, color: Colors.textMuted },
-  cityChangeLink:      { fontSize: 13, fontWeight: '700', color: Colors.primaryLight },
+  cityChangeLink:      { fontSize: 13, fontWeight: '700', color: Colors.primary },
   cityBtnRow: { flexDirection: 'row', gap: 10 },
   cityBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',

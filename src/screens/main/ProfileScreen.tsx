@@ -257,7 +257,7 @@ export default function ProfileScreen() {
             <Text style={styles.sectionTitle}>{t('profile.manage')}</Text>
             <View style={styles.card}>
               {(roles.includes('gabbai') || roles.includes('synagogue_manager') || canManageContent) && (
-                <MenuRow icon="business-outline" label={tr("ניהול בית כנסת")} color={Colors.primaryLight}
+                <MenuRow icon="business-outline" label={tr("ניהול בית כנסת")} color={Colors.primary}
                   onPress={() => openManage('ManageSynagogue')} />
               )}
               {(roles.includes('business_manager') || roles.includes('kosher_manager') || canManageContent) && (
@@ -279,13 +279,13 @@ export default function ProfileScreen() {
                   onPress={() => openManage('ManageMikveh')} />
               )}
               {canManageContent && (
-                <MenuRow icon="gift-outline" label={tr("ניהול גמ\"חים")} color="#B06B3A"
+                <MenuRow icon="gift-outline" label={tr("ניהול גמ\"חים")} color={Colors.gemachDeep}
                   badge={alerts.pendingGemachs > 0 ? String(alerts.pendingGemachs) : undefined}
                   onPress={() => openManage('ManageGemach',
                     alerts.pendingGemachs > 0 ? { initialTab: 'pending' } : undefined)} />
               )}
               {(roles.includes('eruv_manager') || canManageContent) && (
-                <MenuRow icon="shield-outline" label={tr("ניהול עירוב")} color={Colors.gold}
+                <MenuRow icon="shield-outline" label={tr("ניהול עירוב")} color={Colors.goldDeep}
                   badge={alerts.eruvReports > 0 ? String(alerts.eruvReports) : undefined}
                   onPress={() => openManage('ManageEruv',
                     alerts.eruvReports > 0 ? { initialTab: 'reports' } : undefined)} />
@@ -299,7 +299,7 @@ export default function ProfileScreen() {
                   onPress={() => openManage('ManageCities')} />
               )}
               {isAdminRole && (
-                <MenuRow icon="time-outline" label={tr("ניהול זמני העיר")} color={Colors.gold}
+                <MenuRow icon="time-outline" label={tr("ניהול זמני העיר")} color={Colors.goldDeep}
                   onPress={() => openManage('ManageZmanim')} />
               )}
               {canSeeReports(appUser) && (

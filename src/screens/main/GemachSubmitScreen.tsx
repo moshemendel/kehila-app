@@ -20,7 +20,7 @@ import TimeRangePicker from '../../components/TimeRangePicker';
 import NeighborhoodPickerModal from '../../components/NeighborhoodPickerModal';
 import { tr } from '../../i18n/tr';
 
-const GEMACH_COLOR = '#B06B3A';
+const GEMACH_COLOR = Colors.gemachDeep;
 
 const CATEGORIES: { key: GemachCategory; label: string }[] = [
   { key: 'clothing',  get label() { return tr("ביגוד"); } },

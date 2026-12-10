@@ -23,7 +23,7 @@ import GemachEditModal from '../../components/GemachEditModal';
 import ReportListingButton from '../../components/ReportListingButton';
 import { tr } from '../../i18n/tr';
 
-const GEMACH_COLOR = '#B06B3A';
+const GEMACH_COLOR = Colors.gemachDeep; // 4.65:1 with white text; the lighter #B06B3A measured 4.19:1
 
 const CATEGORY_LABELS: Record<GemachCategory, string> = {
   get clothing() { return tr("ביגוד"); },

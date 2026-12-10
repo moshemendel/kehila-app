@@ -590,6 +590,29 @@ export default function HomeScreen() {
         {/* Renders nothing outside Hanukkah and the week before it. */}
         <HanukkahCard now={now} />
 
+        {/* Selichot is seasonal like Omer and Hanukkah, so it leads with them
+            instead of sitting under the resident's cards. */}
+        {!!nextSelichot && (
+          <TouchableOpacity
+            style={styles.selichotCard}
+            onPress={() => navigation.navigate('Selichot')}
+            activeOpacity={0.85}
+          >
+            <View style={styles.selichotLeft}>
+              <Image source={SEASONAL_ICONS.selichot} style={styles.selichotEmoji} resizeMode="contain" />
+            </View>
+            <View style={styles.selichotBody}>
+              <Text style={styles.selichotHeading}>{t('home.selichot')} · {nextSelichot.label}</Text>
+              <Text style={styles.selichotSub}>
+                {nextSelichot.occurrences.length === 1
+                  ? t('home.selichotOne', { name: nextSelichot.occurrences[0].synagogue.name })
+                  : t('home.selichotMany', { n: nextSelichot.occurrences.length, time: nextSelichot.occurrences[0].time })}
+              </Text>
+            </View>
+            <Ionicons name={fwdIcon()} size={18} color={Colors.gold} style={{ marginEnd: 12 }} />
+          </TouchableOpacity>
+        )}
+
         {/* ── The resident's quick-access cards ────────────── */}
         {shownCards.map(renderCard)}
 
@@ -764,28 +787,8 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
 
-        {/* ── Fast day widget ──────────────────────────────── */}
-        {!!nextSelichot && (
-          <TouchableOpacity
-            style={styles.selichotCard}
-            onPress={() => navigation.navigate('Selichot')}
-            activeOpacity={0.85}
-          >
-            <View style={styles.selichotLeft}>
-              <Image source={SEASONAL_ICONS.selichot} style={styles.selichotEmoji} resizeMode="contain" />
-            </View>
-            <View style={styles.selichotBody}>
-              <Text style={styles.selichotHeading}>{t('home.selichot')} · {nextSelichot.label}</Text>
-              <Text style={styles.selichotSub}>
-                {nextSelichot.occurrences.length === 1
-                  ? t('home.selichotOne', { name: nextSelichot.occurrences[0].synagogue.name })
-                  : t('home.selichotMany', { n: nextSelichot.occurrences.length, time: nextSelichot.occurrences[0].time })}
-              </Text>
-            </View>
-            <Ionicons name={fwdIcon()} size={18} color={Colors.gold} style={{ marginEnd: 12 }} />
-          </TouchableOpacity>
-        )}
 
+        {/* ── Fast day widget ──────────────────────────────── */}
         {showFastCard && fastInfo && (
           <TouchableOpacity
             style={styles.fastCard}
@@ -1099,7 +1102,7 @@ const styles = StyleSheet.create({
   section:       { marginBottom: Spacing.lg },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.sm },
   sectionTitle:  { fontSize: 18, fontWeight: '700', color: Colors.text, marginBottom: Spacing.sm },
-  seeAll:        { fontSize: 13, color: Colors.primaryLight, fontWeight: '600' },
+  seeAll:        { fontSize: 13, color: Colors.primary, fontWeight: '600' },
 
   // ── Quick actions horizontal row ─────────────────────────────
   quickRowWrap: {

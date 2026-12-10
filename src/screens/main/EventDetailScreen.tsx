@@ -32,7 +32,7 @@ const CATEGORY_CFG: Record<EventCategory, { icon: string; color: string; label: 
   community:    { icon: 'people',        color: Colors.events,       get label() { return tr("קהילה"); }  },
   youth:        { icon: 'happy',         color: Colors.kosher,       get label() { return tr("נוער"); }   },
   charity:      { icon: 'heart',         color: Colors.danger,       get label() { return tr("צדקה"); }   },
-  holiday:      { icon: 'star',          color: Colors.goldBright,   get label() { return tr("חג"); }     },
+  holiday:      { icon: 'star',          color: Colors.goldDeep,     get label() { return tr("חג"); }     },
   announcement: { icon: 'megaphone',     color: Colors.primaryLight, get label() { return tr("הודעה"); }  },
   alert:        { icon: 'warning',       color: Colors.danger,       get label() { return tr("התראה"); }  },
 };
@@ -445,11 +445,11 @@ const styles = StyleSheet.create({
   favBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     paddingVertical: 14, borderRadius: Radius.md,
-    borderWidth: 2, borderColor: Colors.goldBright,
+    borderWidth: 2, borderColor: Colors.goldDeep,
     backgroundColor: 'transparent',
   },
-  favBtnActive:    { backgroundColor: Colors.goldBright, borderColor: Colors.goldBright },
-  favBtnText:      { fontSize: 15, fontWeight: '700', color: Colors.goldBright },
+  favBtnActive:    { backgroundColor: Colors.goldDeep, borderColor: Colors.goldDeep },
+  favBtnText:      { fontSize: 15, fontWeight: '700', color: Colors.goldDeep },
   favBtnTextActive:{ color: Colors.white },
 
   dismissBtn: {

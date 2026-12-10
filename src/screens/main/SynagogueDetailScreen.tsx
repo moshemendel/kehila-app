@@ -1083,6 +1083,6 @@ const st = StyleSheet.create({
   shiurRabbi: { fontSize: 12, color: Colors.textSecondary, marginTop: 2,  },
   shiurDesc:  { fontSize: 12, color: Colors.textMuted, marginTop: 2, fontStyle: 'italic' },
   shiurRight: { alignItems: 'flex-start' },
-  shiurTime:  { fontSize: 14, fontWeight: '700', color: Colors.primaryLight },
+  shiurTime:  { fontSize: 14, fontWeight: '700', color: Colors.primary },
   shiurDay:   { fontSize: 11, color: Colors.textMuted, marginTop: 2 },
 });
