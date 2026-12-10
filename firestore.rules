@@ -684,8 +684,12 @@ service cloud.firestore {
     // revoke them; the doc id is a hash of the secret token, so reading one
     // reveals nothing that can be redeemed.
     match /invites/{inviteId} {
-      allow read: if isSignedIn() && (resource.data.createdBy == request.auth.uid || isSuperAdminRole());
-      allow write: if false;
+      allow read: if isSignedIn() && (resource.data.createdBy == request.auth.uid || isSuperAdminRole()
+                                      || isCityAdminOf(resource.data.cityId));
+      // Creating and changing stay server-only; the super admin may delete a record
+      // from the console's invitations list (deleting an open one also kills its link).
+      allow create, update: if false;
+      allow delete: if isSignedIn() && isSuperAdminRole();
     }
 
     match /pushTokens/{deviceId} {

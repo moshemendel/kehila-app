@@ -8,7 +8,7 @@ import { AppAlert as Alert } from '../../components/AppAlert';
 import { Ionicons } from '@expo/vector-icons';
 import SelectSheet from '../../components/SelectSheet';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
-import { getUsersByCity, setUserRoles } from '../../services/users';
+import { getUsersByCity, getUsersByHomeCity, setUserRoles } from '../../services/users';
 import { useSynagoguesFeed } from '../../context/SynagoguesContext';
 import { useBusinessesFeed } from '../../context/BusinessesContext';
 import { useCityId } from '../../hooks/useCityId';
@@ -113,7 +113,12 @@ export default function UserManagementScreen({ navigation }: any) {
   const [saving, setSaving]           = useState<string | null>(null);
 
   useEffect(() => {
-    getUsersByCity(cityId)
+    // The users read rule admits a city admin / domain manager by the account's
+    // homeCityId — a query on cityId is refused for them ("Missing or insufficient
+    // permissions"). Only the super admin, who reads everything, may use cityId.
+    const r = rolesOf(appUser);
+    const unscoped = r.includes('super_admin') || r.includes('dev');
+    (unscoped ? getUsersByCity(cityId) : getUsersByHomeCity(cityId))
       .then(setUsers)
       .catch((e) => Alert.alert('שגיאה', e.message))
       .finally(() => setLoading(false));
