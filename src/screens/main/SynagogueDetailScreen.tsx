@@ -38,7 +38,6 @@ import {
   parseTimeToMinutes, nowInMinutes, hebrewDayOfWeek,
 } from '../../utils/prayerUtils';
 import { dateLocale } from '../../i18n';
-import { fwdIcon } from '../../i18n';
 import { tr } from '../../i18n/tr';
 
 // ─── Layout constants (identical to BusinessDetailScreen / MikvehDetailScreen) ──
@@ -58,16 +57,8 @@ const NUSACH_COLORS: Record<string, string> = {
   ashkenaz:       Colors.mikveh,
   sefard:         Colors.events,
   edot_hamizrach: Colors.kosher,
-  maroko:         Colors.gold,
+  maroko:         Colors.goldDeep,
   other:          Colors.textSecondary,
-};
-
-const NUSACH_EMOJIS: Record<string, string> = {
-  ashkenaz:       '🕍',
-  sefard:         '🕌',
-  edot_hamizrach: '✡️',
-  maroko:         '🌙',
-  other:          '⛪',
 };
 
 const PRAYER_HE: Record<string, string> = {
@@ -457,14 +448,12 @@ export default function SynagogueDetailScreen() {
   // row below (it means "this exact pin is tappable") — the fallback area pin
   // still makes the separate "get directions" button below work, just isn't
   // claimed as the shul's own exact location.
-  const hasNav   = !!(syn.latitude && syn.longitude);
   const canNavigate = hasNavTarget(navTarget);
 
   const nusachValues = Array.isArray(syn.nusach) ? syn.nusach.filter(Boolean) : (syn.nusach ? [syn.nusach as unknown as string] : []);
   const primaryNusach = nusachValues[0] ?? '';
   const nusachColor = NUSACH_COLORS[primaryNusach] ?? Colors.primary;
   const nusachLabel = nusachValues.map((n) => tr(n)).join(' / ');
-  const nusachEmoji = NUSACH_EMOJIS[primaryNusach] ?? '🕍';
 
   // Images — same pattern as BusinessDetailScreen / MikvehDetailScreen
   const allImages: string[] = [
@@ -523,7 +512,14 @@ export default function SynagogueDetailScreen() {
 
   const gabbaim   = gabbaimOf(syn);
   const callPhone = contactPhoneOf(syn);
+  // Street address and neighbourhood on one line under the name; the navigate
+  // button is the only way to open the map.
+  const placeLine = [synAddress(syn), syn.neighborhood].filter(Boolean).join(' · ');
   const hasPhone  = !!callPhone;
+  // A number already shown on a gabbai's row is not repeated as the shul's own
+  // line (above the call button, and again under "פרטים").
+  const digits = (v?: string | null) => (v ?? '').replace(/\D/g, '');
+  const phoneIsGabbai = (v?: string | null) => !!digits(v) && gabbaim.some((g) => digits(g.phone) === digits(v));
 
   return (
     <View style={st.container}>
@@ -540,16 +536,11 @@ export default function SynagogueDetailScreen() {
         <View style={st.card}>
 
           {/* ── Mood / cover image (or nusach-tinted emoji placeholder) ── */}
-          <View style={[st.moodWrap, { backgroundColor: nusachColor + '28' }]}>
-            {moodImage ? (
+          {moodImage && (
+            <View style={[st.moodWrap, { backgroundColor: nusachColor + '28' }]}>
               <MoodImage uri={moodImage} crop={syn.imageCrop} />
-            ) : (
-              <View style={st.moodPlaceholder}>
-                <Text style={st.moodEmoji}>{nusachEmoji}</Text>
-                <Text style={[st.moodLabel, { color: nusachColor }]}>{nusachLabel}</Text>
-              </View>
-            )}
-          </View>
+            </View>
+          )}
 
           {/* ── Extra-image circles (overlapping mood bottom edge) ──────── */}
           {hasCircles && (
@@ -574,7 +565,7 @@ export default function SynagogueDetailScreen() {
                   </View>
                 </View>
                 <Text style={st.name}>{syn.name}</Text>
-                {syn.neighborhood && <Text style={st.neighborhood}>{syn.neighborhood}</Text>}
+                {!!placeLine && <Text style={st.neighborhood}>{placeLine}</Text>}
               </View>
               <TouchableOpacity
                 style={st.favBtn}
@@ -593,29 +584,16 @@ export default function SynagogueDetailScreen() {
             {nextPrayer && (
               <View style={[st.nextCard, { backgroundColor: nusachColor + '12', borderColor: nusachColor + '35' }]}>
                 <View style={st.nextLeft}>
-                  <Text style={[st.nextLabel, { color: nusachColor + 'AA' }]}>{tr("תפילה הבאה")}</Text>
+                  <Text style={[st.nextLabel, { color: nusachColor }]}>{tr("תפילה הבאה")}</Text>
                   <Text style={[st.nextName, { color: nusachColor }]}>{formatPrayerLabel(nextPrayer.type)}</Text>
-                  <Text style={[st.nextDiff, { color: nusachColor + 'BB' }]}>{diffTxt}</Text>
+                  <Text style={[st.nextDiff, { color: nusachColor }]}>{diffTxt}</Text>
                 </View>
                 <Text style={[st.nextTime, { color: nusachColor }]}>{nextPrayer.nextTime}</Text>
               </View>
             )}
 
-            {/* Address */}
-            {!!synAddress(syn) && (
-              <TouchableOpacity
-                style={st.metaRow}
-                onPress={hasNav ? () => navigateTo(navTarget) : undefined}
-                activeOpacity={hasNav ? 0.7 : 1}
-              >
-                <Ionicons name="location-outline" size={15} color={nusachColor} />
-                <Text style={st.metaText}>{synAddress(syn)}</Text>
-                {hasNav && <Ionicons name={fwdIcon()} size={13} color={Colors.textMuted} />}
-              </TouchableOpacity>
-            )}
-
             {/* Phone */}
-            {hasPhone && (
+            {hasPhone && !phoneIsGabbai(callPhone) && (
               <TouchableOpacity
                 style={st.metaRow}
                 onPress={() => Linking.openURL(`tel:${callPhone}`)}
@@ -691,7 +669,7 @@ export default function SynagogueDetailScreen() {
                 color={nusachColor}
                 onPress={g.phone ? () => Linking.openURL(`tel:${g.phone}`) : undefined} />
             ))}
-            {!!syn.phone && (
+            {!!syn.phone && !phoneIsGabbai(syn.phone) && (
               <InfoRow icon="call" label={tr("טלפון")} value={syn.phone} color={nusachColor}
                 onPress={() => Linking.openURL(`tel:${syn.phone}`)} />
             )}
@@ -921,14 +899,6 @@ const st = StyleSheet.create({
     borderTopRightRadius: Radius.lg,
     overflow:             'hidden',
   },
-  moodPlaceholder: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems:     'center',
-    justifyContent: 'center',
-    gap:            6,
-  },
-  moodEmoji: { fontSize: 64 },
-  moodLabel: { fontSize: 16, fontWeight: '700' },
 
   // Extra-image circles — same geometry as business/mikveh
   circlesRow: {
