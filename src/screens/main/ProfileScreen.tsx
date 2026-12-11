@@ -45,13 +45,23 @@ interface MenuRowProps {
   onPress: () => void;
   color?: string;
   badge?: string;
+  /** Explanation, shown in a dialog when the "?" beside the label is tapped. */
+  hint?: string;
 }
 
-function MenuRow({ icon, label, onPress, color = Colors.text, badge }: MenuRowProps) {
+function MenuRow({ icon, label, onPress, color = Colors.text, badge, hint }: MenuRowProps) {
   return (
     <TouchableOpacity style={styles.menuRow} onPress={onPress} activeOpacity={0.7}>
       <Ionicons name={icon as any} size={20} color={color} />
-      <Text style={[styles.menuLabel, { color }]}>{label}</Text>
+      <View style={styles.menuLabelCol}>
+        <Text style={[styles.menuLabel, { color }, hint ? { flex: 0, flexShrink: 1 } : null]}>{label}</Text>
+        {hint ? (
+          // The explanation lives behind a "?" so the row stays one clean line.
+          <TouchableOpacity onPress={() => Alert.alert(label, hint)} hitSlop={10} accessibilityRole="button" accessibilityLabel={label}>
+            <Ionicons name="help-circle-outline" size={18} color={Colors.textMuted} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
       {badge && (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{badge}</Text>
@@ -491,6 +501,7 @@ export default function ProfileScreen() {
               <MenuRow
                 icon="home-outline"
                 label={t('profile.homeCity')}
+                hint={t('profile.homeCityHint')}
                 onPress={openHomeCityPicker}
                 badge={homeCity?.name ?? '…'}
               />
@@ -501,6 +512,8 @@ export default function ProfileScreen() {
         <CityPicker
           visible={homeCityPickerOpen}
           selectedCityId={homeCityId}
+          title={t('profile.homeCity')}
+          hint={t('profile.homeCityHint')}
           onSelect={handleSelectHomeCity}
           onClose={() => setHomeCityPickerOpen(false)}
         />
@@ -627,6 +640,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   menuLabel: { fontSize: 15, fontWeight: '500', flex: 1 },
+  menuLabelCol: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   badge: {
     backgroundColor: Colors.border,
     borderRadius: Radius.full,

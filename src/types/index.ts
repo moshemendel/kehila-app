@@ -64,6 +64,12 @@ export interface AppUser {
   // area, which is exactly the coordinates cityId already pointed at.
   homeAreaId?: string;
   /**
+   * Cities the user starred in the city picker; the picker lists them first so
+   * someone who works in one city and lives in another never scrolls or types.
+   * A personal shortcut with no privilege attached, freely self-editable.
+   */
+  favoriteCityIds?: string[];
+  /**
    * Asked once at sign-up so content and, later, notifications can be tailored
    * (a men's-mikveh closing is noise to a woman; a challah-baking evening is
    * noise to a man). 'any' is an answer in its own right — "don't tailor for

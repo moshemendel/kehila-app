@@ -7,6 +7,7 @@ import { AppAlert as Alert } from '../../components/AppAlert';
 
 import { Ionicons } from '@expo/vector-icons';
 import SelectSheet from '../../components/SelectSheet';
+import { fwdIcon } from '../../i18n';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import { getUsersByCity, getUsersByHomeCity, setUserRoles } from '../../services/users';
 import { useSynagoguesFeed } from '../../context/SynagoguesContext';
@@ -356,7 +357,7 @@ export default function UserManagementScreen({ navigation }: any) {
                           <Text style={styles.subListCount}>
                             {draft.managedSynagogueIds.length > 0 ? `${draft.managedSynagogueIds.length} נבחרו` : 'לא נבחר'}
                           </Text>
-                          <Ionicons name="chevron-down" size={14} color={Colors.textMuted} />
+                          <Ionicons name={fwdIcon(true)} size={14} color={Colors.textMuted} />
                         </TouchableOpacity>
                       </View>
                     )}
@@ -375,7 +376,7 @@ export default function UserManagementScreen({ navigation }: any) {
                           <Text style={styles.subListCount}>
                             {draft.managedRestaurantIds.length > 0 ? `${draft.managedRestaurantIds.length} נבחרו` : 'לא נבחר'}
                           </Text>
-                          <Ionicons name="chevron-down" size={14} color={Colors.textMuted} />
+                          <Ionicons name={fwdIcon(true)} size={14} color={Colors.textMuted} />
                         </TouchableOpacity>
                       </View>
                     )}

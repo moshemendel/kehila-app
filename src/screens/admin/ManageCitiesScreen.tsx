@@ -337,7 +337,7 @@ export default function ManageCitiesScreen() {
                   <TouchableOpacity style={s.tzEditRow} onPress={() => setTzPickerOpen(true)}>
                     <Text style={s.pickedDetail}>אזור זמן:</Text>
                     <Text style={s.tzValue}>{tzOverride || '—'}</Text>
-                    <Ionicons name="chevron-down" size={14} color={Colors.primary} />
+                    <Ionicons name="create-outline" size={15} color={Colors.primary} />
                   </TouchableOpacity>
                 </View>
               )}

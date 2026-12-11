@@ -316,7 +316,7 @@ export default function EruvScreen() {
           >
             <View style={[s.eruvDot, { backgroundColor: eruvDotColor(activeEruv.status) }]} />
             <Text style={s.eruvSelectText} numberOfLines={1}>{eruvLabel(activeEruv)}</Text>
-            <Ionicons name="chevron-down" size={16} color={Colors.text} />
+            <Ionicons name="swap-horizontal-outline" size={16} color={Colors.text} />
           </TouchableOpacity>
         )}
       </ScreenHeader>

@@ -1,12 +1,14 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, FlatList,
   ActivityIndicator, TextInput,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import BottomSheetModal from './BottomSheetModal';
 import { useCities } from '../hooks/useCities';
+import { useAuth } from '../context/AuthContext';
 import { Colors, Spacing, Radius } from '../utils/theme';
 import { City } from '../types';
 import { tr } from '../i18n/tr';
@@ -16,21 +18,59 @@ interface Props {
   selectedCityId: string;
   onSelect: (city: City) => void;
   onClose: () => void;
+  /** Sheet title; defaults to the generic "choose a city". */
+  title?: string;
+  /** One line under the title saying what choosing a city here does. */
+  hint?: string;
 }
 
-export default function CityPicker({ visible, selectedCityId, onSelect, onClose }: Props) {
+// Starred cities of someone with no account document (a guest, or demo mode)
+// stay on the device. A signed-in account keeps them on its own user document,
+// so they follow it to another phone.
+const GUEST_FAV_CITIES_KEY = '@favorite_cities_v1_guest';
+
+export default function CityPicker({ visible, selectedCityId, onSelect, onClose, title, hint }: Props) {
   const { cities, loading } = useCities();
+  const { firebaseUser, appUser, isGuest, isDemo, updateFavoriteCities } = useAuth();
+  const onAccount = !!firebaseUser && !!appUser && !isGuest && !isDemo;
   const [query,      setQuery]      = useState('');
   const [detecting,  setDetecting]  = useState(false);
   const [detectHint, setDetectHint] = useState<string | null>(null);
+  const [localFavIds, setLocalFavIds] = useState<string[]>([]);
+  const favIds = onAccount ? (appUser?.favoriteCityIds ?? []) : localFavIds;
 
+  // Device-only copy: re-read whenever the sheet opens, because the Home and
+  // Profile pickers are separate instances.
+  useEffect(() => {
+    if (!visible || onAccount) return;
+    AsyncStorage.getItem(GUEST_FAV_CITIES_KEY).then((raw) => {
+      try {
+        const parsed = raw ? JSON.parse(raw) : [];
+        setLocalFavIds(Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : []);
+      } catch { setLocalFavIds([]); }
+    });
+  }, [visible, onAccount]);
+
+  const toggleFav = useCallback((id: string) => {
+    const next = favIds.includes(id) ? favIds.filter((x) => x !== id) : [...favIds, id];
+    if (onAccount) {
+      updateFavoriteCities(next).catch(() => {});
+    } else {
+      setLocalFavIds(next);
+      AsyncStorage.setItem(GUEST_FAV_CITIES_KEY, JSON.stringify(next)).catch(() => {});
+    }
+  }, [favIds, onAccount, updateFavoriteCities]);
+
+  // Starred cities first, in the list's own order; everyone else after them.
+  // Kept while searching too, so a starred match is the top result.
   const filtered = useMemo(() => {
-    if (!query.trim()) return cities;
-    const q = query.toLowerCase();
-    return cities.filter((c) =>
-      c.name.toLowerCase().includes(q) || c.country?.toLowerCase().includes(q)
-    );
-  }, [cities, query]);
+    const q = query.trim().toLowerCase();
+    const matches = q
+      ? cities.filter((c) => c.name.toLowerCase().includes(q) || c.country?.toLowerCase().includes(q))
+      : cities;
+    if (favIds.length === 0) return matches;
+    return [...matches.filter((c) => favIds.includes(c.id)), ...matches.filter((c) => !favIds.includes(c.id))];
+  }, [cities, query, favIds]);
 
   // ── Auto-detect city from device GPS ─────────────────────────────
   async function detectCity() {
@@ -79,9 +119,10 @@ export default function CityPicker({ visible, selectedCityId, onSelect, onClose 
     <BottomSheetModal
       visible={visible}
       onClose={handleClose}
-      title={tr("בחר עיר")}
+      title={title ?? tr("בחר עיר")}
       avoidKeyboard
     >
+      {!!hint && <Text style={s.hint}>{hint}</Text>}
       {/* Search */}
       <View style={s.searchRow}>
         <Ionicons name="search-outline" size={16} color={Colors.textMuted} style={s.searchIcon} />
@@ -136,6 +177,7 @@ export default function CityPicker({ visible, selectedCityId, onSelect, onClose 
           ItemSeparatorComponent={() => <View style={s.divider} />}
           renderItem={({ item }) => {
             const active = item.id === selectedCityId;
+            const fav = favIds.includes(item.id);
             return (
               <TouchableOpacity
                 style={[s.cityRow, active && s.cityRowActive]}
@@ -150,6 +192,18 @@ export default function CityPicker({ visible, selectedCityId, onSelect, onClose 
                   {item.country ? <Text style={s.cityCountry}>{item.country}</Text> : null}
                 </View>
                 {active && <Ionicons name="checkmark-circle" size={22} color={Colors.primary} />}
+                <TouchableOpacity
+                  onPress={() => toggleFav(item.id)}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={fav ? tr("הסר מהמועדפים") : tr("הוסף למועדפים")}
+                >
+                  <Ionicons
+                    name={fav ? 'star' : 'star-outline'}
+                    size={22}
+                    color={fav ? Colors.goldDeep : Colors.textMuted}
+                  />
+                </TouchableOpacity>
               </TouchableOpacity>
             );
           }}
@@ -160,6 +214,10 @@ export default function CityPicker({ visible, selectedCityId, onSelect, onClose 
 }
 
 const s = StyleSheet.create({
+  hint: {
+    fontSize: 13, lineHeight: 19, color: Colors.textSecondary,
+    marginHorizontal: Spacing.lg, marginBottom: 12, textAlign: 'right',
+  },
   searchRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     marginHorizontal: Spacing.lg, marginBottom: 10,

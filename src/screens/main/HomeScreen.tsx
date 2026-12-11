@@ -480,8 +480,9 @@ export default function HomeScreen() {
               activeOpacity={0.7}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={styles.cityName}>📍 {cityName}</Text>
-              <Ionicons name="chevron-down" size={13} color="rgba(255,255,255,0.7)" />
+              <Ionicons name="location-outline" size={14} color="rgba(255,255,255,0.95)" />
+              <Text style={styles.cityName}>{cityName || tr("בחר עיר")}</Text>
+              <Ionicons name="swap-horizontal-outline" size={15} color="rgba(255,255,255,0.95)" />
             </TouchableOpacity>
           </View>
 
@@ -858,6 +859,8 @@ export default function HomeScreen() {
       <CityPicker
         visible={cityPickerOpen}
         selectedCityId={cityId}
+        title={tr("עיר לצפייה")}
+        hint={tr("בחירת עיר כאן משנה רק את המידע המוצג. התראות עירוב וכשרות ממשיכות להגיע מעיר הבית שלך, ואותה אפשר לשנות בפרופיל.")}
         onSelect={async (c: City) => { await switchCity(c.id); }}
         onClose={() => setCityPickerOpen(false)}
       />
@@ -882,8 +885,14 @@ const styles = StyleSheet.create({
   greetingCol: { flex: 1, marginRight: Spacing.sm },
   greeting:   { fontSize: 14, color: 'rgba(255,255,255,0.75)' },
   userName:   { fontSize: 22, fontWeight: '800', color: Colors.white, marginTop: 2 },
-  cityRow:    { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4, alignSelf: 'flex-start' },
-  cityName:   { fontSize: 13, color: 'rgba(255,255,255,0.7)' },
+  // A pill, not bare text: the border and fill are what say "this is a button".
+  cityRow:    {
+    flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, alignSelf: 'flex-start',
+    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)',
+  },
+  cityName:   { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.95)' },
 
   dateStrip: {
     marginHorizontal: -Spacing.lg,

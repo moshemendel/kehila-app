@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { onAuthStateChanged, signInAnonymously, User } from 'firebase/auth';
 import { auth } from '../services/firebase';
 import { getUserDoc, reloadAuthUser, appUserCacheKey } from '../services/auth';
-import { updateUserCity, updateUserHomeCity, updateUserHomeArea, updateUserGender } from '../services/users';
+import { updateUserCity, updateUserHomeCity, updateUserHomeArea, updateUserGender, updateUserFavoriteCities } from '../services/users';
 import { getGuestCityId, setGuestCityId } from '../services/guestCity';
 import { initAnalytics, clearAnalytics, touchLastActive } from '../services/analytics';
 import { AppUser, Gender } from '../types';
@@ -41,6 +41,7 @@ interface AuthContextValue {
   updateHomeCity: (cityId: string) => Promise<void>;
   updateHomeArea: (areaId: string) => Promise<void>;
   updateGender: (gender: Gender) => Promise<void>;
+  updateFavoriteCities: (cityIds: string[]) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -60,6 +61,7 @@ const AuthContext = createContext<AuthContextValue>({
   updateHomeCity: async () => {},
   updateHomeArea: async () => {},
   updateGender: async () => {},
+  updateFavoriteCities: async () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -191,6 +193,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await updateUserHomeArea(firebaseUser.uid, areaId);
   }
 
+  // Starred cities, kept on the account so they follow the user to a new phone.
+  // Shown at once; put back if the write is refused, so the star never claims
+  // something that was not saved.
+  async function updateFavoriteCities(cityIds: string[]) {
+    const previous = appUser?.favoriteCityIds;
+    setAppUser((u) => u ? { ...u, favoriteCityIds: cityIds } : u);
+    if (isDemo || !firebaseUser) return;
+    try {
+      await updateUserFavoriteCities(firebaseUser.uid, cityIds);
+    } catch (e) {
+      setAppUser((u) => u ? { ...u, favoriteCityIds: previous } : u);
+      throw e;
+    }
+  }
+
   async function updateGender(gender: Gender) {
     setAppUser((u) => u ? { ...u, gender } : u);
     if (isDemo || !firebaseUser) return;
@@ -264,7 +281,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Guests have no address to confirm, and demo mode isn't a real account.
         needsEmailVerification: !!firebaseUser && !firebaseUser.isAnonymous && !isDemo && !emailVerified,
         refreshAuthState,
-        loginAsDemo, exitDemo, refreshUser, switchCity, updateHomeCity, updateHomeArea, updateGender,
+        loginAsDemo, exitDemo, refreshUser, switchCity, updateHomeCity, updateHomeArea, updateGender, updateFavoriteCities,
       }}
     >
       {children}
