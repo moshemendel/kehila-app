@@ -40,7 +40,7 @@ const he = {
     languageRestart: 'האפליקציה תופעל מחדש כדי להחליף את כיוון הכתיבה.',
     settings: 'הגדרות',
     city: 'עיר',
-    homeCity: 'עיר בית',
+    homeCity: 'העיר שלי',
     personal: 'התאמה אישית',
     about: 'אודות קהילה',
     help: 'עזרה ותמיכה',

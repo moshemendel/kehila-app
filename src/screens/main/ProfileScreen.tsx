@@ -81,11 +81,10 @@ async function openLink(url: string) {
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
-  const { appUser, firebaseUser, isDemo, isGuest, exitDemo, switchCity, updateHomeCity, updateGender } = useAuth();
+  const { appUser, firebaseUser, isDemo, isGuest, exitDemo, updateHomeCity, updateGender } = useAuth();
   const navigation = useNavigation<any>();
   const { top } = useSafeAreaInsets();
   const [loading, setLoading] = useState(false);
-  const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [homeCityPickerOpen, setHomeCityPickerOpen] = useState(false);
   const {
     enabled, settings: notifSettings, setEnabled, setMinutesBefore, togglePrayer, setAlarmSound,
@@ -109,7 +108,6 @@ export default function ProfileScreen() {
   const isAdminRole      = isAdminRoleOf(appUser);
 
   const cityId = useCityId();
-  const { city } = useCity(cityId);
 
   const homeCityId = appUser?.homeCityId ?? cityId;
   const { city: homeCity } = useCity(homeCityId);
@@ -481,12 +479,6 @@ export default function ProfileScreen() {
               onPress={openLanguageChoice}
               badge={LANGUAGES.find((l) => l.code === currentLang())?.native}
             />
-            <MenuRow
-              icon="location-outline"
-              label={t('profile.city')}
-              onPress={() => setCityPickerOpen(true)}
-              badge={city?.name ?? '…'}
-            />
             {!isGuest && (
               <MenuRow
                 icon="person-outline"
@@ -505,15 +497,6 @@ export default function ProfileScreen() {
             )}
           </View>
         </View>
-
-        <CityPicker
-          visible={cityPickerOpen}
-          selectedCityId={cityId}
-          onSelect={async (c: City) => {
-            await switchCity(c.id);
-          }}
-          onClose={() => setCityPickerOpen(false)}
-        />
 
         <CityPicker
           visible={homeCityPickerOpen}

@@ -42,7 +42,7 @@ const fr: Translations = {
     languageRestart: "L'application va redémarrer pour changer le sens de lecture.",
     settings: 'Paramètres',
     city: 'Ville',
-    homeCity: 'Ville de résidence',
+    homeCity: 'Ma ville',
     personal: 'Personnalisation',
     about: 'À propos de Kehila',
     help: 'Aide et assistance',
