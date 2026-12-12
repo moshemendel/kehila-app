@@ -39,6 +39,7 @@ import ManageReportsScreen     from '../screens/admin/ManageReportsScreen';
 import ManageCitiesScreen     from '../screens/admin/ManageCitiesScreen';
 import ManageZmanimScreen     from '../screens/admin/ManageZmanimScreen';
 import ManageGemachScreen     from '../screens/admin/ManageGemachScreen';
+import ManageShivaScreen      from '../screens/admin/ManageShivaScreen';
 import ZmanimSettingsScreen   from '../screens/main/ZmanimSettingsScreen';
 import GemachSubmitScreen     from '../screens/main/GemachSubmitScreen';
 import MourningStudyScreen    from '../screens/main/MourningStudyScreen';
@@ -365,6 +366,11 @@ export default function RootNavigator() {
         name="ManageReports"
         component={ManageReportsScreen}
         options={{ ...header(Colors.danger), title: tr("דיווחים על מידע שגוי"), contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ManageShiva"
+        component={ManageShivaScreen}
+        options={{ ...header(Colors.primary), title: tr("מודעות אבל"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageGemach"

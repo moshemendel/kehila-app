@@ -158,6 +158,15 @@ service firebase.storage {
       allow delete: if managesCityLogo(cityId);
     }
 
+    // ── Mourning notice pictures ──────────────────────────────────────────────
+    // Uploaded by the resident who submits the notice, into their own folder.
+    match /shiva/{userId}/{file} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.auth.uid == userId
+        && request.auth.token.firebase.sign_in_provider != 'anonymous' && isImage();
+      allow delete: if isSignedIn() && (request.auth.uid == userId || isContentManager());
+    }
+
     // ── Event picture ─────────────────────────────────────────────────────────
     // events/<eventId>/image/<file>, written from the event form. The id is
     // allocated client-side before the document exists (same reason as the

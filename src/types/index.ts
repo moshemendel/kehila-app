@@ -751,6 +751,37 @@ export interface MourningService {
   url?: string;
 }
 
+/**
+ * A home where a family sits shiva: the mourning notice, when to visit, and the
+ * minyanim held there, if any. Public only once approved.
+ */
+export interface ShivaHouse {
+  id: string;
+  cityId: string;
+  familyName: string;
+  /** Who passed away, as the notice words it. */
+  deceasedName: string;
+  /** Who is sitting shiva here. */
+  mourners: string;
+  /** When visitors are welcome, as the family words it. */
+  visitingHours?: string;
+  /** A picture of the printed mourning notice. */
+  noticeUrl?: string;
+  address: string;
+  latitude?: number;
+  longitude?: number;
+  nusach?: string;
+  phone?: string;
+  note?: string;
+  /** Civil dates "YYYY-MM-DD" of the shiva. */
+  dates: string[];
+  /** Minyanim held in the house, at the same times every day; may be empty. */
+  times: { prayer: PrayerKind; time: string }[];
+  status: 'pending' | 'approved';
+  createdBy: string;
+  createdAt?: unknown;
+}
+
 // ── Cemeteries ────────────────────────────────────────────────────────────────
 
 export interface Cemetery {

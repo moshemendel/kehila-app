@@ -15,12 +15,14 @@ export interface ManagerAlerts {
   pendingEvents: number;
   /** Open eruv reports. */
   eruvReports: number;
+  /** Mourning notices awaiting approval (admins only). */
+  pendingShiva: number;
   /** Everything above — drives the "!" badge. */
   total: number;
 }
 
 const EMPTY: ManagerAlerts = {
-  reports: 0, pendingGemachs: 0, pendingEvents: 0, eruvReports: 0, total: 0,
+  reports: 0, pendingGemachs: 0, pendingEvents: 0, eruvReports: 0, pendingShiva: 0, total: 0,
 };
 
 /**
@@ -52,7 +54,7 @@ export function useManagerAlerts(): ManagerAlerts {
       if (cancelled) return;
       setAlerts((prev) => {
         const next = { ...prev, ...part };
-        next.total = next.reports + next.pendingGemachs + next.pendingEvents + next.eruvReports;
+        next.total = next.reports + next.pendingGemachs + next.pendingEvents + next.eruvReports + next.pendingShiva;
         return next;
       });
     };
@@ -110,6 +112,9 @@ export function useManagerAlerts(): ManagerAlerts {
 
     if (isAdmin) {
       listen('pending_gemachs', [where('cityId', '==', cityId), where('status', '==', 'pending')], 'pendingGemachs');
+    }
+    if (isAdmin) {
+      listen('shivaHouses', [where('cityId', '==', cityId), where('status', '==', 'pending')], 'pendingShiva');
     }
     if (isAdmin || isEventMgr) {
       listen('pending_events', [where('cityId', '==', cityId), where('status', '==', 'pending')], 'pendingEvents');

@@ -154,34 +154,43 @@ export default function MultiDateCalendar({
         {DAY_LETTERS.map((l) => <Text key={l} style={s.weekTxt}>{tr(l)}</Text>)}
       </View>
 
-      <View style={s.grid}>
-        {cells.map((d, i) => {
-          if (!d) return <View key={`blank-${i}`} style={s.cell} />;
-          const iso = isoOf(d);
-          const isSel = selected.has(iso);
-          const disabled = d < floor;
-          // One instance per cell — the sub-label needs it in both modes.
-          const jc = new JewishCalendar(d);
-          const hebDay = hebFmt.formatHebrewNumber(jc.getJewishDayOfMonth());
-          return (
-            <TouchableOpacity
-              key={iso}
-              style={[s.cell, isSel && { backgroundColor: color, borderColor: color }]}
-              onPress={() => !disabled && toggle(d)}
-              disabled={disabled}
-              activeOpacity={0.7}
-            >
-              <Text style={[s.cellTxt, disabled && s.cellTxtDisabled, isSel && s.cellTxtSel]}>
-                {mode === 'hebrew' ? hebDay : d.getDate()}
-              </Text>
-              {/* The other calendar's day, small — a gabbai told "Motzaei Shabbat
-                  16/08" needs to find it without converting in his head. */}
-              <Text style={[s.cellSub, disabled && s.cellTxtDisabled, isSel && s.cellTxtSel]}>
-                {mode === 'hebrew' ? d.getDate() : hebDay}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+      {/* One row per week, seven equal cells each: percentage widths in a
+          wrapping row round up on some screens and drop the seventh day to the
+          next line, which puts every date under the wrong weekday. */}
+      <View>
+        {Array.from({ length: Math.ceil(cells.length / 7) }, (_, w) => (
+          <View key={w} style={s.week}>
+            {Array.from({ length: 7 }, (_, c) => {
+              const i = w * 7 + c;
+              const d = cells[i];
+              if (!d) return <View key={`blank-${i}`} style={s.cell} />;
+              const iso = isoOf(d);
+              const isSel = selected.has(iso);
+              const disabled = d < floor;
+              // One instance per cell — the sub-label needs it in both modes.
+              const jc = new JewishCalendar(d);
+              const hebDay = hebFmt.formatHebrewNumber(jc.getJewishDayOfMonth());
+              return (
+                <TouchableOpacity
+                  key={iso}
+                  style={[s.cell, isSel && { backgroundColor: color, borderColor: color }]}
+                  onPress={() => !disabled && toggle(d)}
+                  disabled={disabled}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[s.cellTxt, disabled && s.cellTxtDisabled, isSel && s.cellTxtSel]}>
+                    {mode === 'hebrew' ? hebDay : d.getDate()}
+                  </Text>
+                  {/* The other calendar's day, small — a gabbai told "Motzaei Shabbat
+                      16/08" needs to find it without converting in his head. */}
+                  <Text style={[s.cellSub, disabled && s.cellTxtDisabled, isSel && s.cellTxtSel]}>
+                    {mode === 'hebrew' ? d.getDate() : hebDay}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        ))}
       </View>
 
       {value.length > 0 && (
@@ -220,9 +229,9 @@ const s = StyleSheet.create({
   weekRow: { flexDirection: 'row', paddingBottom: 4 },
   weekTxt: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '700', color: Colors.textMuted },
 
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  week: { flexDirection: 'row' },
   cell: {
-    width: `${100 / 7}%`,
+    flex: 1,
     aspectRatio: 1,
     alignItems: 'center', justifyContent: 'center',
     borderRadius: Radius.sm, borderWidth: 1, borderColor: 'transparent',

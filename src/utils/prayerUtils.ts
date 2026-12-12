@@ -78,7 +78,7 @@ function timingRuleLabel(t: Pick<SeasonTiming, 'time' | 'anchor' | 'offsetMin' |
 // Returns the current local time.
 // Target users are in Israel so the device clock equals Israel time.
 // toLocaleString({ timeZone }) is unreliable in React Native / Hermes.
-function israelNow(): Date {
+export function israelNow(): Date {
   return new Date();
 }
 
@@ -172,6 +172,12 @@ export function getTodaySchedule(
   if (dayNum === 7) return shabbatTimes(shabbatSchedule, zmanim, today, exceptions);
 
   return weekdaySchedule(weeklySchedule, dayNum, zmanim, today, shabbatSchedule, exceptions);
+}
+
+/** Whether a weekly-board slot is held on `date`: a dated (temporary) slot by its
+ *  dates, any other by its weekdays (`dayNum`, 1=Sunday). */
+export function slotRunsOnDay(slot: Pick<PrayerTimeSlot, 'days' | 'dates'>, dayNum: number, date: Date): boolean {
+  return slot.dates?.length ? slot.dates.includes(civilDateKey(date)) : (slot.days ?? []).includes(dayNum);
 }
 
 /** "YYYY-MM-DD" of `date`'s civil day (israelNow() already carries Israel's clock). */
@@ -272,7 +278,7 @@ function weekdaySchedule(
   const active = exceptionsOn(exceptions, date);
   const resolve = (slots: PrayerTimeSlot[] = [], onlyToday = true) =>
     slots
-      .filter((s) => (!onlyToday || (s.days ?? []).includes(dayNum)) && slotRunsInSeason(s, date))
+      .filter((s) => (!onlyToday || slotRunsOnDay(s, dayNum, date)) && slotRunsInSeason(s, date))
       .map((slot) => ({ slot, time: resolveSlotTime(slot, zmanim, date) }))
       .filter((e) => e.time);
 

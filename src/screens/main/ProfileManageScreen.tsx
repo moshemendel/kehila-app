@@ -71,6 +71,11 @@ export default function ProfileManageScreen() {
             onPress={() => openManage('ManageGemach',
               alerts.pendingGemachs > 0 ? { initialTab: 'pending' } : undefined)} />
         )}
+        {canManageContent && (
+          <MenuRow icon="flower-outline" label={tr("מודעות אבל")} color={Colors.textSecondary}
+            badge={alerts.pendingShiva > 0 ? String(alerts.pendingShiva) : undefined}
+            onPress={() => openManage('ManageShiva')} />
+        )}
         {(roles.includes('eruv_manager') || canManageContent) && (
           <MenuRow icon="shield-outline" label={tr("ניהול עירוב")} color={Colors.goldDeep}
             badge={alerts.eruvReports > 0 ? String(alerts.eruvReports) : undefined}

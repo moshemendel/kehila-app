@@ -35,7 +35,7 @@ import HallCard from '../../components/HallCard';
 import { useHalls } from '../../services/halls';
 import { gabbaimOf, contactPhoneOf } from '../../utils/synagogueContacts';
 import {
-  getTodaySchedule, getNextPrayerTodayOrTomorrow, formatPrayerLabel, formatDays,
+  getTodaySchedule, getNextPrayerTodayOrTomorrow, formatPrayerLabel, formatDays, civilDateKey,
   parseTimeToMinutes, nowInMinutes, hebrewDayOfWeek,
 } from '../../utils/prayerUtils';
 import { dateLocale } from '../../i18n';
@@ -723,7 +723,9 @@ export default function SynagogueDetailScreen() {
           </View>
           <View style={st.sectionCard}>
             {(['shacharit', 'mincha', 'maariv'] as const).map((type) => {
-              const slots = syn.weeklySchedule[type];
+              // A temporary minyan whose dates have passed is gone.
+              const today = civilDateKey(new Date());
+              const slots = syn.weeklySchedule[type]?.filter((s) => !s.dates?.length || s.dates.some((d) => d >= today));
               if (!slots || slots.length === 0) return null;
               const color = PRAYER_COLOR[type];
               return (
@@ -734,7 +736,9 @@ export default function SynagogueDetailScreen() {
                   {slots.map((slot, i) => (
                     <View key={i} style={[st.weekSlotRow, !slotRunsInSeason(slot) && st.weekSlotOffSeason]}>
                       <WeekSlotTime slot={slot} color={color} />
-                      <Text style={st.weekSlotDays}>{formatDays(slot.days ?? [])}</Text>
+                      <Text style={st.weekSlotDays}>
+                        {slot.dates?.length ? tr("זמני · {{dates}}", { dates: formatSelichotDates(slot.dates) }) : formatDays(slot.days ?? [])}
+                      </Text>
                       {!!slot.season && <Text style={st.weekSlotSeason}>{SEASON_LABEL[slot.season]}</Text>}
                       {!!slot.notes && <Text style={st.weekSlotNote}>{slot.notes}</Text>}
                     </View>

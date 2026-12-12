@@ -31,6 +31,10 @@ import {
 import { liturgyFor, Liturgy, StudyNusach } from '../../utils/soulLetters';
 import { Colors, Spacing, Radius, CardShell } from '../../utils/theme';
 import { Cemetery, MourningService } from '../../types';
+import { useAuth } from '../../context/AuthContext';
+import { useShivaHouses } from '../../hooks/useShivaHouses';
+import ShivaCard from '../../components/ShivaCard';
+import ShivaFormSheet from '../../components/ShivaFormSheet';
 import { fwdIcon, currentLang } from '../../i18n';
 import { transliterate } from '../../i18n/translit';
 import { tr } from '../../i18n/tr';
@@ -688,6 +692,9 @@ export default function MourningScreen() {
   }
 
   const services = city?.mourningServices ?? [];
+  const { appUser, isGuest } = useAuth();
+  const shivaHouses = useShivaHouses(cityId);
+  const [shivaForm, setShivaForm] = useState(false);
 
   // One section open at a time: opening another closes it.
   const [openSection, setOpenSection] = useState<SectionKey | null>('cemeteries');
@@ -724,6 +731,19 @@ export default function MourningScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Who is sitting shiva now; a family's notice reaches here once approved. */}
+        <Text style={[s.sectionTitle, { marginBottom: Spacing.sm }]}>{tr("יושבים שבעה")}</Text>
+        {shivaHouses.length === 0
+          ? <Text style={s.emptyText}>{tr("אין כרגע מודעות אבל")}</Text>
+          : shivaHouses.map((h) => <ShivaCard key={h.id} house={h} cityName={city?.name} />)}
+        {!!appUser && !isGuest && (
+          <TouchableOpacity style={s.directionsBtn} onPress={() => setShivaForm(true)} activeOpacity={0.75}>
+            <Ionicons name="add-circle-outline" size={16} color={ACCENT} />
+            <Text style={s.directionsTxt}>{tr("פרסום מודעת אבל")}</Text>
+          </TouchableOpacity>
+        )}
+        <View style={{ height: Spacing.md }} />
+
         <Section icon="flower-outline" title={tr("בתי עלמין")} hint={tr("אנשי קשר, כתובות וניווט")} {...section('cemeteries')}>
           {loading ? (
             <ActivityIndicator color={ACCENT} style={{ marginVertical: 20 }} />
@@ -777,6 +797,9 @@ export default function MourningScreen() {
         </Section>
       </ScrollView>
       {navSheet}
+      {!!appUser && (
+        <ShivaFormSheet visible={shivaForm} onClose={() => setShivaForm(false)} cityId={cityId} userId={appUser.uid} />
+      )}
     </View>
   );
 }

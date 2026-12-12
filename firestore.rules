@@ -828,6 +828,23 @@ service cloud.firestore {
       allow read, update, delete: if managesContentIn(resource.data.cityId);
     }
 
+    // ── Minyanim in mourners' homes ──────────────────────────────────────────
+    // A family's home address: public only after a content manager approves it.
+    // A resident (not a guest) may submit, only as pending and under their own
+    // uid, and may withdraw their own; publishing and editing are the manager's.
+    match /shivaHouses/{houseId} {
+      allow read: if resource.data.status == 'approved'
+        || managesContentIn(resource.data.cityId)
+        || (isSignedIn() && resource.data.createdBy == request.auth.uid);
+      allow create: if isRealAccount()
+        && request.resource.data.createdBy == request.auth.uid
+        && (request.resource.data.status == 'pending'
+            || managesContentIn(request.resource.data.cityId));
+      allow update: if managesContentIn(resource.data.cityId);
+      allow delete: if managesContentIn(resource.data.cityId)
+        || (isSignedIn() && resource.data.createdBy == request.auth.uid);
+    }
+
     // ── Content reports — users flagging wrong info on a public listing ───────
     // Anyone signed in (including guests, who hold a real anonymous uid) may
     // file a report, but only carrying their OWN uid, so reports stay

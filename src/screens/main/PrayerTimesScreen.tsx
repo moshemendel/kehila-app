@@ -17,8 +17,10 @@ import { Colors, Spacing, Radius, Shadow, CardShellFlush } from '../../utils/the
 import { Synagogue } from '../../types';
 import {
   parseTimeToMinutes, nowInMinutes, hebrewDayOfWeek, tomorrowDayOfWeek,
-  todayDayNumber, tomorrowDayNumber, STARTED_GRACE_MIN, resolveSlotTime, dropMergedMinyanim, slotRunsInSeason, fridayMinchaSlots, exceptionsOn, findCancellation,
+  todayDayNumber, tomorrowDayNumber, STARTED_GRACE_MIN, resolveSlotTime, dropMergedMinyanim, slotRunsInSeason, fridayMinchaSlots, exceptionsOn, findCancellation, slotRunsOnDay,
 } from '../../utils/prayerUtils';
+import { useShivaHouses } from '../../hooks/useShivaHouses';
+import { SHIVA_ID_PREFIX, shivaAsPlace, shivaMinyanimOn } from '../../utils/shiva';
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader from '../../components/ScreenHeader';
 import { reachInTime, formatMinutes, walkingMinutes, drivingMinutes, haversineKm } from '../../utils/travel';
@@ -39,6 +41,8 @@ interface PrayerSlot {
   startedAgo?: number;
   /** Read from the erev Shabbat board rather than the weekday one. */
   erevShabbat?: boolean;
+  /** Held only on set dates, not every week. */
+  temporary?: boolean;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -180,6 +184,9 @@ const PrayerSlotRow = React.memo(function PrayerSlotRow({
         {/* Bottom row: time + countdown */}
         <View style={s.cardBottom}>
           <Text style={[s.timeText, { color }]}>{slot.time}</Text>
+          {slot.temporary && (
+            <View style={s.countdownBadge}><Text style={s.countdownTxt}>{tr("זמני")}</Text></View>
+          )}
           {started && (
             <View style={s.startedBadge}>
               <Ionicons name="play-circle-outline" size={11} color={Colors.warning} />
@@ -253,6 +260,7 @@ export default function PrayerTimesScreen() {
   const { top } = useSafeAreaInsets();
   const { synagogues, loading } = useSynagoguesFeed();
   const zmanimFor = useSynagogueZmanim(cityId);
+  const shivaHouses = useShivaHouses(cityId);
   const navigation = useNavigation<any>();
 
   const [sort,         setSort]         = useState<'earliest' | 'closest'>('earliest');
@@ -361,7 +369,7 @@ export default function PrayerTimesScreen() {
       if (!ws) continue;
       for (const type of ['shacharit', 'mincha', 'maariv'] as PrayerType[]) {
         const running = (ws[type] ?? [])
-          .filter((slot) => (slot.days ?? []).includes(dayNum) && slotRunsInSeason(slot, day))
+          .filter((slot) => slotRunsOnDay(slot, dayNum, day) && slotRunsInSeason(slot, day))
           .map((slot) => ({ slot, time: resolveSlotTime(slot, zmanim) }))
           .filter((e) => e.time && !findCancellation(type, e.slot, e.time, cancelledOn));
         // A netz minyan the gabbai marked as merging with a nearby one.
@@ -373,14 +381,28 @@ export default function PrayerTimesScreen() {
               slots.some((x) => x.erevShabbat && x.synagogue.id === syn.id && x.time === resolvedTime)) continue;
           slots.push({
             synagogue: syn, type, time: resolvedTime, timeMinutes: minutes,
-            distanceKm: distKm,
+            distanceKm: distKm, temporary: !!slot.dates?.length,
             ...slotTiming(type, minutes, nowMin, isTomorrow), // tomorrow's slots are never "past"
           });
         }
       }
     }
+    for (const house of shivaHouses) {
+      const place = shivaAsPlace(house);
+      const distKm = userLoc && house.latitude && house.longitude
+        ? haversineKm(userLoc.lat, userLoc.lon, house.latitude, house.longitude)
+        : null;
+      for (const { prayer, time } of shivaMinyanimOn(house, day)) {
+        const minutes = parseTimeToMinutes(time);
+        if (minutes < 0) continue;
+        slots.push({
+          synagogue: place, type: prayer, time, timeMinutes: minutes, distanceKm: distKm,
+          temporary: true, ...slotTiming(prayer, minutes, nowMin, isTomorrow),
+        });
+      }
+    }
     return slots;
-  }, [synagogues, userLoc, nowMin, zmanimFor, viewDay]);
+  }, [synagogues, shivaHouses, userLoc, nowMin, zmanimFor, viewDay]);
 
   // Auto-advance to tomorrow once all of today's prayers are past
   const todayAllDone = useMemo(
@@ -463,7 +485,9 @@ export default function PrayerTimesScreen() {
     [],
   );
   const openSyn = useCallback(
-    (syn: Synagogue) => navigation.navigate('SynagogueDetail', { synagogue: syn }),
+    (syn: Synagogue) => syn.id.startsWith(SHIVA_ID_PREFIX)
+      ? navigation.navigate('Mourning')
+      : navigation.navigate('SynagogueDetail', { synagogue: syn }),
     [navigation],
   );
   const renderSlot = useCallback(

@@ -7,7 +7,10 @@ import { useSynagogueZmanim } from '../../hooks/useSynagogueZmanim';
 import { useCityId } from '../../hooks/useCityId';
 import {
   getNextPrayerTodayOrTomorrow, formatPrayerLabel, parseTimeToMinutes,
+  israelNow, nowInMinutes, STARTED_GRACE_MIN,
 } from '../../utils/prayerUtils';
+import { useShivaHouses } from '../../hooks/useShivaHouses';
+import { shivaAsPlace, shivaMinyanimOn } from '../../utils/shiva';
 import { Colors, Spacing } from '../../utils/theme';
 import { haversineKm, walkingMinutes, drivingMinutes, formatMinutes } from '../../utils/travel';
 import HomeCardShell, { HomeCardProps, homeCardText } from './HomeCardShell';
@@ -23,7 +26,9 @@ function prayerAccent(type: string): string {
 export default function NextPrayerCard({ tick, onLongPress }: HomeCardProps & { tick: number }) {
   const navigation = useNavigation<any>();
   const { synagogues, loading } = useSynagoguesFeed();
-  const zmanimFor = useSynagogueZmanim(useCityId());
+  const cityId = useCityId();
+  const zmanimFor = useSynagogueZmanim(cityId);
+  const shivaHouses = useShivaHouses(cityId);
   const [userLoc, setUserLoc] = useState<{ lat: number; lon: number } | null>(null);
 
   // Position only when permission is already granted — the card never asks. Used
@@ -66,6 +71,23 @@ export default function NextPrayerCard({ tick, onLongPress }: HomeCardProps & { 
         best = { syn, prayer };
       }
     }
+    // A mourner's home may hold the next minyan.
+    const day = israelNow();
+    const nowMin = nowInMinutes();
+    for (const house of shivaHouses) {
+      for (const tomorrow of [false, true]) {
+        const date = new Date(day);
+        if (tomorrow) date.setDate(date.getDate() + 1);
+        for (const { prayer, time } of shivaMinyanimOn(house, date)) {
+          const at = parseTimeToMinutes(time);
+          const ago = nowMin - at;
+          const started = !tomorrow && ago >= 0 && ago < STARTED_GRACE_MIN[prayer] ? ago : undefined;
+          if (at < 0 || (!tomorrow && ago >= 0 && started === undefined)) continue;
+          const candidate = { type: prayer, nextTime: time, tomorrow, startedAgo: started };
+          if (!best || rank(candidate) < rank(best.prayer)) best = { syn: shivaAsPlace(house), prayer: candidate };
+        }
+      }
+    }
     return {
       earliestSyn: best?.syn   ?? null,
       nextPrayer:  best?.prayer ?? null,
@@ -76,7 +98,7 @@ export default function NextPrayerCard({ tick, onLongPress }: HomeCardProps & { 
   // zmanimFor happen to change, so a prayer time that's already passed
   // would keep showing as "next" indefinitely while the app sits open.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [synagogues, zmanimFor, tick]);
+  }, [synagogues, shivaHouses, zmanimFor, tick]);
 
   if (loading) return <ActivityIndicator color={Colors.primary} style={{ marginVertical: Spacing.lg }} />;
   if (!nextPrayer || !earliestSyn) return null;

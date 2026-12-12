@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { Synagogue, Shiur, Gender } from '../types';
 import { shiurAudience, audienceFits, defaultAudienceFor, collectShiurim, resolveShiurTime } from './shiurim';
 import { ZmanimResult } from './zmanim';
-import { resolveSlotTime, slotRunsInSeason, todayDayNumber, parseTimeToMinutes, exceptionsOn, findCancellation } from './prayerUtils';
+import { resolveSlotTime, slotRunsInSeason, todayDayNumber, parseTimeToMinutes, exceptionsOn, slotRunsOnDay, findCancellation } from './prayerUtils';
 import {
   FavoritesMap, FavoriteCustom, PrayerType,
 } from '../context/FavoritesContext';
@@ -191,7 +191,7 @@ export async function schedulePrayerNotifications(
       // Prayers
       for (const type of settings.prayers) {
         for (const slot of syn.weeklySchedule[type] ?? []) {
-          if (!(slot.days ?? []).includes(dayNum) || !slotRunsInSeason(slot)) continue;
+          if (!slotRunsOnDay(slot, dayNum, now) || !slotRunsInSeason(slot)) continue;
           const timeStr = resolveSlotTime(slot, zmanim);
           if (!timeStr || findCancellation(type, slot, timeStr, cancelledToday)) continue;
           const timeMin = parseTimeToMinutes(timeStr);
@@ -231,7 +231,7 @@ export async function schedulePrayerNotifications(
       const indices  = prayerSlotIndices(custom, type, slots.length);
       for (const idx of indices) {
         const slot = slots[idx];
-        if (!slot || !(slot.days ?? []).includes(dayNum) || !slotRunsInSeason(slot)) continue;
+        if (!slot || !slotRunsOnDay(slot, dayNum, now) || !slotRunsInSeason(slot)) continue;
         const timeStr = resolveSlotTime(slot, zmanim);
         if (!timeStr || findCancellation(type, slot, timeStr, cancelledToday)) continue;
         const timeMin = parseTimeToMinutes(timeStr);

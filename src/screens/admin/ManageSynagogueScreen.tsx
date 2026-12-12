@@ -155,7 +155,7 @@ function SlotEditModal({ visible, slot, prayerType: initialType, showTypeSelecto
   const [draftProportional, setDraftProportional] = useState<boolean>(slot.proportional ?? false);
   // One-off slots (e.g. the first night of selichot, which runs later than the
   // rest of the season) — a weekly `days` pattern would repeat them all season.
-  const [isDated,           setIsDated]           = useState<boolean>(!!slot.dates?.length);
+  const [isDated,           setIsDated]           = useState<boolean>(slot.dates !== undefined);
   // A minyan whose time differs in summer and winter is ONE entry with two
   // timings. The fields above edit whichever side `side` names; the other
   // side waits in `otherTiming`.
@@ -172,7 +172,7 @@ function SlotEditModal({ visible, slot, prayerType: initialType, showTypeSelecto
       setDraftAnchor(slot.anchor);
       setDraftOffset(slot.offsetMin ?? 0);
       setDraftProportional(slot.proportional ?? false);
-      setIsDated(!!slot.dates?.length);
+      setIsDated(slot.dates !== undefined);
       setSplit(!!slot.winter);
       setSide('summer');
       setOtherTiming(slot.winter ? timingToDraft(slot.winter) : undefined);
@@ -1616,6 +1616,8 @@ function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName }: {
   const [saving,        setSaving]        = useState(false);
   const [editingLoc,    setEditingLoc]    = useState(false);
   const [addSlotOpen,   setAddSlotOpen]   = useState(false);
+  // The same form, opened on "specific dates": a one-off or temporary minyan.
+  const [addTempOpen,   setAddTempOpen]   = useState(false);
   const [addShabbatOpen,setAddShabbatOpen]= useState(false);
   const [addShiurOpen,   setAddShiurOpen]   = useState(false);
   const [fwEditIdx,      setFwEditIdx]      = useState<number | null>(null);
@@ -2159,16 +2161,28 @@ function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName }: {
           </View>
 
           <SlotEditModal
-            visible={addSlotOpen}
-            slot={{ ...EMPTY_WEEKDAY_SLOT }}
+            visible={addSlotOpen || addTempOpen}
+            slot={addTempOpen ? { time: '', dates: [] } : { ...EMPTY_WEEKDAY_SLOT }}
             prayerType="shacharit"
             showTypeSelector
             isNew
             selichotCustom={form.selichotCustom}
             onSave={(slot, type) => setSlots(type as PrayerKey, [...(form.weeklySchedule[type as PrayerKey] ?? []), slot])}
             onDelete={() => {}}
-            onClose={() => setAddSlotOpen(false)}
+            onClose={() => { setAddSlotOpen(false); setAddTempOpen(false); }}
           />
+
+          {/* ── Temporary minyan ── */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>מניין זמני</Text>
+            <Text style={s.sectionHint}>מניין חד-פעמי או לתקופה (אזכרה, חופשה…). מתקיים רק בתאריכים שנבחרו, ונעלם אחריהם.</Text>
+            <View style={s.card}>
+              <TouchableOpacity style={s.addSlotBtn} onPress={() => setAddTempOpen(true)}>
+                <Ionicons name="add-circle-outline" size={18} color={Colors.primary} />
+                <Text style={[s.addSlotTxt, { color: Colors.primary }]}>הוסף מניין זמני</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
 
           {/* ── Cancelled minyanim ── */}
           <View style={s.section} onLayout={(e) => { cancelY.current = e.nativeEvent.layout.y; }}>
