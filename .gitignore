@@ -119,3 +119,6 @@ data/parked-*.json
 # Review sheets sent out to be filled in — working files, not source
 data/kashrut-review-*.csv
 data/*-for-review.xlsx
+
+# Business documents, not part of the app (and kept out of EAS uploads)
+filter-outreach/
