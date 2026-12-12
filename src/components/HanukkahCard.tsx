@@ -2,7 +2,8 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { hanukkahStatus, hanukkahHeadline, hanukkahShabbatNote } from '../utils/hanukkah';
+import { hanukkahHeadline, hanukkahShabbatNote } from '../utils/hanukkah';
+import { useHanukkahStatus } from '../hooks/useHanukkahStatus';
 import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
 import { fwdIcon } from '../i18n';
 import { tr } from '../i18n/tr';
@@ -14,13 +15,13 @@ import { hanukkahIcon } from '../utils/moduleIcons';
  */
 export default function HanukkahCard({ now }: { now: Date }) {
   const navigation = useNavigation<any>();
-  const status = hanukkahStatus(now);
+  const status = useHanukkahStatus(now);
   if (!status) return null;
   const shabbatNote = hanukkahShabbatNote(now, status);
 
   return (
     <TouchableOpacity style={st.card} onPress={() => navigation.navigate('Hanukkah')} activeOpacity={0.85}>
-      <View style={st.left}><Image source={hanukkahIcon(status.tonight)} style={st.icon} resizeMode="contain" /></View>
+      <View style={st.left}><Image source={hanukkahIcon(status.tonight ?? (status.daysToFirst === 0 ? 8 : null))} style={st.icon} resizeMode="contain" /></View>
       <View style={st.body}>
         <Text style={st.heading}>{tr("חנוכה")}</Text>
         <Text style={st.headline}>{hanukkahHeadline(status)}</Text>

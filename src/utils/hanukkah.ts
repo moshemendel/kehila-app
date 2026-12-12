@@ -24,9 +24,11 @@ function dayOfHanukkah(date: Date, add: number): number {
  * during the festival nor within a week of it. A candle belongs to the evening
  * BEFORE its day, so tonight's candle is tomorrow's day of Hanukkah — on Friday
  * too, when it is lit before sunset. The eighth day itself still counts, with
- * no candle left to light.
+ * no candle left to light — but only until it ends: pass `afterNightfall` and
+ * the eighth day is over once the stars are out.
  */
-export function hanukkahStatus(date: Date = new Date()): HanukkahStatus | null {
+export function hanukkahStatus(date: Date = new Date(), afterNightfall = false): HanukkahStatus | null {
+  if (afterNightfall && dayOfHanukkah(date, 0) === 8) return null;
   const tonight = dayOfHanukkah(date, 1) || null;
   if ((tonight && tonight > 1) || dayOfHanukkah(date, 0)) return { tonight, daysToFirst: 0 };
   for (let d = 0; d <= LEAD_DAYS; d++) {

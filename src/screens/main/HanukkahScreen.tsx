@@ -13,7 +13,8 @@ import { useStoredState } from '../../hooks/useStoredState';
 import { useAnalyticsTrack } from '../../services/analytics';
 import { usePrayerFont } from '../../utils/prayerFont';
 import { hebrewDayLabel } from '../../utils/aveilut';
-import { hanukkahStatus, hanukkahHeadline, hanukkahShabbatNote } from '../../utils/hanukkah';
+import { hanukkahHeadline, hanukkahShabbatNote } from '../../utils/hanukkah';
+import { useHanukkahStatus } from '../../hooks/useHanukkahStatus';
 import { HANUKKAH_CUSTOMS, HANUKKAH_CUSTOMS_SOURCE, HanukkahNusach } from '../../data/hanukkahCustoms';
 import TEXTS from '../../data/hanukkah.json';
 import { Colors, Spacing, Radius, CardShell } from '../../utils/theme';
@@ -273,7 +274,7 @@ export default function HanukkahScreen() {
   };
 
   const now = new Date();
-  const status = hanukkahStatus(now);
+  const status = useHanukkahStatus(now);
   const shabbatNote = status && hanukkahShabbatNote(now, status);
   const parts = partsFor(nusach, status?.tonight ?? null, {
     done: vihiNoamDone, onChange: setVihiNoamDone, onBackToStart: scrollToStart,
