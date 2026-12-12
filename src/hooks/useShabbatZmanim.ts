@@ -23,7 +23,7 @@ import { calcZmanim, ZmanimResult } from '../utils/zmanim';
  *
  * On Shabbat itself this looks backwards, to the Friday that just passed, so
  * the schedule on screen stays the one currently in effect rather than jumping
- * to next week partway through.
+ * to next week partway through. Once Shabbat is out it moves on to next week.
  */
 export interface ShabbatZmanim {
   friday:  ZmanimResult | null;
@@ -47,13 +47,6 @@ export function useShabbatZmanim(cityId: string, synagogue?: Synagogue | null): 
     const today = new Date();
     const dow   = today.getDay(); // 0=Sun … 5=Fri, 6=Sat
 
-    const fridayDate = new Date(today);
-    if (dow === 6) fridayDate.setDate(today.getDate() - 1);        // Shabbat now — yesterday
-    else if (dow !== 5) fridayDate.setDate(today.getDate() + ((5 - dow + 7) % 7));
-
-    const shabbatDate = new Date(fridayDate);
-    shabbatDate.setDate(fridayDate.getDate() + 1);
-
     const point = (synagogue ? zmanimPoint(city, areas, synagogue.areaId) : null)
       ?? { latitude: city.latitude, longitude: city.longitude, timezone: city.timezone || 'Asia/Jerusalem' };
     const calc = (d: Date) =>
@@ -66,6 +59,16 @@ export function useShabbatZmanim(cityId: string, synagogue?: Synagogue | null): 
         0, // elevation always sea-level per Rav Ovadia, matching useTodayZmanim
         0,
       );
+
+    const out = dow === 6 ? calc(today).tzetShabbat : -1;
+    const shabbatOver = out > 0 && today.getHours() * 60 + today.getMinutes() >= out;
+
+    const fridayDate = new Date(today);
+    if (dow === 6 && !shabbatOver) fridayDate.setDate(today.getDate() - 1); // Shabbat now — yesterday
+    else if (dow !== 5) fridayDate.setDate(today.getDate() + ((5 - dow + 7) % 7));
+
+    const shabbatDate = new Date(fridayDate);
+    shabbatDate.setDate(fridayDate.getDate() + 1);
 
     return { friday: calc(fridayDate), shabbat: calc(shabbatDate) };
   // eslint-disable-next-line react-hooks/exhaustive-deps

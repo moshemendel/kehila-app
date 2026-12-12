@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth }           from '../../context/AuthContext';
 import { useCityId }         from '../../hooks/useCityId';
+import { useTodayZmanim }    from '../../hooks/useTodayZmanim';
 import { useManagerAlertsFeed } from '../../context/ManagerAlertsContext';
 import { collectSelichot } from '../../utils/selichotSlots';
 import { useCity }           from '../../hooks/useCity';
@@ -73,7 +74,6 @@ const QUICK_LINKS = [
   { icon: 'gift-outline',          label: 'nav.gemach',          tab: 'Gemach'      as const, color: '#B06B3A'        },
   { icon: 'heart-outline',         label: 'nav.marriage',       tab: 'Marriage'    as const, color: Colors.marriage },
   { icon: 'flower-outline',        label: 'nav.mourning',       tab: 'Cemeteries'  as const, color: Colors.cemetery  },
-  { icon: 'person-circle-outline', label: 'nav.profile',      tab: 'Profile'     as const, color: Colors.primary   },
 ];
 
 // ── Live countdown helpers ────────────────────────────────────────────────────
@@ -167,7 +167,7 @@ export default function HomeScreen() {
     if (!city) return null;
     try {
       const today = new Date();
-      const dow   = today.getDay(); // 0=Sun … 5=Fri, 6=Sat
+      let dow     = today.getDay(); // 0=Sun … 5=Fri, 6=Sat
 
       const calc = (d: Date) =>
         calcZmanim(
@@ -179,6 +179,13 @@ export default function HomeScreen() {
           city.elevation ?? 0,
         );
 
+      // Once Shabbat is out the card is about the next one.
+      let shabbatOver = false;
+      if (dow === 6) {
+        const out = calc(today).tzetShabbat;
+        shabbatOver = out > 0 && cityNowMin(city.timezone || 'Asia/Jerusalem') >= out;
+      }
+
       // Find the upcoming (or current) Friday
       let daysTill: number;
       let fridayDate: Date;
@@ -186,6 +193,11 @@ export default function HomeScreen() {
       if (dow === 5) {
         daysTill   = 0;
         fridayDate = new Date(today);
+      } else if (shabbatOver) {
+        daysTill   = 6;
+        fridayDate = new Date(today);
+        fridayDate.setDate(today.getDate() + 6);
+        dow        = 0; // shown like any weekday counting down
       } else if (dow === 6) {
         daysTill   = 0; // Shabbat right now — last Friday
         fridayDate = new Date(today);
@@ -214,7 +226,7 @@ export default function HomeScreen() {
       return null;
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [city, zmanimSettings, foregroundTick]);
+  }, [city, zmanimSettings, foregroundTick, tick]);
 
   // ── Yom Tov widget ──────────────────────────────────────────────
   const yomTovInfo = useMemo(() => {
@@ -286,6 +298,14 @@ export default function HomeScreen() {
   const now        = new Date();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const jewishInfo = useMemo(() => getJewishDayInfo(now), [foregroundTick]);
+  // The date strip follows the Jewish day, which turns at tzeit: after it the
+  // Hebrew date and the day's label are tomorrow's. The weekday and Gregorian
+  // date stay civil, except that Saturday night reads as motzei Shabbat.
+  const todayZmanim = useTodayZmanim(cityId);
+  const afterTzeit  = !!todayZmanim && todayZmanim.tzetHakochavim > 0
+    && now.getHours() * 60 + now.getMinutes() >= todayZmanim.tzetHakochavim;
+  const jewishDate  = afterTzeit ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12) : now;
+  const stripInfo   = afterTzeit ? getJewishDayInfo(jewishDate) : jewishInfo;
   const greeting   =
     now.getHours() < 12 ? t('home.morning')
     : now.getHours() < 17 ? t('home.noon')
@@ -472,24 +492,27 @@ export default function HomeScreen() {
         <View style={styles.headerRow}>
           {/* Greeting */}
           <View style={styles.greetingCol}>
-            <Text style={styles.greeting}>{greeting} 👋</Text>
-            {/* The way to the profile: the avatar and name read as "this is me",
-                the same shape every account menu takes elsewhere. */}
+            {/* The way to the profile: avatar, greeting and name read as "this is
+                me". The avatar sits on the greeting's line so that the name and
+                the city below start at the same edge as it does. */}
             <TouchableOpacity
-              style={styles.profileRow}
+              style={styles.profileBlock}
               onPress={() => navigation.navigate('Profile')}
               activeOpacity={0.75}
               accessibilityRole="button"
               accessibilityLabel={t('nav.profile')}
             >
-              <View style={styles.avatar}>
-                {isGuest || !appUser?.displayName ? (
-                  <Ionicons name="person-outline" size={20} color={Colors.primaryDark} />
-                ) : (
-                  <Text style={styles.avatarTxt}>{appUser.displayName.charAt(0).toUpperCase()}</Text>
-                )}
-                {/* Something is waiting for a manager: the profile's management row has the count. */}
-                {managerAlerts.total > 0 && <View style={styles.avatarDot} />}
+              <View style={styles.greetingRow}>
+                <View style={styles.avatar}>
+                  {isGuest || !appUser?.displayName ? (
+                    <Ionicons name="person-outline" size={16} color={Colors.primaryDark} />
+                  ) : (
+                    <Text style={styles.avatarTxt}>{appUser.displayName.charAt(0).toUpperCase()}</Text>
+                  )}
+                  {/* Something is waiting for a manager: the profile's management row has the count. */}
+                  {managerAlerts.total > 0 && <View style={styles.avatarDot} />}
+                </View>
+                <Text style={styles.greeting}>{greeting} 👋</Text>
               </View>
               <Text style={styles.userName} numberOfLines={1}>{appUser?.displayName ?? t('common.guest')}</Text>
             </TouchableOpacity>
@@ -518,14 +541,14 @@ export default function HomeScreen() {
           <Text style={styles.dateStripTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
             {[
               currentLang() === 'he'
-                ? (now.getDay() === 6 ? 'שבת' : `יום ${'אבגדהוש'[now.getDay()]}׳`)
+                ? (now.getDay() === 6 ? (afterTzeit ? 'מוצ״ש' : 'שבת') : `יום ${'אבגדהוש'[now.getDay()]}׳`)
                 : now.toLocaleDateString(dateLocale(), { weekday: 'short' }),
-              formatHebrewDate(now),
+              formatHebrewDate(jewishDate),
               `${now.getDate()}.${now.getMonth() + 1}`,
               // One label, not two: a holiday or Rosh Chodesh takes the slot the
               // parasha would have, so the line never grows past one row.
-              jewishInfo.yomTov || jewishInfo.roshChodesh
-                || (jewishInfo.parasha ? tr("פ׳ {{parasha}}", { parasha: jewishInfo.parasha }) : ''),
+              stripInfo.yomTov || stripInfo.roshChodesh
+                || (stripInfo.parasha ? tr("פ׳ {{parasha}}", { parasha: stripInfo.parasha }) : ''),
             ].filter(Boolean).join(' · ')}
           </Text>
         </View>
@@ -545,13 +568,9 @@ export default function HomeScreen() {
           const badgeCount =
             tab === 'Events'      ? unreadCount  :
             tab === 'Businesses' ? (soon ? 0 : kashrutCount) : 0;
-          // Profile shows "!" rather than a count — it stands for "something in
-          // the management screens needs you", not a number of unread things.
-          const profileAlert = tab === 'Profile' && managerAlerts.total > 0;
           const badgeRed =
             (tab === 'Events'     && unreadAlerts.length > 0) ||
-            (tab === 'Businesses' && hasDowngrade) ||
-            profileAlert;
+            (tab === 'Businesses' && hasDowngrade);
           const cardId = isHomeCardId(tab) && cardAvailable(tab) ? tab : null;
           return (
             <TouchableOpacity
@@ -567,9 +586,9 @@ export default function HomeScreen() {
                 ) : (
                   <Ionicons name={icon as any} size={24} color={color} />
                 )}
-                {(badgeCount > 0 || profileAlert) && (
+                {badgeCount > 0 && (
                   <View style={[styles.quickBadge, badgeRed && { backgroundColor: Colors.danger }]}>
-                    <Text style={styles.quickBadgeTxt}>{profileAlert ? '!' : badgeCount}</Text>
+                    <Text style={styles.quickBadgeTxt}>{badgeCount}</Text>
                   </View>
                 )}
                 {/* Marks a button whose card is on this screen. */}
@@ -903,13 +922,14 @@ const styles = StyleSheet.create({
   },
   greetingCol: { flex: 1, marginRight: Spacing.sm },
   greeting:   { fontSize: 14, color: 'rgba(255,255,255,0.75)' },
-  userName:   { fontSize: 22, fontWeight: '800', color: Colors.white, flexShrink: 1 },
-  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4, alignSelf: 'flex-start' },
+  userName:   { fontSize: 22, fontWeight: '800', color: Colors.white },
+  profileBlock: { alignSelf: 'flex-start', gap: 4 },
+  greetingRow:  { flexDirection: 'row', alignItems: 'center', gap: 8 },
   avatar:     {
-    width: 38, height: 38, borderRadius: 19, backgroundColor: Colors.accent,
+    width: 30, height: 30, borderRadius: 15, backgroundColor: Colors.accent,
     alignItems: 'center', justifyContent: 'center',
   },
-  avatarTxt:  { fontSize: 18, fontWeight: '800', color: Colors.primaryDark },
+  avatarTxt:  { fontSize: 15, fontWeight: '800', color: Colors.primaryDark },
   avatarDot:  {
     position: 'absolute', top: -1, end: -1, width: 12, height: 12, borderRadius: 6,
     backgroundColor: Colors.danger, borderWidth: 2, borderColor: Colors.primary,
