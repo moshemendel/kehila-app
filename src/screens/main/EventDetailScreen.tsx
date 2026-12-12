@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useEventsFeed } from '../../context/EventsContext';
+import { useReminderGate } from '../../hooks/useReminderGate';
 import { useNotifications } from '../../context/NotificationsContext';
 import EventReminderModal from '../../components/EventReminderModal';
 import { DEFAULT_EVENT_LEAD_TIMES, formatLead } from '../../utils/eventReminders';
@@ -75,6 +76,7 @@ export default function EventDetailScreen() {
   const {
     findEvent, isFavorite, dismiss, markRead, getReminders, setReminders,
   } = useEventsFeed();
+  const checkReminders = useReminderGate();
   const { settings: notifSettings } = useNotifications();
   const [reminderModal, setReminderModal] = useState(false);
   const event = findEvent(eventId);
@@ -307,7 +309,7 @@ export default function EventDetailScreen() {
         eventTitle={event.title}
         startDate={event.startDate}
         initial={activeReminders}
-        onSave={(minutes) => { setReminders(event, minutes); setReminderModal(false); }}
+        onSave={(minutes) => { setReminders(event, minutes); setReminderModal(false); if (minutes.length > 0) checkReminders(); }}
         onRemove={() => { setReminders(event, []); setReminderModal(false); }}
         onClose={() => setReminderModal(false)}
       />

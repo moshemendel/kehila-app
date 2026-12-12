@@ -29,6 +29,7 @@ import { Colors, Spacing, Radius } from '../../utils/theme';
 import { haversineKm, formatDist } from '../../utils/location';
 import { fwdIcon } from '../../i18n';
 import { tr } from '../../i18n/tr';
+import NotificationsOffBanner from '../../components/NotificationsOffBanner';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -273,6 +274,8 @@ export default function BusinessesScreen() {
           </>
         )}
       />
+
+      {hub && <NotificationsOffBanner what={tr("כשרות")} />}
 
       {/* ── Search bar ────────────────────────────────────────────────────── */}
       {(searchOpen || hub) && (

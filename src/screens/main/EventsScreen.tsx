@@ -8,6 +8,7 @@ import EventCard from '../../components/EventCard';
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader from '../../components/ScreenHeader';
 import { useEventsFeed } from '../../context/EventsContext';
+import { useReminderGate } from '../../hooks/useReminderGate';
 import { useSynagogueEventReminders } from '../../context/SynagogueEventRemindersContext';
 import { Colors, Spacing, Radius } from '../../utils/theme';
 import { EventCategory, CommunityEvent } from '../../types';
@@ -62,6 +63,12 @@ export default function EventsScreen() {
     isFavorite, isRead, unreadCount,
     dismiss, markRead, markAllRead, toggleFavorite,
   } = useEventsFeed();
+  const checkReminders = useReminderGate();
+  const starEvent = useCallback((e: CommunityEvent) => {
+    const adding = !isFavorite(e.id);
+    toggleFavorite(e);
+    if (adding) checkReminders();
+  }, [isFavorite, toggleFavorite, checkReminders]);
   // Reminders set from a synagogue's own announcements — a different source
   // than the city feed above, shown here so there is one place to see every
   // reminder rather than needing to remember which synagogue it came from.
@@ -83,11 +90,11 @@ export default function EventsScreen() {
         unread={!isRead(item.id)}
         fav={isFavorite(item.id)}
         onOpen={openEvent}
-        onToggleFav={toggleFavorite}
+        onToggleFav={starEvent}
         onDismiss={dismiss}
       />
     ),
-    [isRead, isFavorite, openEvent, toggleFavorite, dismiss],
+    [isRead, isFavorite, openEvent, starEvent, dismiss],
   );
 
   const unreadAlerts = events.filter((e) => e.isAlert && !isRead(e.id));

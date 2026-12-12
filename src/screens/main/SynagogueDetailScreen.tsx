@@ -21,6 +21,7 @@ import { useSynagogueZmanim } from '../../hooks/useSynagogueZmanim';
 import { useShabbatZmanim } from '../../hooks/useShabbatZmanim';
 import { ZmanimResult } from '../../utils/zmanim';
 import { useFavorites } from '../../context/FavoritesContext';
+import { useReminderGate } from '../../hooks/useReminderGate';
 import { useSynagoguesFeed } from '../../context/SynagoguesContext';
 import { useSynagogueEventReminders } from '../../context/SynagogueEventRemindersContext';
 import { splitAnnouncements } from '../../utils/synagogueAnnouncements';
@@ -207,6 +208,7 @@ const CATEGORY_HE: Record<string, string> = {
 
 function AnnouncementRow({ ann, synagogueId }: { ann: SynagogueAnnouncement; synagogueId: string }) {
   const { getReminders, setReminders } = useSynagogueEventReminders();
+  const checkReminders = useReminderGate();
   const [modalOpen, setModalOpen] = useState(false);
   const minutes = getReminders(synagogueId, ann.id);
   const hasReminder = minutes.length > 0;
@@ -252,7 +254,7 @@ function AnnouncementRow({ ann, synagogueId }: { ann: SynagogueAnnouncement; syn
         eventTitle={ann.title}
         startDate={ann.startDate}
         initial={minutes}
-        onSave={(m) => { setReminders(synagogueId, ann.id, m); setModalOpen(false); }}
+        onSave={(m) => { setReminders(synagogueId, ann.id, m); setModalOpen(false); if (m.length > 0) checkReminders(); }}
         onRemove={() => { setReminders(synagogueId, ann.id, []); setModalOpen(false); }}
         onClose={() => setModalOpen(false)}
       />
@@ -337,6 +339,7 @@ export default function SynagogueDetailScreen() {
   const todayZmanim         = React.useMemo(() => (syn ? zmanimFor(syn) : null), [syn, zmanimFor]);
   const { friday: fridayZmanim, shabbat: shabbatZmanim } = useShabbatZmanim(cityId, syn);
   const { isFavorite, getFavoriteSetting, setFavorite, removeFavorite } = useFavorites();
+  const checkReminders = useReminderGate();
   const [modalVisible, setModalVisible] = React.useState(false);
   const { go: navigateTo, sheet: navSheet } = useNavigateTo();
 
@@ -867,7 +870,7 @@ export default function SynagogueDetailScreen() {
         synName={syn.name}
         current={getFavoriteSetting(syn.id)}
         options={modalOptions}
-        onSave={(setting) => { setFavorite(syn.id, setting); setModalVisible(false); }}
+        onSave={(setting) => { setFavorite(syn.id, setting); setModalVisible(false); checkReminders(); }}
         onRemove={() => { removeFavorite(syn.id); setModalVisible(false); }}
         onClose={() => setModalVisible(false)}
       />

@@ -21,6 +21,7 @@ import { submitEruvReport, getEruvPolygons, findEruvForArea } from '../../servic
 import { useAnalyticsTrack } from '../../services/analytics';
 import SelectSheet from '../../components/SelectSheet';
 import ScreenHeader from '../../components/ScreenHeader';
+import NotificationsOffBanner from '../../components/NotificationsOffBanner';
 import { uploadImage } from '../../utils/uploadImage';
 import { Colors, Spacing, Radius } from '../../utils/theme';
 import { EruvCoordinate } from '../../types';
@@ -320,6 +321,8 @@ export default function EruvScreen() {
           </TouchableOpacity>
         )}
       </ScreenHeader>
+
+      <NotificationsOffBanner what={tr("עירוב")} />
 
       {/* ── Map ─────────────────────────────────────────────────── */}
       {loading ? (

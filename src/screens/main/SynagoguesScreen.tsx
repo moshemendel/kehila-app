@@ -15,6 +15,7 @@ import { useCityId } from '../../hooks/useCityId';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCity } from '../../hooks/useCity';
 import { useFavorites } from '../../context/FavoritesContext';
+import { useReminderGate } from '../../hooks/useReminderGate';
 import { Colors, Spacing, Radius, Shadow, CardShell } from '../../utils/theme';
 import { haversineKm, formatDist } from '../../utils/location';
 import {
@@ -203,6 +204,7 @@ export default function SynagoguesScreen() {
   const cardSlide = useRef(new Animated.Value(400)).current;
 
   const { isFavorite, getFavoriteSetting, setFavorite, removeFavorite } = useFavorites();
+  const checkReminders = useReminderGate();
 
   // ── Modal options ──────────────────────────────────────────────────────────
   const modalOptions = useMemo<ModalOptions>(() => {
@@ -554,7 +556,7 @@ export default function SynagoguesScreen() {
         synName={modalSyn?.name ?? ''}
         current={modalSyn ? getFavoriteSetting(modalSyn.id) : null}
         options={modalOptions}
-        onSave={(setting) => { if (modalSyn) setFavorite(modalSyn.id, setting); setModalSyn(null); }}
+        onSave={(setting) => { if (modalSyn) { setFavorite(modalSyn.id, setting); checkReminders(); } setModalSyn(null); }}
         onRemove={() => { if (modalSyn) removeFavorite(modalSyn.id); setModalSyn(null); }}
         onClose={() => setModalSyn(null)}
       />

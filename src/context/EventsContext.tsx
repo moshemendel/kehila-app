@@ -156,7 +156,7 @@ const EventsContext = createContext<EventsCtx>({
 export function EventsProvider({ children }: { children: ReactNode }) {
   const cityId = useCityId();
   const { firebaseUser } = useAuth();
-  const { settings: notifSettings } = useNotifications();
+  const { settings: notifSettings, enabled: remindersOn, loaded: notifLoaded } = useNotifications();
   const uid = firebaseUser?.uid ?? null;
   const uidRef = useRef(uid);
   uidRef.current = uid;
@@ -234,12 +234,15 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     // user has, only to rebuild it a moment later — and lose the lot if the
     // app were killed in between.
     // The stored copy counts as not arrived for the same reason as above.
-    if (!synced || !prefsLoaded) return;
+    if (!synced || !prefsLoaded || !notifLoaded) return;
     const defaults = leadKey ? leadKey.split(',').map(Number) : [];
     syncEventReminders(
-      all, favorites, reminders, defaults, localKey('notifIds', uidRef.current),
+      // The master switch off means nothing is queued: an empty star set
+      // reconciles every pending reminder away, and turning it back on
+      // rebuilds them from the stars the user still has.
+      all, remindersOn ? favorites : new Set<string>(), reminders, defaults, localKey('notifIds', uidRef.current),
     ).catch(() => {});
-  }, [all, favorites, reminders, leadKey, synced, prefsLoaded]);
+  }, [all, favorites, reminders, leadKey, synced, prefsLoaded, remindersOn, notifLoaded]);
 
   const dismiss = useCallback((id: string) => {
     setDismissed((prev) => {

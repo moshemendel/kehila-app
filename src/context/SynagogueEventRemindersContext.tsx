@@ -26,6 +26,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useAuth } from './AuthContext';
+import { useNotifications } from './NotificationsContext';
 import { useSynagoguesFeed } from './SynagoguesContext';
 import { reconcileReminders, ReminderTarget } from '../utils/eventReminders';
 import { EventCategory } from '../types';
@@ -74,6 +75,7 @@ const Ctx = createContext<Ctx>({
 export function SynagogueEventRemindersProvider({ children }: { children: ReactNode }) {
   const { firebaseUser } = useAuth();
   const uid = firebaseUser?.uid;
+  const { enabled: remindersOn, loaded: notifLoaded } = useNotifications();
   const { synagogues, loading: synLoading } = useSynagoguesFeed();
 
   const [intents, setIntents] = useState<Record<string, number[]>>({});
@@ -176,9 +178,10 @@ export function SynagogueEventRemindersProvider({ children }: { children: ReactN
   // Reconcile the actual scheduled notifications against `remindedEvents`,
   // through the same engine CommunityEvent reminders use.
   useEffect(() => {
-    if (!intentsLoaded || synLoading) return;
+    if (!intentsLoaded || synLoading || !notifLoaded) return;
+    // Master switch off → nothing queued (see EventsContext).
     const wanted = new Map(
-      remindedEvents.map((e) => [
+      (remindersOn ? remindedEvents : []).map((e) => [
         e.key,
         {
           target: { id: e.key, title: e.title, startDate: e.startDate } as ReminderTarget,
@@ -190,7 +193,7 @@ export function SynagogueEventRemindersProvider({ children }: { children: ReactN
       ]),
     );
     reconcileReminders(wanted, notifIdsKey(uidRef.current)).catch(() => {});
-  }, [remindedEvents, intentsLoaded, synLoading]);
+  }, [remindedEvents, intentsLoaded, synLoading, remindersOn, notifLoaded]);
 
   const value = useMemo<Ctx>(
     () => ({ remindedEvents, getReminders, setReminders }),

@@ -8,6 +8,8 @@ const STORAGE_KEY = '@notif_settings';
 
 interface NotificationsContextValue {
   enabled:    boolean;
+  /** False until the stored switch has been read — `enabled` is false until then, which must not be mistaken for the user having turned reminders off. */
+  loaded:     boolean;
   settings:   NotifSettings;
   setEnabled: (v: boolean)     => Promise<void>;
   setMinutesBefore: (v: number) => Promise<void>;
@@ -27,6 +29,7 @@ const Ctx = createContext<NotificationsContextValue | null>(null);
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [enabled,  setEnabledState]  = useState(false);
+  const [loaded,   setLoaded]        = useState(false);
   const [settings, setSettingsState] = useState<NotifSettings>(DEFAULTS);
 
   // Load persisted values once
@@ -38,7 +41,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         if (typeof e === 'boolean')     setEnabledState(e);
         if (rest.minutesBefore != null) setSettingsState((p) => ({ ...p, ...rest }));
       } catch {}
-    });
+    }).finally(() => setLoaded(true));
   }, []);
 
   async function persist(nextEnabled: boolean, nextSettings: NotifSettings) {
@@ -93,7 +96,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider
       value={{
-        enabled, settings, setEnabled, setMinutesBefore, togglePrayer, setAlarmSound,
+        enabled, loaded, settings, setEnabled, setMinutesBefore, togglePrayer, setAlarmSound,
         toggleEventLeadTime,
       }}
     >

@@ -105,7 +105,7 @@ export default function HomeScreen() {
   const { t } = useTranslation();
   const managerAlerts = useManagerAlertsFeed();
   useAnalyticsTrack('home');
-  const { appUser, refreshUser, switchCity }  = useAuth();
+  const { appUser, isGuest, refreshUser, switchCity }  = useAuth();
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const navigation   = useNavigation<Nav>();
   const cityId       = useCityId();
@@ -473,7 +473,26 @@ export default function HomeScreen() {
           {/* Greeting */}
           <View style={styles.greetingCol}>
             <Text style={styles.greeting}>{greeting} 👋</Text>
-            <Text style={styles.userName}>{appUser?.displayName ?? t('common.guest')}</Text>
+            {/* The way to the profile: the avatar and name read as "this is me",
+                the same shape every account menu takes elsewhere. */}
+            <TouchableOpacity
+              style={styles.profileRow}
+              onPress={() => navigation.navigate('Profile')}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={t('nav.profile')}
+            >
+              <View style={styles.avatar}>
+                {isGuest || !appUser?.displayName ? (
+                  <Ionicons name="person-outline" size={20} color={Colors.primaryDark} />
+                ) : (
+                  <Text style={styles.avatarTxt}>{appUser.displayName.charAt(0).toUpperCase()}</Text>
+                )}
+                {/* Something is waiting for a manager: the profile's management row has the count. */}
+                {managerAlerts.total > 0 && <View style={styles.avatarDot} />}
+              </View>
+              <Text style={styles.userName} numberOfLines={1}>{appUser?.displayName ?? t('common.guest')}</Text>
+            </TouchableOpacity>
             <TouchableOpacity
               style={styles.cityRow}
               onPress={() => setCityPickerOpen(true)}
@@ -884,7 +903,17 @@ const styles = StyleSheet.create({
   },
   greetingCol: { flex: 1, marginRight: Spacing.sm },
   greeting:   { fontSize: 14, color: 'rgba(255,255,255,0.75)' },
-  userName:   { fontSize: 22, fontWeight: '800', color: Colors.white, marginTop: 2 },
+  userName:   { fontSize: 22, fontWeight: '800', color: Colors.white, flexShrink: 1 },
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4, alignSelf: 'flex-start' },
+  avatar:     {
+    width: 38, height: 38, borderRadius: 19, backgroundColor: Colors.accent,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  avatarTxt:  { fontSize: 18, fontWeight: '800', color: Colors.primaryDark },
+  avatarDot:  {
+    position: 'absolute', top: -1, end: -1, width: 12, height: 12, borderRadius: 6,
+    backgroundColor: Colors.danger, borderWidth: 2, borderColor: Colors.primary,
+  },
   // A pill, not bare text: the border and fill are what say "this is a button".
   cityRow:    {
     flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, alignSelf: 'flex-start',

@@ -11,6 +11,7 @@ import { KashrutUpdate } from '../../types';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import { dateLocale } from '../../i18n';
 import { tr } from '../../i18n/tr';
+import NotificationsOffBanner from '../../components/NotificationsOffBanner';
 
 function formatWhen(u: KashrutUpdate): string {
   const c: any = u.createdAt;
@@ -36,6 +37,7 @@ export default function KashrutUpdatesScreen() {
 
   return (
     <View style={s.container}>
+      <NotificationsOffBanner what={tr("כשרות")} />
 
       {/* ── Action bar ────────────────────────────────────────────────────── */}
       {updates.length > 0 && (
