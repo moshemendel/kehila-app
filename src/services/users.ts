@@ -1,6 +1,6 @@
 import { collection, getDocs, doc, updateDoc, query, where } from 'firebase/firestore';
 import { db } from './firebase';
-import { AppUser, UserRole, Gender } from '../types';
+import { AppUser, UserRole, Gender, Preferences } from '../types';
 
 export async function setUserRoles(
   uid: string,
@@ -89,6 +89,10 @@ export async function updateUserGender(uid: string, gender: Gender): Promise<voi
 
 export async function updateUserFavoriteCities(uid: string, cityIds: string[]): Promise<void> {
   await updateDoc(doc(db, 'users', uid), { favoriteCityIds: cityIds });
+}
+
+export async function updateUserPreferences(uid: string, preferences: Partial<Preferences>): Promise<void> {
+  await updateDoc(doc(db, 'users', uid), { preferences });
 }
 
 export async function updateUserHomeArea(uid: string, areaId: string): Promise<void> {

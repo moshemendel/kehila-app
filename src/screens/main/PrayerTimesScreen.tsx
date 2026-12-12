@@ -20,6 +20,8 @@ import {
   todayDayNumber, tomorrowDayNumber, STARTED_GRACE_MIN, resolveSlotTime, dropMergedMinyanim, slotRunsInSeason, fridayMinchaSlots, exceptionsOn, findCancellation, slotRunsOnDay,
 } from '../../utils/prayerUtils';
 import { useShivaHouses } from '../../hooks/useShivaHouses';
+import { usePreferences } from '../../context/PreferencesContext';
+import { useFavorites } from '../../context/FavoritesContext';
 import { SHIVA_ID_PREFIX, shivaAsPlace, shivaMinyanimOn } from '../../utils/shiva';
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader from '../../components/ScreenHeader';
@@ -260,7 +262,10 @@ export default function PrayerTimesScreen() {
   const { top } = useSafeAreaInsets();
   const { synagogues, loading } = useSynagoguesFeed();
   const zmanimFor = useSynagogueZmanim(cityId);
-  const shivaHouses = useShivaHouses(cityId);
+  const { prefs } = usePreferences();
+  const { favorites } = useFavorites();
+  const allShivaHouses = useShivaHouses(cityId);
+  const shivaHouses = useMemo(() => (prefs.shivaMinyanim ? allShivaHouses : []), [prefs.shivaMinyanim, allShivaHouses]);
   const navigation = useNavigation<any>();
 
   const [sort,         setSort]         = useState<'earliest' | 'closest'>('earliest');
@@ -370,6 +375,8 @@ export default function PrayerTimesScreen() {
       for (const type of ['shacharit', 'mincha', 'maariv'] as PrayerType[]) {
         const running = (ws[type] ?? [])
           .filter((slot) => slotRunsOnDay(slot, dayNum, day) && slotRunsInSeason(slot, day))
+          // Temporary minyanim can be switched off, except at a favourite shul.
+          .filter((slot) => !slot.dates?.length || prefs.temporaryMinyanim || !!favorites[syn.id])
           .map((slot) => ({ slot, time: resolveSlotTime(slot, zmanim) }))
           .filter((e) => e.time && !findCancellation(type, e.slot, e.time, cancelledOn));
         // A netz minyan the gabbai marked as merging with a nearby one.
@@ -402,7 +409,7 @@ export default function PrayerTimesScreen() {
       }
     }
     return slots;
-  }, [synagogues, shivaHouses, userLoc, nowMin, zmanimFor, viewDay]);
+  }, [synagogues, shivaHouses, userLoc, nowMin, zmanimFor, viewDay, prefs.temporaryMinyanim, favorites]);
 
   // Auto-advance to tomorrow once all of today's prayers are past
   const todayAllDone = useMemo(

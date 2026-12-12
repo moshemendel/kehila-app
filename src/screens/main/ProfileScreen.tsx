@@ -6,6 +6,7 @@ import {
 import { AppAlert as Alert } from '../../components/AppAlert';
 
 import { Ionicons } from '@expo/vector-icons';
+import { tr } from '../../i18n/tr';
 import { useTranslation } from 'react-i18next';
 import i18n, { LANGUAGES, currentLang, setAppLanguage } from '../../i18n';
 import { useNavigation } from '@react-navigation/native';
@@ -175,6 +176,8 @@ export default function ProfileScreen() {
           <MenuRow icon="notifications-outline" label={t('profile.notifications')}
             badge={enabled ? t('profile.notificationsOn') : t('profile.notificationsOff')}
             onPress={() => navigation.navigate('ProfileNotifications')} />
+          <MenuRow icon="options-outline" label={tr("העדפות")}
+            onPress={() => navigation.navigate('ProfilePreferences')} />
           {isManager && (
             <MenuRow icon="briefcase-outline" label={t('profile.manage')} color={Colors.primary}
               badge={alerts.total > 0 ? String(alerts.total) : undefined}

@@ -1,5 +1,6 @@
 import { useCityId } from './useCityId';
 import { useTodayZmanim } from './useTodayZmanim';
+import { usePreferences } from '../context/PreferencesContext';
 import { hanukkahStatus, HanukkahStatus } from '../utils/hanukkah';
 
 /**
@@ -9,6 +10,7 @@ import { hanukkahStatus, HanukkahStatus } from '../utils/hanukkah';
  */
 export function useHanukkahStatus(now: Date): HanukkahStatus | null {
   const zmanim = useTodayZmanim(useCityId());
+  const { prefs } = usePreferences();
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  return hanukkahStatus(now, !!zmanim && zmanim.tzetHakochavim > 0 && nowMin >= zmanim.tzetHakochavim);
+  return hanukkahStatus(now, !!zmanim && zmanim.tzetHakochavim > 0 && nowMin >= zmanim.tzetHakochavim, prefs.hanukkahDays);
 }

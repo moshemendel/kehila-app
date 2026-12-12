@@ -48,6 +48,7 @@ import DeleteAccountScreen   from '../screens/main/DeleteAccountScreen';
 import ProfileAccountScreen       from '../screens/main/ProfileAccountScreen';
 import ProfileNotificationsScreen from '../screens/main/ProfileNotificationsScreen';
 import ProfileManageScreen        from '../screens/main/ProfileManageScreen';
+import ProfilePreferencesScreen   from '../screens/main/ProfilePreferencesScreen';
 import AboutScreen           from '../screens/main/AboutScreen';
 import { Colors } from '../utils/theme';
 import { SHOW_DEV_TOOLS } from '../utils/devTools';
@@ -410,6 +411,7 @@ export default function RootNavigator() {
       <Root.Screen name="ProfileAccount"       component={ProfileAccountScreen}       options={{ headerShown: false }} />
       <Root.Screen name="ProfileNotifications" component={ProfileNotificationsScreen} options={{ headerShown: false }} />
       <Root.Screen name="ProfileManage"        component={ProfileManageScreen}        options={{ headerShown: false }} />
+      <Root.Screen name="ProfilePreferences"   component={ProfilePreferencesScreen}   options={{ headerShown: false }} />
 
       {/* About — version, contact, credits */}
       <Root.Screen

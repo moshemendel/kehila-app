@@ -2,8 +2,12 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import BottomSheetModal from '../BottomSheetModal';
-import { HOME_CARDS, HomeCardId, moveHomeCard } from '../../utils/homeCards';
-import { Colors, Spacing, Radius } from '../../utils/theme';
+import {
+  HOME_CARDS, HomeCardId, SEASONAL_PREF, addHomeCard, isSeasonalCard, moveHomeCard, reorderHomeCards,
+} from '../../utils/homeCards';
+import CardsReorderList from './CardsReorderList';
+import { usePreferences } from '../../context/PreferencesContext';
+import { Colors, Spacing } from '../../utils/theme';
 import { tr } from '../../i18n/tr';
 
 /** 'all' arranges every card; a card id opens that card's own menu. */
@@ -20,9 +24,15 @@ interface Props {
 }
 
 export default function HomeCardsSheet({ target, cards, available, onChange, onClose }: Props) {
-  const shown = cards.filter((id) => available.includes(id));
-  const add    = (id: HomeCardId) => onChange([...cards, id]);
-  const remove = (id: HomeCardId) => onChange(cards.filter((c) => c !== id));
+  const { prefs, setPreferences } = usePreferences();
+  const shown = cards.filter((id) => available.includes(id) && (!isSeasonalCard(id) || prefs[SEASONAL_PREF[id]]));
+  // A seasonal card is switched off by its preference and keeps its place for when it returns.
+  const add = (id: HomeCardId) => (isSeasonalCard(id)
+    ? setPreferences({ [SEASONAL_PREF[id]]: true })
+    : onChange(addHomeCard(cards, id)));
+  const remove = (id: HomeCardId) => (isSeasonalCard(id)
+    ? setPreferences({ [SEASONAL_PREF[id]]: false })
+    : onChange(cards.filter((c) => c !== id)));
   const move   = (id: HomeCardId, step: -1 | 1) => onChange(moveHomeCard(cards, id, step, shown));
 
   function menu(id: HomeCardId) {
@@ -45,38 +55,16 @@ export default function HomeCardsSheet({ target, cards, available, onChange, onC
   }
 
   function editor() {
-    // The cards on screen in their order, then the ones that can be added.
-    const rows = [...shown, ...available.filter((id) => !shown.includes(id))];
     return (
       <>
-        <Text style={s.subtitle}>{tr("בחרו אילו כרטיסים יוצגו במסך הבית ובאיזה סדר")}</Text>
-        {rows.map((id) => {
-          const { title, icon, color } = HOME_CARDS[id];
-          const index = shown.indexOf(id);
-          const on = index >= 0;
-          return (
-            <View key={id} style={s.row}>
-              <View style={[s.icon, { backgroundColor: color + '1C' }]}>
-                <Ionicons name={icon} size={20} color={color} />
-              </View>
-              <Text style={[s.label, !on && s.labelOff]}>{title}</Text>
-              {on && (
-                <>
-                  <IconBtn icon="arrow-up" label={tr("הזז למעלה: {{title}}", { title })}
-                    disabled={index === 0} onPress={() => move(id, -1)} />
-                  <IconBtn icon="arrow-down" label={tr("הזז למטה: {{title}}", { title })}
-                    disabled={index === shown.length - 1} onPress={() => move(id, 1)} />
-                </>
-              )}
-              <IconBtn
-                icon={on ? 'remove-circle' : 'add-circle'}
-                label={on ? tr("הסר: {{title}}", { title }) : tr("הוסף: {{title}}", { title })}
-                color={on ? Colors.danger : Colors.primary}
-                onPress={() => (on ? remove(id) : add(id))}
-              />
-            </View>
-          );
-        })}
+        <Text style={s.subtitle}>{tr("גררו לשינוי הסדר. כרטיסי מועדים מופיעים רק בזמנם.")}</Text>
+        <CardsReorderList
+          shown={shown}
+          off={available.filter((id) => !shown.includes(id))}
+          onReorder={(next) => onChange(reorderHomeCards(cards, next))}
+          onAdd={add}
+          onRemove={remove}
+        />
       </>
     );
   }
@@ -104,34 +92,9 @@ function MenuRow({ icon, label, color = Colors.text, onPress }: {
   );
 }
 
-function IconBtn({ icon, label, color = Colors.textSecondary, disabled, onPress }: {
-  icon: keyof typeof Ionicons.glyphMap; label: string; color?: string;
-  disabled?: boolean; onPress: () => void;
-}) {
-  return (
-    <TouchableOpacity
-      style={[s.iconBtn, disabled && { opacity: 0.25 }]}
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Ionicons name={icon} size={22} color={color} />
-    </TouchableOpacity>
-  );
-}
-
 const s = StyleSheet.create({
   sheet:     { paddingHorizontal: Spacing.lg },
   subtitle:  { fontSize: 13, color: Colors.textSecondary, textAlign: 'center', marginBottom: Spacing.md },
-  row: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border,
-  },
-  icon:      { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  label:     { flex: 1, fontSize: 15, fontWeight: '700', color: Colors.text, marginHorizontal: 4 },
-  labelOff:  { color: Colors.textMuted },
-  iconBtn:   { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md },
   menuRow:   { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   menuLabel: { fontSize: 16, fontWeight: '700' },
 });

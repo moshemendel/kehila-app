@@ -180,6 +180,18 @@ export function slotRunsOnDay(slot: Pick<PrayerTimeSlot, 'days' | 'dates'>, dayN
   return slot.dates?.length ? slot.dates.includes(civilDateKey(date)) : (slot.days ?? []).includes(dayNum);
 }
 
+/** The weekly board without its temporary (dated) minyanim. */
+export function withoutDatedSlots(weekly: WeeklySchedule | undefined): WeeklySchedule | undefined {
+  if (!weekly) return weekly;
+  const weeklyOnly = (slots?: PrayerTimeSlot[]) => slots?.filter((s) => !s.dates?.length);
+  return {
+    ...weekly,
+    shacharit: weeklyOnly(weekly.shacharit) ?? [],
+    mincha: weeklyOnly(weekly.mincha) ?? [],
+    maariv: weeklyOnly(weekly.maariv) ?? [],
+  };
+}
+
 /** "YYYY-MM-DD" of `date`'s civil day (israelNow() already carries Israel's clock). */
 export function civilDateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;

@@ -9,6 +9,7 @@ import { View, Text, ScrollView, StyleSheet, TouchableOpacity, LogBox } from 're
 LogBox.ignoreLogs(['VirtualizedLists should never be nested']);
 import * as Notifications from 'expo-notifications';
 import { AuthProvider } from './src/context/AuthContext';
+import { PreferencesProvider } from './src/context/PreferencesContext';
 import { ZmanimSettingsProvider } from './src/context/ZmanimSettingsContext';
 import { ZmanimProvider } from './src/context/ZmanimContext';
 import { NotificationsProvider } from './src/context/NotificationsContext';
@@ -96,6 +97,7 @@ export default function App() {
               below it, so it sits above the data providers. */}
           <AppAlertHost />
           <AuthProvider>
+            <PreferencesProvider>
             <ZmanimSettingsProvider>
               <ZmanimProvider>
               <NotificationsProvider>
@@ -129,6 +131,7 @@ export default function App() {
               </NotificationsProvider>
               </ZmanimProvider>
             </ZmanimSettingsProvider>
+            </PreferencesProvider>
           </AuthProvider>
           </UpdateGate>
         </SafeAreaProvider>

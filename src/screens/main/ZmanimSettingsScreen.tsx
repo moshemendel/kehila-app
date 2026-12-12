@@ -279,38 +279,6 @@ export default function ZmanimSettingsScreen() {
           </View>
         </View>
         )}
-        {/* ── Taanis look-ahead stepper ── */}
-        <View style={[s.stepperCard, settings.tzetMethod !== 'degrees' && { marginTop: 1, borderTopWidth: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0 }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.stepperTitle}>{tr("הצגת צומות מראש")}</Text>
-            <Text style={s.stepperSub}>
-              {(settings.taanisLookAheadDays ?? 1) === 0
-                ? tr("רק ביום הצום עצמו")
-                : tr("עד {{p0}} {{p1}} לפני הצום", { p0: settings.taanisLookAheadDays ?? 1, p1: (settings.taanisLookAheadDays ?? 1) === 1 ? tr("יום") : tr("ימים") })}
-            </Text>
-          </View>
-          <View style={s.stepper}>
-            <TouchableOpacity
-              style={s.stepBtn}
-              onPress={() => setSettings({
-                ...settings,
-                taanisLookAheadDays: Math.max(0, (settings.taanisLookAheadDays ?? 1) - 1),
-              })}
-            >
-              <Ionicons name="remove" size={20} color={Colors.text} />
-            </TouchableOpacity>
-            <Text style={s.stepVal}>{settings.taanisLookAheadDays ?? 1}</Text>
-            <TouchableOpacity
-              style={s.stepBtn}
-              onPress={() => setSettings({
-                ...settings,
-                taanisLookAheadDays: Math.min(7, (settings.taanisLookAheadDays ?? 1) + 1),
-              })}
-            >
-              <Ionicons name="add" size={20} color={Colors.text} />
-            </TouchableOpacity>
-          </View>
-        </View>
       </ScrollView>
     </View>
   );

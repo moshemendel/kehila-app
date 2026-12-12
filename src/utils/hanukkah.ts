@@ -27,11 +27,13 @@ function dayOfHanukkah(date: Date, add: number): number {
  * no candle left to light — but only until it ends: pass `afterNightfall` and
  * the eighth day is over once the stars are out.
  */
-export function hanukkahStatus(date: Date = new Date(), afterNightfall = false): HanukkahStatus | null {
+export function hanukkahStatus(
+  date: Date = new Date(), afterNightfall = false, leadDays = LEAD_DAYS,
+): HanukkahStatus | null {
   if (afterNightfall && dayOfHanukkah(date, 0) === 8) return null;
   const tonight = dayOfHanukkah(date, 1) || null;
   if ((tonight && tonight > 1) || dayOfHanukkah(date, 0)) return { tonight, daysToFirst: 0 };
-  for (let d = 0; d <= LEAD_DAYS; d++) {
+  for (let d = 0; d <= leadDays; d++) {
     if (dayOfHanukkah(date, d + 1) === 1) return { tonight: d === 0 ? 1 : null, daysToFirst: d };
   }
   return null;

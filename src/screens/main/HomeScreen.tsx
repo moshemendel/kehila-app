@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth }           from '../../context/AuthContext';
 import { useCityId }         from '../../hooks/useCityId';
+import { usePreferences }    from '../../context/PreferencesContext';
 import { useTodayZmanim }    from '../../hooks/useTodayZmanim';
 import { useManagerAlertsFeed } from '../../context/ManagerAlertsContext';
 import { collectSelichot } from '../../utils/selichotSlots';
@@ -34,7 +35,7 @@ import { useKashrutUpdates } from '../../context/KashrutUpdatesContext';
 import { useEruvStatus }     from '../../hooks/useEruv';
 
 import { useHomeCards } from '../../hooks/useHomeCards';
-import { HomeCardId, isHomeCardId } from '../../utils/homeCards';
+import { HomeCardId, SEASONAL_PREF, isQuickCardId, isSeasonalCard } from '../../utils/homeCards';
 import NextPrayerCard from '../../components/home/NextPrayerCard';
 import FavoriteSynagoguesCard from '../../components/home/FavoriteSynagoguesCard';
 import ShiurimCard from '../../components/home/ShiurimCard';
@@ -109,6 +110,7 @@ export default function HomeScreen() {
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const navigation   = useNavigation<Nav>();
   const cityId       = useCityId();
+  const { prefs }    = usePreferences();
   const { top, bottom } = useSafeAreaInsets();
 
   const { city, refetch: refetchCity }    = useCity(cityId);
@@ -232,7 +234,7 @@ export default function HomeScreen() {
   const yomTovInfo = useMemo(() => {
     if (!city) return null;
     try {
-      const upcoming = getUpcomingYomTov(new Date(), 7);
+      const upcoming = getUpcomingYomTov(new Date(), prefs.yomTovDays);
       if (!upcoming) return null;
 
       const tz = city.timezone || 'Asia/Jerusalem';
@@ -258,12 +260,12 @@ export default function HomeScreen() {
       return null;
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [city, zmanimSettings, foregroundTick]);
+  }, [city, zmanimSettings, foregroundTick, prefs.yomTovDays]);
 
   // ── Fast day info ────────────────────────────────────────────────
   const fastInfo = useMemo(() => {
     if (!city) return null;
-    const lookAhead = zmanimSettings.taanisLookAheadDays ?? 1;
+    const lookAhead = prefs.fastDays ?? zmanimSettings.taanisLookAheadDays ?? 1;
     const upcoming = getUpcomingFast(new Date(), lookAhead);
     if (!upcoming) return null;
 
@@ -292,7 +294,7 @@ export default function HomeScreen() {
       isMajorFast: upcoming.isMajorFast,
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [city, zmanimSettings, foregroundTick]);
+  }, [city, zmanimSettings, foregroundTick, prefs.fastDays]);
 
   // ── Misc ────────────────────────────────────────────────────────
   const now        = new Date();
@@ -319,9 +321,12 @@ export default function HomeScreen() {
   const { cards: homeCards, save: saveHomeCards } = useHomeCards();
   const [cardsSheet, setCardsSheet] = useState<HomeCardsSheetTarget | null>(null);
   // A module the city holds back offers no card; the saved choice is kept.
-  const cardAvailable = (id: HomeCardId) => isOffered(modules, id) && !isComingSoon(modules, id);
-  const availableCards = (['PrayerTimes', 'Synagogues', 'Shiurim', 'Zmanim'] as HomeCardId[])
-    .filter(cardAvailable);
+  const cardAvailable = (id: HomeCardId) =>
+    isSeasonalCard(id) || (isOffered(modules, id) && !isComingSoon(modules, id));
+  const availableCards = [
+    ...(['PrayerTimes', 'Synagogues', 'Shiurim', 'Zmanim'] as HomeCardId[]).filter(cardAvailable),
+    ...(Object.keys(SEASONAL_PREF) as HomeCardId[]),
+  ];
   const shownCards = (homeCards ?? []).filter(cardAvailable);
 
   function openCardMenu(id: HomeCardId) {
@@ -332,12 +337,172 @@ export default function HomeScreen() {
   }
 
   function renderCard(id: HomeCardId) {
+    if (isSeasonalCard(id) && !prefs[SEASONAL_PREF[id]]) return null;
     const onLongPress = () => openCardMenu(id);
     switch (id) {
       case 'PrayerTimes': return <NextPrayerCard key={id} tick={tick} onLongPress={onLongPress} />;
       case 'Synagogues':  return <FavoriteSynagoguesCard key={id} tick={tick} onLongPress={onLongPress} />;
       case 'Shiurim':     return <ShiurimCard key={id} tick={tick} onLongPress={onLongPress} />;
       case 'Zmanim':      return <ZmanimCard key={id} onLongPress={onLongPress} />;
+      // These two render nothing outside their season.
+      case 'Omer':        return <OmerCard key={id} now={now} />;
+      case 'Hanukkah':    return <HanukkahCard key={id} now={now} />;
+      case 'Selichot':    return !!nextSelichot && (
+          <TouchableOpacity
+            key={id}
+            style={styles.selichotCard}
+            onPress={() => navigation.navigate('Selichot')}
+            activeOpacity={0.85}
+          >
+            <View style={styles.selichotLeft}>
+              <Image source={SEASONAL_ICONS.selichot} style={styles.selichotEmoji} resizeMode="contain" />
+            </View>
+            <View style={styles.selichotBody}>
+              <Text style={styles.selichotHeading}>{t('home.selichot')} · {nextSelichot.label}</Text>
+              <Text style={styles.selichotSub}>
+                {nextSelichot.occurrences.length === 1
+                  ? t('home.selichotOne', { name: nextSelichot.occurrences[0].synagogue.name })
+                  : t('home.selichotMany', { n: nextSelichot.occurrences.length, time: nextSelichot.occurrences[0].time })}
+              </Text>
+            </View>
+            <Ionicons name={fwdIcon()} size={18} color={Colors.gold} style={{ marginEnd: 12 }} />
+          </TouchableOpacity>
+        );
+      case 'Shabbat':     return (shabbatInfo?.daysTill ?? 0) <= prefs.shabbatDays && !!shabbat && (shabbatInfo?.daysTill ?? 0) <= prefs.shabbatDays && (
+          <TouchableOpacity
+            key={id}
+            style={styles.shabbatCard}
+            onPress={() => navigation.navigate('Zmanim')}
+            activeOpacity={0.85}
+          >
+            <View style={styles.shabbatLeft}>
+              <Image source={SEASONAL_ICONS.shabbat} style={styles.shabbatEmoji} resizeMode="contain" />
+            </View>
+            <View style={styles.shabbatBody}>
+              <Text style={styles.shabbatHeading}>{shabbat.heading}</Text>
+              {!!shabbatCountdown && (
+                <Text style={styles.shabbatCountdown}>{shabbatCountdown}</Text>
+              )}
+
+              {/* Two big times side by side */}
+              <View style={styles.shabbatTimesRow}>
+                <View style={styles.shabbatTimeCol}>
+                  <Text style={styles.shabbatTimeLabel}>{shabbat.rightLabel}</Text>
+                  <Text style={styles.shabbatBigTime}>{shabbat.rightTime}</Text>
+                </View>
+                <View style={styles.shabbatTimeCol}>
+                  <Text style={styles.shabbatTimeLabel}>{shabbat.leftLabel}</Text>
+                  <Text style={styles.shabbatBigTime}>{shabbat.leftTime}</Text>
+                </View>
+              </View>
+
+              {/* Bottom row: end-of-Shabbat times (two columns, aligned under the times above) */}
+              {(!!shabbat.subRight || !!shabbat.subLeft) && (
+                <View style={styles.shabbatEndRow}>
+                  <View style={styles.shabbatEndCol}>
+                    {!!shabbat.subRight && (
+                      <>
+                        <Text style={styles.shabbatEndItem}>{shabbat.subRight.label}:</Text>
+                        <Text style={styles.shabbatEndTime}>{shabbat.subRight.time}</Text>
+                      </>
+                    )}
+                  </View>
+                  <View style={styles.shabbatEndCol}>
+                    {!!shabbat.subLeft && (
+                      <>
+                        <Text style={styles.shabbatEndItem}>{shabbat.subLeft.label}:</Text>
+                        <Text style={styles.shabbatEndTime}>{shabbat.subLeft.time}</Text>
+                      </>
+                    )}
+                  </View>
+                </View>
+              )}
+            </View>
+          </TouchableOpacity>
+        );
+      case 'YomTov':      return !!yomTovInfo && (
+          <TouchableOpacity
+            key={id}
+            style={styles.yomTovCard}
+            onPress={() => navigation.navigate('Zmanim')}
+            activeOpacity={0.85}
+          >
+            <View style={styles.yomTovLeft}>
+              <Image source={SEASONAL_ICONS.yomTov} style={styles.yomTovEmoji} resizeMode="contain" />
+            </View>
+            <View style={styles.yomTovBody}>
+              <Text style={styles.yomTovHeading}>
+                {yomTovInfo.daysUntilYomTov === 0
+                  ? `${t('home.chagSameach')} · ${yomTovInfo.name}`
+                  : yomTovInfo.daysUntilYomTov === 1
+                    ? `${t('home.candleToday')} · ${yomTovInfo.name}`
+                    : yomTovInfo.daysUntilYomTov === 2
+                      ? `${t('home.tomorrow')} · ${yomTovInfo.name}`
+                      : `${yomTovInfo.name} · ${t('home.inDays', { n: yomTovInfo.daysUntilYomTov })}`}
+              </Text>
+              {!!yomTovCountdown && (
+                <Text style={styles.yomTovCountdown}>{yomTovCountdown}</Text>
+              )}
+              <View style={styles.yomTovTimesRow}>
+                {yomTovInfo.candleTime ? (
+                  <View style={styles.yomTovTimeCol}>
+                    <Text style={styles.yomTovTimeLabel}>{t('home.yomTovTonight')}</Text>
+                    <Text style={styles.yomTovBigTime}>{yomTovInfo.candleTime}</Text>
+                  </View>
+                ) : (
+                  <View style={styles.yomTovTimeCol} />
+                )}
+                <View style={styles.yomTovTimeCol}>
+                  <Text style={styles.yomTovTimeLabel}>{t('home.yomTovEnd')}</Text>
+                  <Text style={styles.yomTovBigTime}>{yomTovInfo.endTime}</Text>
+                </View>
+              </View>
+            </View>
+          </TouchableOpacity>
+        );
+      case 'Fast':        return showFastCard && fastInfo && (
+          <TouchableOpacity
+            key={id}
+            style={styles.fastCard}
+            onPress={() => navigation.navigate('Zmanim')}
+            activeOpacity={0.85}
+          >
+            <View style={styles.fastLeft}>
+              <Image source={SEASONAL_ICONS.fastDay} style={styles.fastLogo} resizeMode="contain" />
+            </View>
+            <View style={styles.fastBody}>
+              <Text style={styles.fastHeading}>
+                {fastInfo.daysAhead === 0
+                  ? fastInfo.name
+                  : fastInfo.daysAhead === 1
+                    ? `${t('home.tomorrow')} · ${fastInfo.name}`
+                    : fastInfo.daysAhead === 2
+                      ? `${t('home.inTwoDays')} · ${fastInfo.name}`
+                      : `${fastInfo.name} · ${t('home.inDays', { n: fastInfo.daysAhead })}`}
+              </Text>
+
+              <View style={styles.fastTimesRow}>
+                <View style={styles.fastTimeCol}>
+                  {/* Plain "fast begins/ends" wording rather than the
+                      astronomical terms (עלות השחר, צאת הכוכבים) the times
+                      are actually computed from — isMajorFast still decides
+                      *which* time gets shown (see fastInfo above), it just no
+                      longer needs to change the label too. */}
+                  <Text style={styles.fastTimeLabel}>{t('home.fastStart')}</Text>
+                  <Text style={styles.fastBigTime}>{fastInfo.startTime}</Text>
+                </View>
+                <View style={styles.fastTimeCol}>
+                  <Text style={styles.fastTimeLabel}>{t('home.fastEnd')}</Text>
+                  <Text style={styles.fastBigTime}>{fastInfo.endTime}</Text>
+                </View>
+              </View>
+
+              {!!fastCountdown && (
+                <Text style={styles.fastCountdownTxt}>{fastCountdown}</Text>
+              )}
+            </View>
+          </TouchableOpacity>
+        );
     }
   }
 
@@ -571,7 +736,7 @@ export default function HomeScreen() {
           const badgeRed =
             (tab === 'Events'     && unreadAlerts.length > 0) ||
             (tab === 'Businesses' && hasDowngrade);
-          const cardId = isHomeCardId(tab) && cardAvailable(tab) ? tab : null;
+          const cardId = isQuickCardId(tab) && cardAvailable(tab) ? tab : null;
           return (
             <TouchableOpacity
               key={tab}
@@ -622,37 +787,7 @@ export default function HomeScreen() {
         {/* An unread kashrut change affects what someone eats today, so it leads. */}
         {kashrutCount > 0 && kashrutBanner}
 
-        {/* Sefirat HaOmer leads while it is on: it is the one card with a
-            deadline tonight. Renders nothing outside the season. */}
-        <OmerCard now={now} />
-
-        {/* Renders nothing outside Hanukkah and the week before it. */}
-        <HanukkahCard now={now} />
-
-        {/* Selichot is seasonal like Omer and Hanukkah, so it leads with them
-            instead of sitting under the resident's cards. */}
-        {!!nextSelichot && (
-          <TouchableOpacity
-            style={styles.selichotCard}
-            onPress={() => navigation.navigate('Selichot')}
-            activeOpacity={0.85}
-          >
-            <View style={styles.selichotLeft}>
-              <Image source={SEASONAL_ICONS.selichot} style={styles.selichotEmoji} resizeMode="contain" />
-            </View>
-            <View style={styles.selichotBody}>
-              <Text style={styles.selichotHeading}>{t('home.selichot')} · {nextSelichot.label}</Text>
-              <Text style={styles.selichotSub}>
-                {nextSelichot.occurrences.length === 1
-                  ? t('home.selichotOne', { name: nextSelichot.occurrences[0].synagogue.name })
-                  : t('home.selichotMany', { n: nextSelichot.occurrences.length, time: nextSelichot.occurrences[0].time })}
-              </Text>
-            </View>
-            <Ionicons name={fwdIcon()} size={18} color={Colors.gold} style={{ marginEnd: 12 }} />
-          </TouchableOpacity>
-        )}
-
-        {/* ── The resident's quick-access cards ────────────── */}
+        {/* ── The home cards, in the resident's order ─────── */}
         {shownCards.map(renderCard)}
 
         {/* Once read, the banner steps down to here. */}
@@ -712,100 +847,6 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
 
-        {/* ── Shabbat widget ───────────────────────────────── */}
-        {!!shabbat && (
-          <TouchableOpacity
-            style={styles.shabbatCard}
-            onPress={() => navigation.navigate('Zmanim')}
-            activeOpacity={0.85}
-          >
-            <View style={styles.shabbatLeft}>
-              <Image source={SEASONAL_ICONS.shabbat} style={styles.shabbatEmoji} resizeMode="contain" />
-            </View>
-            <View style={styles.shabbatBody}>
-              <Text style={styles.shabbatHeading}>{shabbat.heading}</Text>
-              {!!shabbatCountdown && (
-                <Text style={styles.shabbatCountdown}>{shabbatCountdown}</Text>
-              )}
-
-              {/* Two big times side by side */}
-              <View style={styles.shabbatTimesRow}>
-                <View style={styles.shabbatTimeCol}>
-                  <Text style={styles.shabbatTimeLabel}>{shabbat.rightLabel}</Text>
-                  <Text style={styles.shabbatBigTime}>{shabbat.rightTime}</Text>
-                </View>
-                <View style={styles.shabbatTimeCol}>
-                  <Text style={styles.shabbatTimeLabel}>{shabbat.leftLabel}</Text>
-                  <Text style={styles.shabbatBigTime}>{shabbat.leftTime}</Text>
-                </View>
-              </View>
-
-              {/* Bottom row: end-of-Shabbat times (two columns, aligned under the times above) */}
-              {(!!shabbat.subRight || !!shabbat.subLeft) && (
-                <View style={styles.shabbatEndRow}>
-                  <View style={styles.shabbatEndCol}>
-                    {!!shabbat.subRight && (
-                      <>
-                        <Text style={styles.shabbatEndItem}>{shabbat.subRight.label}:</Text>
-                        <Text style={styles.shabbatEndTime}>{shabbat.subRight.time}</Text>
-                      </>
-                    )}
-                  </View>
-                  <View style={styles.shabbatEndCol}>
-                    {!!shabbat.subLeft && (
-                      <>
-                        <Text style={styles.shabbatEndItem}>{shabbat.subLeft.label}:</Text>
-                        <Text style={styles.shabbatEndTime}>{shabbat.subLeft.time}</Text>
-                      </>
-                    )}
-                  </View>
-                </View>
-              )}
-            </View>
-          </TouchableOpacity>
-        )}
-
-        {/* ── Yom Tov widget ──────────────────────────────── */}
-        {!!yomTovInfo && (
-          <TouchableOpacity
-            style={styles.yomTovCard}
-            onPress={() => navigation.navigate('Zmanim')}
-            activeOpacity={0.85}
-          >
-            <View style={styles.yomTovLeft}>
-              <Image source={SEASONAL_ICONS.yomTov} style={styles.yomTovEmoji} resizeMode="contain" />
-            </View>
-            <View style={styles.yomTovBody}>
-              <Text style={styles.yomTovHeading}>
-                {yomTovInfo.daysUntilYomTov === 0
-                  ? `${t('home.chagSameach')} · ${yomTovInfo.name}`
-                  : yomTovInfo.daysUntilYomTov === 1
-                    ? `${t('home.candleToday')} · ${yomTovInfo.name}`
-                    : yomTovInfo.daysUntilYomTov === 2
-                      ? `${t('home.tomorrow')} · ${yomTovInfo.name}`
-                      : `${yomTovInfo.name} · ${t('home.inDays', { n: yomTovInfo.daysUntilYomTov })}`}
-              </Text>
-              {!!yomTovCountdown && (
-                <Text style={styles.yomTovCountdown}>{yomTovCountdown}</Text>
-              )}
-              <View style={styles.yomTovTimesRow}>
-                {yomTovInfo.candleTime ? (
-                  <View style={styles.yomTovTimeCol}>
-                    <Text style={styles.yomTovTimeLabel}>{t('home.yomTovTonight')}</Text>
-                    <Text style={styles.yomTovBigTime}>{yomTovInfo.candleTime}</Text>
-                  </View>
-                ) : (
-                  <View style={styles.yomTovTimeCol} />
-                )}
-                <View style={styles.yomTovTimeCol}>
-                  <Text style={styles.yomTovTimeLabel}>{t('home.yomTovEnd')}</Text>
-                  <Text style={styles.yomTovBigTime}>{yomTovInfo.endTime}</Text>
-                </View>
-              </View>
-            </View>
-          </TouchableOpacity>
-        )}
-
         {/* ── My events — only once there is at least one ─────────────────── */}
         {myEventsCount > 0 && (
           <TouchableOpacity
@@ -827,51 +868,7 @@ export default function HomeScreen() {
         )}
 
 
-        {/* ── Fast day widget ──────────────────────────────── */}
-        {showFastCard && fastInfo && (
-          <TouchableOpacity
-            style={styles.fastCard}
-            onPress={() => navigation.navigate('Zmanim')}
-            activeOpacity={0.85}
-          >
-            <View style={styles.fastLeft}>
-              <Image source={SEASONAL_ICONS.fastDay} style={styles.fastLogo} resizeMode="contain" />
-            </View>
-            <View style={styles.fastBody}>
-              <Text style={styles.fastHeading}>
-                {fastInfo.daysAhead === 0
-                  ? fastInfo.name
-                  : fastInfo.daysAhead === 1
-                    ? `${t('home.tomorrow')} · ${fastInfo.name}`
-                    : fastInfo.daysAhead === 2
-                      ? `${t('home.inTwoDays')} · ${fastInfo.name}`
-                      : `${fastInfo.name} · ${t('home.inDays', { n: fastInfo.daysAhead })}`}
-              </Text>
-
-              <View style={styles.fastTimesRow}>
-                <View style={styles.fastTimeCol}>
-                  {/* Plain "fast begins/ends" wording rather than the
-                      astronomical terms (עלות השחר, צאת הכוכבים) the times
-                      are actually computed from — isMajorFast still decides
-                      *which* time gets shown (see fastInfo above), it just no
-                      longer needs to change the label too. */}
-                  <Text style={styles.fastTimeLabel}>{t('home.fastStart')}</Text>
-                  <Text style={styles.fastBigTime}>{fastInfo.startTime}</Text>
-                </View>
-                <View style={styles.fastTimeCol}>
-                  <Text style={styles.fastTimeLabel}>{t('home.fastEnd')}</Text>
-                  <Text style={styles.fastBigTime}>{fastInfo.endTime}</Text>
-                </View>
-              </View>
-
-              {!!fastCountdown && (
-                <Text style={styles.fastCountdownTxt}>{fastCountdown}</Text>
-              )}
-            </View>
-          </TouchableOpacity>
-        )}
-
-        {homeCards && availableCards.length > 0 && (
+        {homeCards && (
           <TouchableOpacity
             style={styles.customizeBtn}
             onPress={() => setCardsSheet('all')}

@@ -69,6 +69,8 @@ export interface AppUser {
    * A personal shortcut with no privilege attached, freely self-editable.
    */
   favoriteCityIds?: string[];
+  /** What the resident chose to see; missing keys take the defaults. */
+  preferences?: Partial<Preferences>;
   /**
    * Asked once at sign-up so content and, later, notifications can be tailored
    * (a men's-mikveh closing is noise to a woman; a challah-baking evening is
@@ -780,6 +782,25 @@ export interface ShivaHouse {
   status: 'pending' | 'approved';
   createdBy: string;
   createdAt?: unknown;
+}
+
+// ── Preferences ───────────────────────────────────────────────────────────────
+
+export interface Preferences {
+  temporaryMinyanim: boolean;
+  shivaMinyanim: boolean;
+  shabbatCard: boolean;
+  /** Days before Shabbat the card appears; 7 = all week. */
+  shabbatDays: number;
+  yomTovCard: boolean;
+  yomTovDays: number;
+  fastCard: boolean;
+  /** Unset = what the zmanim settings held before this moved here. */
+  fastDays?: number;
+  hanukkahCard: boolean;
+  hanukkahDays: number;
+  omerCard: boolean;
+  selichotCard: boolean;
 }
 
 // ── Cemeteries ────────────────────────────────────────────────────────────────

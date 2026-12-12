@@ -3,10 +3,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { onAuthStateChanged, signInAnonymously, User } from 'firebase/auth';
 import { auth } from '../services/firebase';
 import { getUserDoc, reloadAuthUser, appUserCacheKey } from '../services/auth';
-import { updateUserCity, updateUserHomeCity, updateUserHomeArea, updateUserGender, updateUserFavoriteCities } from '../services/users';
+import { updateUserCity, updateUserHomeCity, updateUserHomeArea, updateUserGender, updateUserFavoriteCities, updateUserPreferences } from '../services/users';
 import { getGuestCityId, setGuestCityId } from '../services/guestCity';
 import { initAnalytics, clearAnalytics, touchLastActive } from '../services/analytics';
-import { AppUser, Gender } from '../types';
+import { AppUser, Gender, Preferences } from '../types';
 import { mark } from '../utils/startupTrace';
 import { tr } from '../i18n/tr';
 
@@ -42,6 +42,7 @@ interface AuthContextValue {
   updateHomeArea: (areaId: string) => Promise<void>;
   updateGender: (gender: Gender) => Promise<void>;
   updateFavoriteCities: (cityIds: string[]) => Promise<void>;
+  updatePreferences: (preferences: Partial<Preferences>) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -62,6 +63,7 @@ const AuthContext = createContext<AuthContextValue>({
   updateHomeArea: async () => {},
   updateGender: async () => {},
   updateFavoriteCities: async () => {},
+  updatePreferences: async () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -208,6 +210,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function updatePreferences(preferences: Partial<Preferences>) {
+    setAppUser((u) => u ? { ...u, preferences } : u);
+    if (isDemo || !firebaseUser) return;
+    await updateUserPreferences(firebaseUser.uid, preferences);
+  }
+
   async function updateGender(gender: Gender) {
     setAppUser((u) => u ? { ...u, gender } : u);
     if (isDemo || !firebaseUser) return;
@@ -281,7 +289,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Guests have no address to confirm, and demo mode isn't a real account.
         needsEmailVerification: !!firebaseUser && !firebaseUser.isAnonymous && !isDemo && !emailVerified,
         refreshAuthState,
-        loginAsDemo, exitDemo, refreshUser, switchCity, updateHomeCity, updateHomeArea, updateGender, updateFavoriteCities,
+        loginAsDemo, exitDemo, refreshUser, switchCity, updateHomeCity, updateHomeArea, updateGender, updateFavoriteCities, updatePreferences,
       }}
     >
       {children}
