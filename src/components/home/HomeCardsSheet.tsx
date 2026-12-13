@@ -57,7 +57,7 @@ export default function HomeCardsSheet({ target, cards, available, onChange, onC
   function editor() {
     return (
       <>
-        <Text style={s.subtitle}>{tr("גררו לשינוי הסדר. כרטיסי מועדים מופיעים רק בזמנם.")}</Text>
+        <Text style={s.subtitle}>{tr("גררו לשינוי הסדר. כרטיס זמני מופיע בבית רק בזמנו.")}</Text>
         <CardsReorderList
           shown={shown}
           off={available.filter((id) => !shown.includes(id))}
@@ -75,6 +75,7 @@ export default function HomeCardsSheet({ target, cards, available, onChange, onC
       onClose={onClose}
       title={target && target !== 'all' ? HOME_CARDS[target].title : tr("התאמת מסך הבית")}
       sheetStyle={s.sheet}
+      maxHeight="88%"
     >
       {target === null ? null : target === 'all' ? editor() : menu(target)}
     </BottomSheetModal>

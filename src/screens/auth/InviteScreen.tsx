@@ -8,6 +8,7 @@ import { AppAlert as Alert } from '../../components/AppAlert';
 import { Colors, Spacing, Radius } from '../../utils/theme';
 import { ROLE_LABELS } from '../../utils/roles';
 import type { UserRole } from '../../types';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   previewInvite, redeemInvite, setPendingInvite, clearPendingInvite,
   inviteErrorText, InvitePreview,
@@ -21,6 +22,7 @@ import {
  * Guests cannot hold a role, so there is deliberately no "continue as guest".
  */
 export default function InviteScreen({ route, navigation }: any) {
+  const { bottom } = useSafeAreaInsets();
   const token: string = route.params?.token;
   const { isGuest, isDemo, appUser, refreshUser } = useAuth();
   const [preview, setPreview] = useState<InvitePreview | null>(null);
@@ -67,7 +69,7 @@ export default function InviteScreen({ route, navigation }: any) {
 
   return (
     <LinearGradient colors={[Colors.primaryDark, Colors.primary, Colors.primaryLight]} style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Spacing.lg + bottom }]}>
         <Image source={require('../../../assets/icon.png')} style={styles.logo} />
         <View style={styles.card}>
           {!preview && !error && <ActivityIndicator color={Colors.primary} size="large" />}

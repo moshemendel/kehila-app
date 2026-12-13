@@ -37,17 +37,19 @@ export const HOME_CARDS: Record<HomeCardId, {
   title: string;
   icon: keyof typeof Ionicons.glyphMap;
   color: string;
+  /** When a seasonal card shows up. */
+  when?: string;
 }> = {
   PrayerTimes: { get title() { return i18n.t('zman.card_prayer'); },    icon: 'time',     color: Colors.shacharit },
   Synagogues:  { get title() { return i18n.t('zman.card_synagogues'); },  icon: 'business', color: Colors.primary   },
   Shiurim:     { get title() { return i18n.t('zman.card_shiurim'); },   icon: 'book',     color: Colors.events    },
   Zmanim:      { get title() { return i18n.t('zman.card_zmanim'); },       icon: 'sunny',    color: Colors.gold      },
-  Omer:        { get title() { return tr('ספירת העומר'); }, icon: 'leaf',      color: Colors.gold },
-  Hanukkah:    { get title() { return tr('חנוכה'); },       icon: 'flame',     color: Colors.gold },
-  Selichot:    { get title() { return tr('סליחות'); },      icon: 'moon',      color: Colors.gold },
-  Shabbat:     { get title() { return tr('שבת'); },         icon: 'wine',      color: Colors.gold },
-  YomTov:      { get title() { return tr('חגים'); },        icon: 'star',      color: Colors.gold },
-  Fast:        { get title() { return tr('צומות'); },       icon: 'hourglass', color: Colors.gold },
+  Omer:        { get title() { return tr('ספירת העומר'); }, icon: 'leaf',      color: Colors.gold, get when() { return tr('מפסח עד שבועות'); } },
+  Hanukkah:    { get title() { return tr('חנוכה'); },       icon: 'flame',     color: Colors.gold, get when() { return tr('בימי חנוכה'); } },
+  Selichot:    { get title() { return tr('סליחות'); },      icon: 'moon',      color: Colors.gold, get when() { return tr('בתקופת הסליחות'); } },
+  Shabbat:     { get title() { return tr('שבת'); },         icon: 'wine',      color: Colors.gold, get when() { return tr('לקראת שבת'); } },
+  YomTov:      { get title() { return tr('חגים'); },        icon: 'star',      color: Colors.gold, get when() { return tr('לקראת חג'); } },
+  Fast:        { get title() { return tr('צומות'); },       icon: 'hourglass', color: Colors.gold, get when() { return tr('לקראת צום'); } },
 };
 
 /** What the home screen shows until the resident changes it. */

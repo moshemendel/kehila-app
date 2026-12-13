@@ -6,6 +6,7 @@ import {
 import MapView, { Marker, MapPressEvent, PROVIDER_GOOGLE, Region, MapType } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing, Radius } from '../utils/theme';
 import { geocodeAddress, GeocodeUnavailable } from '../utils/geocodeAddress';
 import { tr } from '../i18n/tr';
@@ -35,6 +36,7 @@ interface Props {
 export default function MapPickerModal({
   visible, initialLat, initialLon, address, cityName, cityLat, cityLon, onConfirm, onClose,
 }: Props) {
+  const { bottom } = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
   const [pin, setPin]         = useState<{ lat: number; lon: number } | null>(
     initialLat && initialLon ? { lat: initialLat, lon: initialLon } : null
@@ -249,7 +251,7 @@ export default function MapPickerModal({
         </View>
 
         {/* Footer */}
-        <View style={s.footer}>
+        <View style={[s.footer, { paddingBottom: Spacing.md + bottom }]}>
           {pin ? (
             <Text style={s.coords}>
               {pin.lat.toFixed(6)},  {pin.lon.toFixed(6)}

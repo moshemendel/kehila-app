@@ -6,6 +6,7 @@ import {
 import { AppAlert as Alert } from './AppAlert';
 
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Radius, Spacing } from '../utils/theme';
 import { DrumWheel, DRUM_H, DRUM_ITEM_H } from './DrumWheel';
 import { tr } from '../i18n/tr';
@@ -70,6 +71,7 @@ export default function TimeRangePicker({
   labelFrom = tr("פתיחה"),
   labelTo   = tr("סגירה"),
 }: TimeRangePickerProps) {
+  const { bottom } = useSafeAreaInsets();
   const [visible,  setVisible]  = useState(false);
   const [drafts,   setDrafts]   = useState<RangeDraft[]>([]);
   // modalKey increments on each open → forces DrumWheel remount → correct initialValue
@@ -139,7 +141,7 @@ export default function TimeRangePicker({
       >
         <View style={trs.overlay}>
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setVisible(false)} />
-          <View style={trs.sheet}>
+          <View style={[trs.sheet, { paddingBottom: Math.max(36, bottom + 8) }]}>
 
             <Text style={trs.title}>{tr("שעות פעילות")}</Text>
 

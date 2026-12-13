@@ -66,6 +66,8 @@ export default function BottomSheetModal({
 }: Props) {
   const insets = useSafeAreaInsets();
 
+  const ownPadding = StyleSheet.flatten(sheetStyle)?.paddingBottom as number | undefined;
+
   function handleClose() {
     Keyboard.dismiss();
     onClose();
@@ -171,8 +173,10 @@ export default function BottomSheetModal({
           <View
             style={[
               s.sheet,
-              { paddingBottom: kbHeight > 0 ? 8 : insets.bottom + 8 },
               sheetStyle,
+              // After sheetStyle: a sheet may ask for more room, but never for
+              // less than the phone's navigation bar takes.
+              { paddingBottom: kbHeight > 0 ? 8 : Math.max(insets.bottom + 8, ownPadding ?? 0) },
             ]}
           >
             {/* Gesture is attached to the header only — never the whole sheet,

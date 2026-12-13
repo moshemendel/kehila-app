@@ -708,6 +708,8 @@ function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
     >
       <Text style={s.modalSub}>בחר אילו שינויים לפרסם לציבור</Text>
 
+          {/* Scrolls, so a long list never pushes the buttons off the screen. */}
+          <ScrollView style={{ flexShrink: 1 }}>
           {(alertsToConfirm ?? []).map((ch, i) => {
             const sel  = selectedAlerts.has(i);
             const down = ch.direction === 'down';
@@ -727,6 +729,7 @@ function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
               </TouchableOpacity>
             );
           })}
+          </ScrollView>
 
           <TouchableOpacity
             style={[s.publishBtn, selectedAlerts.size === 0 && s.publishBtnDim]}

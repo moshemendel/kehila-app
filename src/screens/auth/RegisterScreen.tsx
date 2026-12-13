@@ -20,10 +20,12 @@ import CityPicker from '../../components/CityPicker';
 import PasswordStrength from '../../components/PasswordStrength';
 import { checkPassword, MIN_LENGTH } from '../../utils/passwordPolicy';
 import { tr } from '../../i18n/tr';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Props = { navigation: NativeStackNavigationProp<AuthStackParamList, 'Register'> };
 
 export default function RegisterScreen({ navigation }: Props) {
+  const { bottom } = useSafeAreaInsets();
   const { refreshUser } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -134,7 +136,7 @@ export default function RegisterScreen({ navigation }: Props) {
   return (
     <LinearGradient colors={[Colors.primaryDark, Colors.primary, Colors.primaryLight]} style={{ flex: 1 }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Spacing.lg + bottom }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.logoArea}>
             <Image source={require('../../../assets/icon.png')} style={styles.logoImg} />
             <Text style={styles.appName}>{tr("קהילה")}</Text>

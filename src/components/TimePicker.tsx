@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, TouchableOpacity, Text, StyleSheet, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Radius, Spacing } from '../utils/theme';
 import { DrumWheel, DRUM_H, DRUM_ITEM_H } from './DrumWheel';
 import { tr } from '../i18n/tr';
@@ -33,6 +34,7 @@ export interface TimePickerProps {
 export default function TimePicker({
   value, onChange, placeholder = '--:--', style, compact = false,
 }: TimePickerProps) {
+  const { bottom } = useSafeAreaInsets();
   const [visible,  setVisible]  = useState(false);
   const [draft,    setDraft]    = useState({ hours: 0, minutes: 0 });
   const [modalKey, setModalKey] = useState(0);
@@ -81,7 +83,7 @@ export default function TimePicker({
         */}
         <View style={tp.overlay}>
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setVisible(false)} />
-          <View style={tp.sheet}>
+          <View style={[tp.sheet, { paddingBottom: Math.max(36, bottom + 8) }]}>
 
             <Text style={tp.title}>{tr("שעה")}</Text>
 

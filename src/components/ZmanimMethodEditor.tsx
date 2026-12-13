@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, ScrollView, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing, Radius } from '../utils/theme';
 import {
   ZMANIM_PRESETS, ZMANIM_CATALOG, PRESET_ABOUT, relevantKeys, calcZmanim, describeSettings, minToStr,
@@ -113,6 +114,7 @@ export default function ZmanimMethodEditor({ value, onChange, point, shown, onSh
   /** Where the preview is computed; omitted = no preview. */
   point?: { latitude: number; longitude: number; timezone: string } | null;
 }) {
+  const { bottom } = useSafeAreaInsets();
   // Any manual edit leaves the preset it started from, so the selected chip
   // does not claim a method that has been changed.
   const edit = (patch: Partial<ZmanimSettings>) =>
@@ -274,7 +276,7 @@ export default function ZmanimMethodEditor({ value, onChange, point, shown, onSh
                 <Ionicons name="close" size={22} color={Colors.textMuted} />
               </TouchableOpacity>
             </View>
-            <ScrollView contentContainerStyle={{ padding: Spacing.md, gap: 14 }}>
+            <ScrollView contentContainerStyle={{ padding: Spacing.md, paddingBottom: Spacing.md + bottom, gap: 14 }}>
               {!!infoAbout && <Text style={s.aboutTxt}>{infoAbout.about}</Text>}
               <Text style={s.blockTitle}>{tr("איך מחושב כל זמן")}</Text>
               <View style={s.card}>

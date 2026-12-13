@@ -408,23 +408,23 @@ export default function RootNavigator() {
       />
 
       {/* The three places the profile leads to */}
-      <Root.Screen name="ProfileAccount"       component={ProfileAccountScreen}       options={{ headerShown: false }} />
-      <Root.Screen name="ProfileNotifications" component={ProfileNotificationsScreen} options={{ headerShown: false }} />
-      <Root.Screen name="ProfileManage"        component={ProfileManageScreen}        options={{ headerShown: false }} />
-      <Root.Screen name="ProfilePreferences"   component={ProfilePreferencesScreen}   options={{ headerShown: false }} />
+      <Root.Screen name="ProfileAccount"       component={ProfileAccountScreen}       options={{ headerShown: false, contentStyle: stackContentStyle }} />
+      <Root.Screen name="ProfileNotifications" component={ProfileNotificationsScreen} options={{ headerShown: false, contentStyle: stackContentStyle }} />
+      <Root.Screen name="ProfileManage"        component={ProfileManageScreen}        options={{ headerShown: false, contentStyle: stackContentStyle }} />
+      <Root.Screen name="ProfilePreferences"   component={ProfilePreferencesScreen}   options={{ headerShown: false, contentStyle: stackContentStyle }} />
 
       {/* About — version, contact, credits */}
       <Root.Screen
         name="About"
         component={AboutScreen}
-        options={{ headerShown: false }}
+        options={{ headerShown: false, contentStyle: stackContentStyle }}
       />
 
       {/* Account deletion — required in-app by Play for any app with sign-up */}
       <Root.Screen
         name="DeleteAccount"
         component={DeleteAccountScreen}
-        options={{ headerShown: false }}
+        options={{ headerShown: false, contentStyle: stackContentStyle }}
       />
     </Root.Navigator>
     </>

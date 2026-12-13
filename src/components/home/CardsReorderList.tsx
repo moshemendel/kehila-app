@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, PanResponder, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, PanResponder, I18nManager } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { HOME_CARDS, HomeCardId } from '../../utils/homeCards';
+import { HOME_CARDS, HomeCardId, isSeasonalCard } from '../../utils/homeCards';
 import { Colors, Radius } from '../../utils/theme';
 import { tr } from '../../i18n/tr';
 
@@ -27,7 +27,6 @@ function moved<T>(list: T[], from: number, to: number): T[] {
 
 /** Cards dragged by their handle into a new order, or down onto the bin to take them off. */
 export default function CardsReorderList({ shown, off, onReorder, onAdd, onRemove }: Props) {
-  const maxHeight = useWindowDimensions().height * 0.55;
   const [drag, setDrag] = useState<Drag | null>(null);
   const viewport = useRef(0);
   const scrollY = useRef(0);
@@ -52,9 +51,10 @@ export default function CardsReorderList({ shown, off, onReorder, onAdd, onRemov
   }
 
   return (
-    <View>
+    // Only the list shrinks, so the bin always stays above the phone's navigation bar.
+    <View style={s.fit}>
       <ScrollView
-        style={{ maxHeight }}
+        style={s.fit}
         scrollEnabled={!drag}
         scrollEventThrottle={16}
         onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
@@ -102,14 +102,22 @@ export default function CardsReorderList({ shown, off, onReorder, onAdd, onRemov
 }
 
 function Row({ id, dim, children }: { id: HomeCardId; dim?: boolean; children: React.ReactNode }) {
-  const { title, icon, color } = HOME_CARDS[id];
+  const { title, icon, color, when } = HOME_CARDS[id];
+  // The drag handle belongs under the right thumb, whichever way the language runs.
+  const handleFirst = I18nManager.isRTL;
   return (
     <View style={s.row}>
+      {handleFirst && children}
       <View style={[s.icon, { backgroundColor: color + '1C' }]}>
         <Ionicons name={icon} size={20} color={color} />
       </View>
-      <Text style={[s.label, dim && { color: Colors.textMuted }]}>{title}</Text>
-      {children}
+      <View style={s.texts}>
+        <Text style={[s.label, dim && { color: Colors.textMuted }]} numberOfLines={1}>{title}</Text>
+        <Text style={[s.when, !isSeasonalCard(id) && !dim && s.always]} numberOfLines={1}>
+          {isSeasonalCard(id) ? tr("זמני · {{when}}", { when }) : tr("קבוע")}
+        </Text>
+      </View>
+      {!handleFirst && children}
     </View>
   );
 }
@@ -162,7 +170,11 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border,
   },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  label: { flex: 1, fontSize: 15, fontWeight: '700', color: Colors.text, marginHorizontal: 4 },
+  fit: { flexShrink: 1 },
+  texts: { flex: 1, marginHorizontal: 4 },
+  label: { fontSize: 15, fontWeight: '700', color: Colors.text },
+  when: { fontSize: 11, color: Colors.textMuted },
+  always: { color: Colors.primary, fontWeight: '700' },
   button: { width: 52, height: ROW, alignItems: 'center', justifyContent: 'center' },
   lifted: { opacity: 0 },
   floating: {
