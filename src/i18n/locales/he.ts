@@ -20,6 +20,7 @@ const he = {
     eruv: 'עירוב',
     gemach: 'גמ"ח',
     mourning: 'אבלות',
+    brachot: 'ברכות ותפילות',
     selichot: 'סליחות',
     shiurim: 'שיעורים',
     marriage: 'נישואין',

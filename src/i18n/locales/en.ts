@@ -22,6 +22,7 @@ const en: Translations = {
     eruv: 'Eruv',
     gemach: 'Gemach',
     mourning: 'Mourning',
+    brachot: 'Blessings & Prayers',
     selichot: 'Selichot',
     shiurim: 'Torah classes',
     marriage: 'Marriage',

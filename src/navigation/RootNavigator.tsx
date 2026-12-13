@@ -44,6 +44,7 @@ import ZmanimSettingsScreen   from '../screens/main/ZmanimSettingsScreen';
 import GemachSubmitScreen     from '../screens/main/GemachSubmitScreen';
 import MourningStudyScreen    from '../screens/main/MourningStudyScreen';
 import HanukkahScreen         from '../screens/main/HanukkahScreen';
+import BrachotScreen          from '../screens/main/BrachotScreen';
 import DeleteAccountScreen   from '../screens/main/DeleteAccountScreen';
 import ProfileAccountScreen       from '../screens/main/ProfileAccountScreen';
 import ProfileNotificationsScreen from '../screens/main/ProfileNotificationsScreen';
@@ -404,6 +405,13 @@ export default function RootNavigator() {
       <Root.Screen
         name="Hanukkah"
         component={HanukkahScreen}
+        options={{ headerShown: false }}
+      />
+
+      {/* Blessings and prayers — Birkat HaMazon, short blessings, Tefilat HaDerech… */}
+      <Root.Screen
+        name="Brachot"
+        component={BrachotScreen}
         options={{ headerShown: false }}
       />
 

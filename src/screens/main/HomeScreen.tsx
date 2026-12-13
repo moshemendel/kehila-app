@@ -75,6 +75,8 @@ const QUICK_LINKS = [
   { icon: 'gift-outline',          label: 'nav.gemach',          tab: 'Gemach'      as const, color: '#B06B3A'        },
   { icon: 'heart-outline',         label: 'nav.marriage',       tab: 'Marriage'    as const, color: Colors.marriage },
   { icon: 'flower-outline',        label: 'nav.mourning',       tab: 'Cemeteries'  as const, color: Colors.cemetery  },
+  // Not a city section: a screen of the root stack, offered everywhere.
+  { icon: 'reader-outline',        label: 'nav.brachot',        tab: 'Brachot'     as const, color: Colors.primary   },
 ];
 
 // ── Live countdown helpers ────────────────────────────────────────────────────
@@ -741,7 +743,7 @@ export default function HomeScreen() {
             <TouchableOpacity
               key={tab}
               style={styles.quickItem}
-              onPress={() => navigation.navigate(tab)}
+              onPress={() => (navigation as any).navigate(tab)}
               onLongPress={cardId ? () => openCardMenu(cardId) : undefined}
               activeOpacity={0.75}
             >
