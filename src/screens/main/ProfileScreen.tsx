@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import {
   View, Text, ScrollView, StyleSheet,
-  TouchableOpacity, ActivityIndicator, Linking,
+  TouchableOpacity, ActivityIndicator, Linking, Image,
 } from 'react-native';
 import { AppAlert as Alert } from '../../components/AppAlert';
 
 import { Ionicons } from '@expo/vector-icons';
 import { tr } from '../../i18n/tr';
 import { useTranslation } from 'react-i18next';
-import i18n, { LANGUAGES, currentLang, setAppLanguage } from '../../i18n';
+import i18n, { LANGUAGES, currentLang, setAppLanguage, backIcon } from '../../i18n';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { useManagerAlertsFeed } from '../../context/ManagerAlertsContext';
@@ -20,6 +20,7 @@ import { PRIVACY_POLICY_URL, SUPPORT_URL } from '../../utils/links';
 import { APP_VERSION } from './AboutScreen';
 import { lockManagerArea } from '../../utils/managerAuth';
 import { Colors, Spacing, Radius } from '../../utils/theme';
+import { avatarFor } from '../../utils/avatars';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ROLE_SELF_LABELS, ROLE_COLORS } from '../../utils/roles';
 import { MenuRow, Section } from '../../components/ProfileParts';
@@ -124,10 +125,16 @@ export default function ProfileScreen() {
 
       {/* Profile header */}
       <View style={[styles.headerBg, { paddingTop: 16 }]}>
+        <TouchableOpacity
+          style={styles.back} onPress={() => navigation.goBack()} hitSlop={12}
+          accessibilityRole="button" accessibilityLabel={tr("חזור")}
+        >
+          <Ionicons name={backIcon()} size={24} color={Colors.white} />
+        </TouchableOpacity>
         {isGuest ? (
           <>
             <View style={styles.avatarCircle}>
-              <Ionicons name="person-outline" size={36} color={Colors.primaryDark} />
+              <Image source={avatarFor()} style={{ width: 80, height: 80 }} resizeMode="contain" />
             </View>
             <Text style={styles.displayName}>{t('common.guest')}</Text>
             <Text style={styles.email}>{t('profile.guestHint')}</Text>
@@ -139,9 +146,7 @@ export default function ProfileScreen() {
         ) : (
           <>
             <View style={styles.avatarCircle}>
-              <Text style={styles.avatarText}>
-                {(appUser?.displayName ?? firebaseUser?.displayName ?? (currentLang() === 'he' ? 'א' : '?')).charAt(0).toUpperCase()}
-              </Text>
+              <Image source={avatarFor(appUser)} style={{ width: 80, height: 80 }} resizeMode="contain" />
             </View>
             <Text style={styles.displayName}>
               {appUser?.displayName ?? firebaseUser?.displayName ?? t('common.user')}
@@ -234,6 +239,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  back: { position: 'absolute', top: 14, start: 12, zIndex: 1, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, backgroundColor: Colors.background },
   headerBg: {
     backgroundColor: Colors.primary,
@@ -246,12 +252,11 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.white,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.sm,
   },
-  avatarText: { fontSize: 32, fontWeight: '800', color: Colors.primaryDark },
   displayName: { fontSize: 22, fontWeight: '700', color: Colors.white },
   email: { fontSize: 13, color: 'rgba(255,255,255,0.75)' },
   roleBadgeRow: {

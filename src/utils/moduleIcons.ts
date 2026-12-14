@@ -24,6 +24,8 @@ import YomTovIcon from '../assets/icons/YomTov.png';
 import OmerIcon from '../assets/icons/Omer.png';
 import SelichotIcon from '../assets/icons/Selichot.png';
 import FastDayIcon from '../assets/icons/FastDay.png';
+import SiddurIcon from '../assets/icons/Siddur.png';
+import SearchIcon from '../assets/icons/Search.png';
 
 /** The drawn logo of each section, for the home shortcuts and the More popup. */
 export const MODULE_ICONS: Partial<Record<string, ImageSourcePropType>> = {
@@ -39,6 +41,8 @@ export const MODULE_ICONS: Partial<Record<string, ImageSourcePropType>> = {
   Marriage: MarriageIcon,
   Cemeteries: MourningIcon,
   Profile: ProfileIcon,
+  Brachot: SiddurIcon,
+  Search: SearchIcon,
 };
 
 /** The drawn icons of the home screen's seasonal and event cards. */

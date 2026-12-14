@@ -5,20 +5,22 @@ import { JewishCalendar } from 'kosher-zmanim';
  * data/brachot.json mark each addition with the conditions it is said on
  * (any one of them is enough); this says which of them hold on a given day.
  *
+ * The app is not used on Shabbat or Yom Tov, so their additions are left out
+ * altogether, from the texts and from here.
+ *
  * zimun, wedding and brit are not about the day: the screen sets zimun from
  * the reader's choice, and the other two show only with "all additions".
  */
 export type BrachaCondition =
-  | 'weekday' | 'shabbat' | 'roshChodesh' | 'chanukah' | 'purim' | 'shushanPurim'
-  | 'yomTov' | 'cholHamoed' | 'festival' | 'roshHashana'
-  | 'pesach' | 'pesachYomTov' | 'pesachChol'
-  | 'shavuot'
-  | 'sukkot' | 'sukkotYomTov' | 'sukkotChol' | 'shminiAtzeret'
+  | 'weekday' | 'roshChodesh' | 'chanukah' | 'purim' | 'shushanPurim'
+  | 'cholHamoed' | 'festival'
+  | 'pesach' | 'pesachChol'
+  | 'sukkot' | 'sukkotChol'
   | 'zimun' | 'wedding' | 'brit';
 
 /** The day's conditions, in Israel. `day` is the Hebrew day as a civil date
- *  (see halachicDay). Shushan Purim is left out: it is kept only in walled
- *  cities, so its text appears with "all additions". */
+ *  (see halachicDay). Shushan Purim is kept only in walled cities, so on
+ *  that day its text is shown but not highlighted or announced. */
 export function dayConditions(day: Date): Set<BrachaCondition> {
   const cal = new JewishCalendar(day);
   cal.setInIsrael(true);
@@ -26,27 +28,21 @@ export function dayConditions(day: Date): Set<BrachaCondition> {
   const out = new Set<BrachaCondition>();
   const add = (...c: BrachaCondition[]) => c.forEach((x) => out.add(x));
 
-  const shabbat = cal.getDayOfWeek() === 7;
-  const yomTov = cal.isYomTovAssurBemelacha();
+  // Shabbat and Yom Tov add nothing here, but are not weekdays either.
+  const rest = cal.getDayOfWeek() === 7 || cal.isYomTovAssurBemelacha();
   const chol = cal.isCholHamoed();
-  if (shabbat) add('shabbat');
-  if (yomTov) add('yomTov');
   if (chol) add('cholHamoed');
   if (cal.isRoshChodesh()) add('roshChodesh');
   if (i === JewishCalendar.CHANUKAH) add('chanukah');
   if (i === JewishCalendar.PURIM) add('purim');
-  if (i === JewishCalendar.ROSH_HASHANA) add('roshHashana');
+  if (i === JewishCalendar.SHUSHAN_PURIM) add('shushanPurim');
 
-  if (i === JewishCalendar.PESACH || i === JewishCalendar.CHOL_HAMOED_PESACH) {
-    add('pesach', 'festival', yomTov ? 'pesachYomTov' : 'pesachChol');
+  if (i === JewishCalendar.CHOL_HAMOED_PESACH) add('pesach', 'festival', 'pesachChol');
+  if (i === JewishCalendar.CHOL_HAMOED_SUCCOS || i === JewishCalendar.HOSHANA_RABBA) {
+    add('sukkot', 'festival', 'sukkotChol');
   }
-  if (i === JewishCalendar.SHAVUOS) add('shavuot', 'festival');
-  if (i === JewishCalendar.SUCCOS || i === JewishCalendar.CHOL_HAMOED_SUCCOS || i === JewishCalendar.HOSHANA_RABBA) {
-    add('sukkot', 'festival', yomTov ? 'sukkotYomTov' : 'sukkotChol');
-  }
-  if (i === JewishCalendar.SHEMINI_ATZERES || i === JewishCalendar.SIMCHAS_TORAH) add('shminiAtzeret', 'festival');
 
-  const festive = shabbat || yomTov || chol || out.has('roshChodesh') || out.has('chanukah') || out.has('purim');
+  const festive = rest || chol || out.has('roshChodesh') || out.has('chanukah') || out.has('purim');
   if (!festive) add('weekday');
   return out;
 }
@@ -54,9 +50,8 @@ export function dayConditions(day: Date): Set<BrachaCondition> {
 /** The day's additions, in words, for the note above the text. */
 export function dayNames(c: Set<BrachaCondition>): string[] {
   const names: [BrachaCondition, string][] = [
-    ['shabbat', 'שבת'], ['roshHashana', 'ראש השנה'], ['pesachYomTov', 'פסח'], ['pesachChol', 'חול המועד פסח'],
-    ['shavuot', 'שבועות'], ['sukkotYomTov', 'סוכות'], ['sukkotChol', 'חול המועד סוכות'],
-    ['shminiAtzeret', 'שמיני עצרת'], ['roshChodesh', 'ראש חודש'], ['chanukah', 'חנוכה'], ['purim', 'פורים'],
+    ['pesachChol', 'חול המועד פסח'], ['sukkotChol', 'חול המועד סוכות'],
+    ['roshChodesh', 'ראש חודש'], ['chanukah', 'חנוכה'], ['purim', 'פורים'],
   ];
   return names.filter(([k]) => c.has(k)).map(([, n]) => n);
 }
@@ -69,55 +64,65 @@ export function dayNames(c: Set<BrachaCondition>): string[] {
 export function dayReminders(c: Set<BrachaCondition>): { birkat: string[]; meein: string[] } {
   const birkat: string[] = [];
   const meein: string[] = [];
-  const festival =
-    c.has('pesach') ? 'חַג הַמַּצּוֹת' : c.has('shavuot') ? 'חַג הַשָּׁבוּעוֹת' :
-    c.has('sukkot') ? 'חַג הַסֻּכּוֹת' : c.has('shminiAtzeret') ? 'שְׁמִינִי חַג עֲצֶרֶת' : null;
+  const festival = c.has('pesach') ? 'חַג הַמַּצּוֹת' : c.has('sukkot') ? 'חַג הַסֻּכּוֹת' : null;
   const yaalehFor = [
     c.has('roshChodesh') && 'ראש חודש',
-    c.has('roshHashana') && 'ראש השנה',
-    c.has('pesachYomTov') && 'פסח', c.has('pesachChol') && 'חול המועד פסח',
-    c.has('shavuot') && 'שבועות',
-    c.has('sukkotYomTov') && 'סוכות', c.has('sukkotChol') && 'חול המועד סוכות',
-    c.has('shminiAtzeret') && 'שמיני עצרת',
+    c.has('pesachChol') && 'חול המועד פסח',
+    c.has('sukkotChol') && 'חול המועד סוכות',
   ].filter(Boolean) as string[];
 
-  if (c.has('shabbat')) {
-    birkat.push('רְצֵה וְהַחֲלִיצֵנוּ');
-    meein.push('וּרְצֵה וְהַחֲלִיצֵנוּ בְּיוֹם הַשַּׁבָּת הַזֶּה');
-  }
   if (yaalehFor.length) birkat.push(`יַעֲלֶה וְיָבֹא (${yaalehFor.join(', ')})`);
   if (c.has('chanukah') || c.has('purim')) birkat.push(`עַל הַנִּסִּים (${c.has('chanukah') ? 'חנוכה' : 'פורים'})`);
   if (c.has('roshChodesh')) meein.push('וְזָכְרֵנוּ לְטוֹבָה בְּיוֹם רֹאשׁ חֹדֶשׁ הַזֶּה');
-  if (c.has('roshHashana')) meein.push('וְזָכְרֵנוּ לְטוֹבָה בְּיוֹם הַזִּכָּרוֹן הַזֶּה');
   if (festival) meein.push(`וְשַׂמְּחֵנוּ בְּיוֹם ${festival} הַזֶּה`);
   return { birkat, meein };
 }
 
-export type Part = string | { when: string[]; lines: string[] };
+/** Parts of one `group` are a single passage, said straight through: its
+ *  headings are dropped, and the `center` part (the day's name) stands alone. */
+export type Part = string | { when: string[]; lines: string[]; group?: string; center?: boolean };
 
 /** Conditions that are about the meal rather than the day: their lines are
  *  not marked as the day's additions. */
-const NOT_THE_DAY = new Set(['zimun', 'weekday', 'wedding', 'brit']);
+const NOT_THE_DAY = new Set(['zimun', 'weekday', 'wedding', 'brit', 'shushanPurim']);
 
-/** A line to show, and whether it is one of today's additions. */
-export interface Line { text: string; today: boolean }
+/** Additions no date can tell of: always on the page, in the background. */
+const OCCASIONS = ['wedding', 'brit', 'cup'];
 
-/** The lines to show: every plain line, and each addition whose conditions
- *  hold (or all of them). Today's additions are marked, to stand out. */
-export function composeMarked(parts: Part[], active: Set<string>, all: boolean): Line[] {
+/** A line of the page: `today` is one of today's additions, `off` an addition
+ *  that is not for now. */
+export interface Line { text: string; today: boolean; off: boolean; columns?: Column[]; passage?: { text: string; center: boolean }[] }
+
+/** One of the wordings printed side by side, as a siddur does for the three
+ *  kinds of Me'ein Shalosh. */
+export interface Column { head?: string; text: string; israel?: string }
+
+/** The text for now: another day's additions are left out, today's are marked
+ *  to stand out, and those of a particular meal (a wedding, a brit, a cup) stay
+ *  in the background. */
+export function composeMarked(parts: Part[], active: Set<string>): Line[] {
   const out: Line[] = [];
+  let group = '';
   for (const p of parts) {
-    if (typeof p === 'string') { out.push({ text: p, today: false }); continue; }
-    const holds = p.when.some((w) => active.has(w));
+    if (typeof p === 'string') { out.push({ text: p, today: false, off: false }); group = ''; continue; }
+    const off = !p.when.some((w) => active.has(w));
+    if (off && !p.when.some((w) => OCCASIONS.includes(w))) continue;
     // 'noMark': the rules for one who forgot, and the psalm before the blessing.
     const today = !p.when.includes('noMark') && p.when.some((w) => active.has(w) && !NOT_THE_DAY.has(w));
-    if (all || holds) out.push(...p.lines.map((text) => ({ text, today })));
+    if (p.group) {
+      if (group !== p.group) out.push({ text: '', today, off, passage: [] });
+      group = p.group;
+      out[out.length - 1].passage!.push(
+        ...p.lines.filter((l) => !l.startsWith('(')).map((text) => ({ text, center: !!p.center })),
+      );
+      continue;
+    }
+    group = '';
+    // Only today's addition is on the page, so it needs no heading saying when.
+    const lines = today ? p.lines.filter((l) => !(l.startsWith('(') && l.endsWith(')'))) : p.lines;
+    out.push(...lines.map((text) => ({ text, today, off })));
   }
   return out;
-}
-
-export function composeParts(parts: Part[], active: Set<string>, all: boolean): string[] {
-  return composeMarked(parts, active, all).map((l) => l.text);
 }
 
 export type Eaten = 'mezonot' | 'wine' | 'fruit';
@@ -131,27 +136,32 @@ export interface MeeinPieces {
   middle: Record<Eaten, string>;
   middleIsrael: Partial<Record<Eaten, string>>;
   close: string;
+  /** The last words of the closing blessing per kind, and their form for what grew in Israel. */
+  end: Record<Eaten, string>;
+  endIsrael: Partial<Record<Eaten, string>>;
 }
 
-const ORDER: Eaten[] = ['mezonot', 'wine', 'fruit'];
+const KINDS: [Eaten, string][] = [['mezonot', 'על מזונות'], ['wine', 'על יין'], ['fruit', 'על פירות']];
 
 /**
- * Me'ein Shalosh for what was eaten: the openings joined in their order
- * (grain, vine, tree), the day's addition, and the same in the closings. Wine
- * and fruit grown in the Land of Israel take "גפנה" and "פירותיה".
+ * Me'ein Shalosh with all three kinds on the page, side by side as in a siddur,
+ * so that nothing has to be chosen before saying it.
  */
-export function composeMeein(p: MeeinPieces, eaten: Eaten[], israel: boolean, active: Set<string>, all: boolean): Line[] {
-  const kinds = ORDER.filter((k) => eaten.includes(k));
-  if (!kinds.length) return [];
-  const mid = (k: Eaten) => (israel && p.middleIsrael[k]) || p.middle[k];
-  const first = kinds.map((k, i) => (i ? 'וְ' : '') + p.first[k]).join(' ');
-  const middle = kinds.map(mid).join(' ');
-  const plain = (text: string): Line => ({ text, today: false });
+export function composeMeein(p: MeeinPieces, active: Set<string>): Line[] {
+  const plain = (text: string): Line => ({ text, today: false, off: false });
+  const byKind = (all: Record<Eaten, string>, israel: Partial<Record<Eaten, string>>, heads = false): Line => ({
+    ...plain(''),
+    columns: KINDS.map(([k, head]) => ({ head: heads ? head : undefined, text: all[k], israel: israel[k] })),
+  });
   return [
-    plain(`${p.open} ${first}`),
+    plain(p.open),
+    byKind(p.first, {}, true),
+    plain('(אכל כמה מינים — אומר את כולם: מזונות, יין, פירות, ומוסיף ו׳ לפני "על".)'),
     plain(p.body),
-    ...composeMarked(p.days, active, all),
-    plain(`${p.thanks} ${middle}.`),
-    plain(`${p.close} ${middle}:`),
+    ...composeMarked(p.days, active),
+    plain(p.thanks),
+    byKind(p.middle, p.middleIsrael),
+    plain(p.close),
+    byKind(p.end, p.endIsrael),
   ];
 }

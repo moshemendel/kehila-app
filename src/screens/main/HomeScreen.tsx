@@ -1,10 +1,10 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { useAnalyticsTrack } from '../../services/analytics';
 import { useTranslation } from 'react-i18next';
 import i18n, { dateLocale, currentLang } from '../../i18n';
 import {
   View, Text, Image, ScrollView, StyleSheet,
-  TouchableOpacity, RefreshControl,
+  TouchableOpacity, RefreshControl, TextInput, Animated, Easing, Keyboard, I18nManager,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -22,7 +22,8 @@ import { useAuth }           from '../../context/AuthContext';
 import { useCityId }         from '../../hooks/useCityId';
 import { usePreferences }    from '../../context/PreferencesContext';
 import { useTodayZmanim }    from '../../hooks/useTodayZmanim';
-import { useManagerAlertsFeed } from '../../context/ManagerAlertsContext';
+import { useProfileAttention } from '../../hooks/useProfileAttention';
+import { isSelichotWindowOpen } from '../../utils/selichot';
 import { collectSelichot } from '../../utils/selichotSlots';
 import { useCity }           from '../../hooks/useCity';
 import { useSynagoguesFeed } from '../../context/SynagoguesContext';
@@ -45,6 +46,7 @@ import { formatHebrewDate }  from '../../utils/hebrewDate';
 import { getJewishDayInfo, getUpcomingFast, getUpcomingYomTov } from '../../utils/jewishCalendar';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import { MODULE_ICONS, SEASONAL_ICONS } from '../../utils/moduleIcons';
+import { avatarFor } from '../../utils/avatars';
 import { MainTabParamList, City } from '../../types';
 import { calcZmanim, minToStr } from '../../utils/zmanim';
 import { withCityCandles } from '../../utils/zmanimProfile';
@@ -75,6 +77,8 @@ const QUICK_LINKS = [
   { icon: 'gift-outline',          label: 'nav.gemach',          tab: 'Gemach'      as const, color: '#B06B3A'        },
   { icon: 'heart-outline',         label: 'nav.marriage',       tab: 'Marriage'    as const, color: Colors.marriage },
   { icon: 'flower-outline',        label: 'nav.mourning',       tab: 'Cemeteries'  as const, color: Colors.cemetery  },
+  // Listed in season only; there is no other way to it without the home card.
+  { icon: 'moon-outline',          label: 'nav.selichot',      tab: 'Selichot'    as const, color: Colors.gold     },
   // Not a city section: a screen of the root stack, offered everywhere.
   { icon: 'reader-outline',        label: 'nav.brachot',        tab: 'Brachot'     as const, color: Colors.primary   },
 ];
@@ -106,7 +110,12 @@ function fmtCountdown(diffMin: number): string {
 // ─────────────────────────────────────────────────────────────────
 export default function HomeScreen() {
   const { t } = useTranslation();
-  const managerAlerts = useManagerAlertsFeed();
+  const needsAttention = useProfileAttention();
+  // The quick row turns into a search line while this is set.
+  const [searchText, setSearchText] = useState<string | null>(null);
+  // 0 = the buttons row, 1 = the search field. Width cannot run on the native driver.
+  const searchAnim = useRef(new Animated.Value(0)).current;
+  const [quickWidth, setQuickWidth] = useState(0);
   useAnalyticsTrack('home');
   const { appUser, isGuest, refreshUser, switchCity }  = useAuth();
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
@@ -330,6 +339,41 @@ export default function HomeScreen() {
     ...(Object.keys(SEASONAL_PREF) as HomeCardId[]),
   ];
   const shownCards = (homeCards ?? []).filter(cardAvailable);
+
+  const slideSearch = (toValue: 0 | 1) => Animated.timing(searchAnim, {
+    toValue, duration: 350, easing: Easing.inOut(Easing.cubic), useNativeDriver: false,
+  });
+  const searchInput = useRef<TextInput>(null);
+  const searchOpen = searchText !== null;
+
+  // Started only once the field is on screen, and the keyboard only once it has
+  // arrived: begun in the tap itself, both kept JS busy and the push was skipped.
+  useEffect(() => {
+    if (!searchOpen) return;
+    const frame = requestAnimationFrame(() => slideSearch(1).start(({ finished }) => {
+      if (finished) searchInput.current?.focus();
+    }));
+    return () => cancelAnimationFrame(frame);
+  }, [searchOpen]);
+
+  function openSearch() {
+    setSearchText('');
+  }
+
+  function closeSearch() {
+    Keyboard.dismiss();
+    // Unmounted only once the buttons are back; reopening midway cancels this.
+    slideSearch(0).start(({ finished }) => { if (finished) setSearchText(null); });
+  }
+
+  function submitSearch() {
+    const q = (searchText ?? '').trim();
+    if (!q) return;
+    searchAnim.setValue(0);
+    setSearchText(null);
+    // `at` makes the same words searched twice count as a new request.
+    navigation.navigate('Search', { q, at: Date.now() });
+  }
 
   function openCardMenu(id: HomeCardId) {
     // Nothing to arrange until the saved choice has been read.
@@ -641,6 +685,8 @@ export default function HomeScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
+        // Or the first tap on the search field's X only closes the keyboard.
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: bottom + 32 }}
         refreshControl={
           <RefreshControl
@@ -671,13 +717,10 @@ export default function HomeScreen() {
             >
               <View style={styles.greetingRow}>
                 <View style={styles.avatar}>
-                  {isGuest || !appUser?.displayName ? (
-                    <Ionicons name="person-outline" size={16} color={Colors.primaryDark} />
-                  ) : (
-                    <Text style={styles.avatarTxt}>{appUser.displayName.charAt(0).toUpperCase()}</Text>
+                  <Image source={avatarFor(isGuest ? null : appUser)} style={{ width: 38, height: 38 }} resizeMode="contain" />
+                  {needsAttention && (
+                    <View style={styles.avatarMark}><Text style={styles.avatarMarkTxt}>!</Text></View>
                   )}
-                  {/* Something is waiting for a manager: the profile's management row has the count. */}
-                  {managerAlerts.total > 0 && <View style={styles.avatarDot} />}
                 </View>
                 <Text style={styles.greeting}>{greeting} 👋</Text>
               </View>
@@ -697,7 +740,7 @@ export default function HomeScreen() {
 
           {/* The religious council's emblem: identifies this as the council's own
               app. Draws nothing for a city that has not supplied one. */}
-          <CouncilLogo size={88} />
+          <CouncilLogo size={112} />
         </View>
         {/* Date strip: what used to be a badge beside the greeting. One line
             across the full width, leaving the header's right side to the
@@ -722,15 +765,35 @@ export default function HomeScreen() {
       </LinearGradient>
 
       {/* ── Quick actions row — right below gradient header ──────── */}
+      <View style={styles.quickRowWrap} onLayout={e => setQuickWidth(e.nativeEvent.layout.width)}>
+      {/* The buttons slide out ahead of the growing field and back behind it. */}
+      <Animated.View
+        pointerEvents={searchText !== null ? 'none' : 'auto'}
+        importantForAccessibility={searchText !== null ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={searchText !== null}
+        style={{
+          opacity: searchAnim.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
+          transform: [{ translateX: searchAnim.interpolate({
+            inputRange: [0, 1], outputRange: [0, I18nManager.isRTL ? -quickWidth : quickWidth],
+          }) }],
+        }}
+      >
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.quickRow}
-        style={styles.quickRowWrap}
       >
-        {QUICK_LINKS.filter(({ tab }) => isOffered(modules, tab as ModuleKey))
+        {/* Hidden while open: the field below starts as this circle and is the same button. */}
+        <TouchableOpacity style={[styles.quickItem, searchOpen && { opacity: 0 }]} onPress={openSearch} activeOpacity={0.75} accessibilityRole="button">
+          <View style={[styles.quickItemIcon, { backgroundColor: Colors.primary + '1C' }]}>
+            <Image source={MODULE_ICONS.Search!} style={{ width: 36, height: 36 }} resizeMode="contain" />
+          </View>
+          <Text style={styles.quickItemLabel} numberOfLines={2}>{t('nav.search')}</Text>
+        </TouchableOpacity>
+        {QUICK_LINKS.filter(({ tab }) => isOffered(modules, tab as ModuleKey)
+          && (tab !== 'Selichot' || isSelichotWindowOpen()))
           .map(({ icon, label, tab, color }) => {
-            const customIcon = MODULE_ICONS[tab];
+            const customIcon = tab === 'Selichot' ? SEASONAL_ICONS.selichot : MODULE_ICONS[tab];
           const soon = isComingSoon(modules, tab as ModuleKey);
           const badgeCount =
             tab === 'Events'      ? unreadCount  :
@@ -778,6 +841,50 @@ export default function HomeScreen() {
           );
         })}
       </ScrollView>
+      </Animated.View>
+      {searchText !== null && (
+        <Animated.View
+          // Starts exactly over the button's circle, with the logo at the same
+          // size and centre, so it reads as one logo shrinking into the field.
+          style={[styles.searchBox, {
+            start: searchAnim.interpolate({ inputRange: [0, 1], outputRange: [Spacing.md + 8, Spacing.md] }),
+            top: searchAnim.interpolate({ inputRange: [0, 1], outputRange: [14, 17] }),
+            height: searchAnim.interpolate({ inputRange: [0, 1], outputRange: [54, 48] }),
+            width: searchAnim.interpolate({
+              inputRange: [0, 1], outputRange: [54, Math.max(54, quickWidth - Spacing.md * 2)],
+            }),
+            paddingStart: searchAnim.interpolate({ inputRange: [0, 1], outputRange: [7.5, 12.5] }),
+          }]}
+        >
+          <TouchableOpacity onPress={submitSearch} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('nav.search')}>
+            <Animated.Image
+              source={MODULE_ICONS.Search!}
+              style={{
+                width: searchAnim.interpolate({ inputRange: [0, 1], outputRange: [36, 26] }),
+                height: searchAnim.interpolate({ inputRange: [0, 1], outputRange: [36, 26] }),
+              }}
+              resizeMode="contain"
+            />
+          </TouchableOpacity>
+          <TextInput
+            ref={searchInput}
+            style={styles.searchInput}
+            value={searchText}
+            onChangeText={setSearchText}
+            onSubmitEditing={submitSearch}
+            placeholder={tr("בתי כנסת, כשרות, אירועים, גמ\"חים...")}
+            placeholderTextColor={Colors.textMuted}
+            textAlign="right"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+          />
+          <TouchableOpacity onPress={closeSearch} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr("ביטול")}>
+            <Ionicons name="close" size={20} color={Colors.textMuted} />
+          </TouchableOpacity>
+        </Animated.View>
+      )}
+      </View>
 
       {/* ── Main content ─────────────────────────────────────────── */}
       <View style={styles.content}>
@@ -924,15 +1031,18 @@ const styles = StyleSheet.create({
   userName:   { fontSize: 22, fontWeight: '800', color: Colors.white },
   profileBlock: { alignSelf: 'flex-start', gap: 4 },
   greetingRow:  { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // White and raised off the header, so it reads as a button and not a letter in a dot.
   avatar:     {
-    width: 30, height: 30, borderRadius: 15, backgroundColor: Colors.accent,
+    width: 38, height: 38, borderRadius: 19, backgroundColor: Colors.white,
+    alignItems: 'center', justifyContent: 'center',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.35, shadowRadius: 4, elevation: 6,
+  },
+  avatarMark: {
+    position: 'absolute', top: -5, end: -5, width: 18, height: 18, borderRadius: 9,
+    backgroundColor: Colors.danger, borderWidth: 1.5, borderColor: Colors.white,
     alignItems: 'center', justifyContent: 'center',
   },
-  avatarTxt:  { fontSize: 15, fontWeight: '800', color: Colors.primaryDark },
-  avatarDot:  {
-    position: 'absolute', top: -1, end: -1, width: 12, height: 12, borderRadius: 6,
-    backgroundColor: Colors.danger, borderWidth: 2, borderColor: Colors.primary,
-  },
+  avatarMarkTxt: { fontSize: 11, lineHeight: 14, fontWeight: '900', color: Colors.white },
   // A pill, not bare text: the border and fill are what say "this is a button".
   cityRow:    {
     flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, alignSelf: 'flex-start',
@@ -1177,6 +1287,12 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     gap: 0,
   },
+  searchBox: {
+    position: 'absolute', overflow: 'hidden',
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingEnd: 12.5,
+    borderRadius: Radius.full, borderWidth: 1.5, borderColor: Colors.primary, backgroundColor: Colors.background,
+  },
+  searchInput: { flex: 1, fontSize: 15, color: Colors.text, padding: 0 },
   quickItem: {
     alignItems: 'center',
     gap: 6,

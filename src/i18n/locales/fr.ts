@@ -22,7 +22,7 @@ const fr: Translations = {
     eruv: 'Erouv',
     gemach: 'Guemah',
     mourning: 'Deuil',
-    brachot: 'Bénédictions et prières',
+    brachot: 'Bénédictions',
     selichot: 'Sélihot',
     shiurim: 'Cours de Torah',
     marriage: 'Mariage',
@@ -95,6 +95,7 @@ const fr: Translations = {
     exactBody: "Android peut retarder les rappels de quelques minutes. Pour les recevoir à l'heure exacte, autorisez « Alarmes et rappels » pour Kehila.",
     leadHint: "Jusqu'à {{max}} rappels. Chaque événement peut avoir ses propres horaires sur sa fiche — ici, c'est seulement la valeur par défaut.",
     genderAny: 'Peu importe',
+    avatarTitle: 'Mon image',
   },
   home: {
     morning: 'Bonjour',

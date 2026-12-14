@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, ImageSourcePropType } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { AppAlert as Alert } from './AppAlert';
@@ -20,9 +20,13 @@ interface MenuRowProps {
   badge?: string;
   /** Explanation, shown in a dialog when the "?" beside the label is tapped. */
   hint?: string;
+  /** Set on a row that opens in place: the arrow then points down, or up once open. */
+  expanded?: boolean;
+  /** A small picture of the current choice, where a text badge would sit. */
+  preview?: ImageSourcePropType;
 }
 
-export function MenuRow({ icon, label, onPress, color = Colors.text, badge, hint }: MenuRowProps) {
+export function MenuRow({ icon, label, onPress, color = Colors.text, badge, hint, expanded, preview }: MenuRowProps) {
   return (
     <TouchableOpacity style={s.menuRow} onPress={onPress} activeOpacity={0.7}>
       <Ionicons name={icon as any} size={20} color={color} />
@@ -35,12 +39,16 @@ export function MenuRow({ icon, label, onPress, color = Colors.text, badge, hint
           </TouchableOpacity>
         ) : null}
       </View>
+      {preview && (
+        // Pulled into the padding so the picture does not make this row taller.
+        <Image source={preview} style={s.preview} resizeMode="contain" />
+      )}
       {badge && (
         <View style={s.badge}>
           <Text style={s.badgeText}>{badge}</Text>
         </View>
       )}
-      <Ionicons name={fwdIcon(true)} size={16} color={Colors.textMuted} style={{ marginEnd: 'auto' }} />
+      <Ionicons name={expanded === undefined ? fwdIcon(true) : expanded ? 'chevron-up' : 'chevron-down'} size={16} color={Colors.textMuted} style={{ marginEnd: 'auto' }} />
     </TouchableOpacity>
   );
 }
@@ -96,6 +104,7 @@ const s = StyleSheet.create({
   },
   menuLabel: { fontSize: 15, fontWeight: '500', flex: 1 },
   menuLabelCol: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  preview: { width: 32, height: 32, marginVertical: -6 },
   badge: {
     backgroundColor: Colors.border,
     borderRadius: Radius.full,

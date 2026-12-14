@@ -1,10 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View, Text, TextInput, ScrollView, TouchableOpacity,
   StyleSheet, ActivityIndicator, Platform, Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import ScreenHeader from '../../components/ScreenHeader';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import { useCityId } from '../../hooks/useCityId';
@@ -86,6 +86,14 @@ export default function SearchScreen() {
 
   const [query,  setQuery]  = useState('');
   const [filter, setFilter] = useState<FilterCat>('all');
+
+  // Words typed on the home screen.
+  const asked = useRoute().params as { q?: string; at?: number } | undefined;
+  useEffect(() => {
+    if (!asked?.q) return;
+    setQuery(asked.q);
+    setFilter('all');
+  }, [asked?.q, asked?.at]);
 
   const loading = lSyn || lBiz || lEvt || lGem;
   const q = query.trim();

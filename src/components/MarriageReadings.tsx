@@ -1,12 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import ReadingModal from './ReadingModal';
 import { useReadingScale } from './ReadingView';
 import { useStoredState } from '../hooks/useStoredState';
 import { usePrayerFont } from '../utils/prayerFont';
-import { Colors, Radius, CardShell } from '../utils/theme';
-import { fwdIcon } from '../i18n';
+import { Colors, Radius } from '../utils/theme';
 import { tr } from '../i18n/tr';
 import TEXTS from '../data/marriage.json';
 
@@ -77,36 +75,22 @@ function Ketubah() {
   );
 }
 
-export default function MarriageReadings() {
-  const [open, setOpen] = useState<'order' | 'ketubah' | null>(null);
-  const row = (key: 'order' | 'ketubah', icon: keyof typeof Ionicons.glyphMap, title: string) => (
-    <TouchableOpacity style={s.card} onPress={() => setOpen(key)} activeOpacity={0.8}>
-      <Ionicons name={icon} size={20} color={Colors.marriage} />
-      <Text style={s.cardTitle}>{title}</Text>
-      <Ionicons name={fwdIcon()} size={18} color={Colors.textMuted} />
-    </TouchableOpacity>
-  );
+export type Reading = 'order' | 'ketubah';
+
+export const readingTitle = (which: Reading) =>
+  which === 'order' ? tr("סדר החופה ושבע ברכות") : tr("נוסח הכתובה");
+
+/** One of the texts on the reading page, while `open` names it. */
+export default function MarriageReadings({ open, onClose }: { open: Reading | null; onClose: () => void }) {
+  if (!open) return null;
   return (
-    <>
-      {row('order', 'wine-outline', tr("סדר החופה ושבע ברכות"))}
-      {row('ketubah', 'reader-outline', tr("נוסח הכתובה"))}
-      {open && (
-        <ReadingModal
-          accent={Colors.marriage}
-          title={open === 'order' ? tr("סדר החופה ושבע ברכות") : tr("נוסח הכתובה")}
-          onClose={() => setOpen(null)}
-        >
-          {open === 'order' ? <Order /> : <Ketubah />}
-        </ReadingModal>
-      )}
-    </>
+    <ReadingModal accent={Colors.marriage} title={readingTitle(open)} onClose={onClose}>
+      {open === 'order' ? <Order /> : <Ketubah />}
+    </ReadingModal>
   );
 }
 
 const s = StyleSheet.create({
-  card:      { ...CardShell, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  cardTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: Colors.text },
-
   toggle: {
     flexDirection: 'row', alignSelf: 'center', marginBottom: 12,
     borderRadius: Radius.full, borderWidth: 1.5, borderColor: Colors.marriage, overflow: 'hidden',

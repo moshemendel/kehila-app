@@ -16,6 +16,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Colors, Spacing, Radius } from '../../utils/theme';
 import { AuthStackParamList, City, Gender } from '../../types';
 import GenderPicker from '../../components/GenderPicker';
+import AvatarPicker from '../../components/AvatarPicker';
 import CityPicker from '../../components/CityPicker';
 import PasswordStrength from '../../components/PasswordStrength';
 import { checkPassword, MIN_LENGTH } from '../../utils/passwordPolicy';
@@ -37,6 +38,7 @@ export default function RegisterScreen({ navigation }: Props) {
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [detectingCity,  setDetectingCity]  = useState(false);
   const [gender, setGender] = useState<Gender | null>(null);
+  const [avatar, setAvatar] = useState<string | null>(null);
 
   // Checked against the name/email too, so a password built out of the account
   // it protects is refused.
@@ -107,7 +109,7 @@ export default function RegisterScreen({ navigation }: Props) {
     }
     setLoading(true);
     try {
-      const user = await registerWithEmail(email.trim(), password, name.trim(), selectedCity.id, gender);
+      const user = await registerWithEmail(email.trim(), password, name.trim(), selectedCity.id, gender, avatar ?? undefined);
       // AuthGate closes this modal as soon as firebaseUser becomes non-anonymous,
       // which can race ahead of the user doc actually finishing its Firestore
       // write above — force a reload now that it's guaranteed to exist, so the
@@ -173,6 +175,7 @@ export default function RegisterScreen({ navigation }: Props) {
             <View style={styles.inputGroup}>
               <Text style={styles.label}>{tr("אני")}</Text>
               <GenderPicker value={gender} onChange={setGender} />
+              <AvatarPicker gender={gender} value={avatar} onChange={setAvatar} />
               <Text style={styles.hint}>{tr("כדי להתאים לך שיעורים, התראות ופרסומים")}</Text>
             </View>
 

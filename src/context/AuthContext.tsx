@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { onAuthStateChanged, signInAnonymously, User } from 'firebase/auth';
 import { auth } from '../services/firebase';
 import { getUserDoc, reloadAuthUser, appUserCacheKey } from '../services/auth';
-import { updateUserCity, updateUserHomeCity, updateUserHomeArea, updateUserGender, updateUserFavoriteCities, updateUserPreferences } from '../services/users';
+import { updateUserCity, updateUserHomeCity, updateUserHomeArea, updateUserGender, updateUserAvatar, updateUserFavoriteCities, updateUserPreferences } from '../services/users';
 import { getGuestCityId, setGuestCityId } from '../services/guestCity';
 import { initAnalytics, clearAnalytics, touchLastActive } from '../services/analytics';
 import { AppUser, Gender, Preferences } from '../types';
@@ -41,6 +41,7 @@ interface AuthContextValue {
   updateHomeCity: (cityId: string) => Promise<void>;
   updateHomeArea: (areaId: string) => Promise<void>;
   updateGender: (gender: Gender) => Promise<void>;
+  updateAvatar: (avatar: string) => Promise<void>;
   updateFavoriteCities: (cityIds: string[]) => Promise<void>;
   updatePreferences: (preferences: Partial<Preferences>) => Promise<void>;
 }
@@ -62,6 +63,7 @@ const AuthContext = createContext<AuthContextValue>({
   updateHomeCity: async () => {},
   updateHomeArea: async () => {},
   updateGender: async () => {},
+  updateAvatar: async () => {},
   updateFavoriteCities: async () => {},
   updatePreferences: async () => {},
 });
@@ -222,6 +224,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await updateUserGender(firebaseUser.uid, gender);
   }
 
+  async function updateAvatar(avatar: string) {
+    setAppUser((u) => u ? { ...u, avatar } : u);
+    if (isDemo || !firebaseUser) return;
+    await updateUserAvatar(firebaseUser.uid, avatar);
+  }
+
   useEffect(() => {
     let unsub: (() => void) | undefined;
     try {
@@ -289,7 +297,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Guests have no address to confirm, and demo mode isn't a real account.
         needsEmailVerification: !!firebaseUser && !firebaseUser.isAnonymous && !isDemo && !emailVerified,
         refreshAuthState,
-        loginAsDemo, exitDemo, refreshUser, switchCity, updateHomeCity, updateHomeArea, updateGender, updateFavoriteCities, updatePreferences,
+        loginAsDemo, exitDemo, refreshUser, switchCity, updateHomeCity, updateHomeArea, updateGender, updateAvatar, updateFavoriteCities, updatePreferences,
       }}
     >
       {children}

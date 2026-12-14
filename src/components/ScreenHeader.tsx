@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { NavigationContext } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing } from '../utils/theme';
 import { backIcon } from '../i18n';
@@ -20,7 +21,8 @@ import { tr } from '../i18n/tr';
  *  - `actions`  rendered at the far end of the title row, bottom-aligned;
  *               use `HeaderButton` for the standard 40px round icon button
  *  - `onBack`   adds the back arrow at the start of the row, for screens that
- *               hide the navigator's own header
+ *               hide the navigator's own header. A tab screen has it anyway:
+ *               there is no tab bar to leave by
  *  - `children` extra content under the row (chips, notes, pickers)
  */
 export const HEADER_TITLE_SIZE = 26;
@@ -40,13 +42,16 @@ export default function ScreenHeader({
   color, title, titleSuffix, subtitle, actions, onBack, children, style,
 }: Props) {
   const { top } = useSafeAreaInsets();
+  const navigation = useContext(NavigationContext);
+  const back = onBack
+    ?? (navigation?.getState().type === 'tab' ? () => navigation.goBack() : undefined);
   return (
     <View style={[s.header, { backgroundColor: color, paddingTop: top + 16 }, style]}>
       <View style={s.row}>
-        {onBack && (
+        {back && (
           <TouchableOpacity
             style={s.back}
-            onPress={onBack}
+            onPress={back}
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel={tr("חזור")}

@@ -80,6 +80,8 @@ export interface AppUser {
    * freely self-editable (the users rule only blocks the privileged fields).
    */
   gender?: Gender;
+  /** Which drawing they picked, a key from utils/avatars; unset = the first for their gender. */
+  avatar?: string;
   role: UserRole;
   roles?: UserRole[];
   managedSynagogueIds?: string[];
@@ -956,7 +958,7 @@ export type AuthStackParamList = {
 
 export type MainTabParamList = {
   Home: undefined;
-  Search: undefined;
+  Search: { q?: string; at?: number } | undefined;
   Synagogues: undefined;
   PrayerTimes: undefined;
   Zmanim: undefined;

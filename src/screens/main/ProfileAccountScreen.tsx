@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { View, LayoutAnimation } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { AppAlert as Alert } from '../../components/AppAlert';
@@ -6,7 +7,10 @@ import { useAuth } from '../../context/AuthContext';
 import { useCityId } from '../../hooks/useCityId';
 import { useCity } from '../../hooks/useCity';
 import { City } from '../../types';
-import { Colors } from '../../utils/theme';
+import { Colors, Spacing } from '../../utils/theme';
+import AvatarPicker from '../../components/AvatarPicker';
+import GenderPicker from '../../components/GenderPicker';
+import { avatarFor, avatarsFor } from '../../utils/avatars';
 import CityPicker from '../../components/CityPicker';
 import { MenuRow, Section, ProfileSubScreen } from '../../components/ProfileParts';
 
@@ -16,7 +20,7 @@ import { MenuRow, Section, ProfileSubScreen } from '../../components/ProfilePart
  */
 export default function ProfileAccountScreen() {
   const { t } = useTranslation();
-  const { appUser, isGuest, isDemo, updateHomeCity, updateGender } = useAuth();
+  const { appUser, isGuest, isDemo, updateHomeCity, updateGender, updateAvatar } = useAuth();
   const navigation = useNavigation<any>();
   const [homeCityPickerOpen, setHomeCityPickerOpen] = useState(false);
 
@@ -26,13 +30,15 @@ export default function ProfileAccountScreen() {
   const { city: homeCity } = useCity(homeCityId);
 
   const GENDER_LABEL = { male: t('profile.genderMale'), female: t('profile.genderFemale'), any: t('profile.genderAny') } as const;
-  function openGenderChoice() {
-    Alert.alert(t('profile.genderTitle'), t('profile.genderBody'), [
-      { text: GENDER_LABEL.male,   onPress: () => updateGender('male').catch(() => {}) },
-      { text: GENDER_LABEL.female, onPress: () => updateGender('female').catch(() => {}) },
-      { text: GENDER_LABEL.any,    onPress: () => updateGender('any').catch(() => {}) },
-      { text: t('common.cancel'), style: 'cancel' },
-    ]);
+  const [avatarsOpen, setAvatarsOpen] = useState(false);
+  const [genderOpen, setGenderOpen] = useState(false);
+  function toggleGender() {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setGenderOpen((open) => !open);
+  }
+  function toggleAvatars() {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setAvatarsOpen((open) => !open);
   }
 
   function openHomeCityPicker() {
@@ -62,9 +68,35 @@ export default function ProfileAccountScreen() {
         <MenuRow
           icon="person-outline"
           label={t('profile.personal')}
-          onPress={openGenderChoice}
+          onPress={toggleGender}
+          expanded={genderOpen}
           badge={appUser?.gender ? GENDER_LABEL[appUser.gender] : t('common.notSet')}
         />
+        {genderOpen && (
+          <View style={{ padding: Spacing.md, borderBottomWidth: 1, borderBottomColor: Colors.border }}>
+            <GenderPicker value={appUser?.gender} onChange={(g) => updateGender(g).catch(() => {})} />
+          </View>
+        )}
+        {avatarsFor(appUser?.gender).length > 0 && (
+          <>
+            <MenuRow
+              icon="happy-outline"
+              label={t('profile.avatarTitle')}
+              onPress={toggleAvatars}
+              expanded={avatarsOpen}
+              preview={avatarFor(appUser)}
+            />
+            {avatarsOpen && (
+              <View style={{ padding: Spacing.md, borderBottomWidth: 1, borderBottomColor: Colors.border }}>
+                <AvatarPicker
+                  gender={appUser?.gender}
+                  value={appUser?.avatar}
+                  onChange={(key) => updateAvatar(key).catch(() => {})}
+                />
+              </View>
+            )}
+          </>
+        )}
         <MenuRow
           icon="home-outline"
           label={t('profile.homeCity')}

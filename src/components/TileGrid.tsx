@@ -1,0 +1,36 @@
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Colors, Spacing, Radius } from '../utils/theme';
+
+export interface Tile {
+  key: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  onPress: () => void;
+}
+
+/** The buttons of a screen that only leads to others: two cubes to a row. */
+export default function TileGrid({ tiles, color }: { tiles: Tile[]; color: string }) {
+  return (
+    <View style={s.grid}>
+      {tiles.map((t) => (
+        <TouchableOpacity key={t.key} style={s.tile} onPress={t.onPress} activeOpacity={0.8} accessibilityRole="button">
+          <Ionicons name={t.icon} size={34} color={color} />
+          <Text style={s.title}>{t.title}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  // flexGrow lets an odd last button take the whole row.
+  tile: {
+    flexBasis: '47%', flexGrow: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center',
+    gap: 8, padding: Spacing.sm, backgroundColor: Colors.cardBackground,
+    borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+  },
+  title: { fontSize: 15, fontWeight: '800', color: Colors.text, textAlign: 'center' },
+});

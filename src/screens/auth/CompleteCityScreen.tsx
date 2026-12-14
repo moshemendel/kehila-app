@@ -6,6 +6,7 @@ import { Colors, Spacing } from '../../utils/theme';
 import CityPicker from '../../components/CityPicker';
 import { City, Gender } from '../../types';
 import GenderPicker from '../../components/GenderPicker';
+import AvatarPicker from '../../components/AvatarPicker';
 import { tr } from '../../i18n/tr';
 
 // Shown once, immediately after a brand-new account is created without a
@@ -16,18 +17,21 @@ import { tr } from '../../i18n/tr';
 // resolved, since almost everything (zmanim, synagogues, kosher, events...)
 // is scoped by city.
 export default function CompleteCityScreen() {
-  const { updateHomeCity, updateGender, appUser } = useAuth();
+  const { updateHomeCity, updateGender, updateAvatar, appUser } = useAuth();
   // Google sign-in has no form, so this is where the question is asked. An
   // account that already answered (it can't have, today, but a retry after a
   // failed city write lands here again) skips straight to the city.
   const [gender, setGender] = useState<Gender | null>(appUser?.gender ?? null);
   const [genderDone, setGenderDone] = useState(!!appUser?.gender);
 
+  const [avatar, setAvatar] = useState<string | null>(appUser?.avatar ?? null);
+
   function continueFromGender() {
     if (!gender) return;
     // Fire and forget: a failed write must not strand someone on this screen;
     // they can set it again from the profile.
     updateGender(gender).catch(() => {});
+    if (avatar) updateAvatar(avatar).catch(() => {});
     setGenderDone(true);
   }
 
@@ -46,6 +50,7 @@ export default function CompleteCityScreen() {
         <View style={styles.card}>
           <Text style={styles.cardLabel}>{tr("אני")}</Text>
           <GenderPicker value={gender} onChange={setGender} />
+          <AvatarPicker gender={gender} value={avatar} onChange={setAvatar} />
           <TouchableOpacity
             style={[styles.btn, !gender && styles.btnOff]}
             onPress={continueFromGender}

@@ -87,6 +87,10 @@ export async function updateUserGender(uid: string, gender: Gender): Promise<voi
   await updateDoc(doc(db, 'users', uid), { gender });
 }
 
+export async function updateUserAvatar(uid: string, avatar: string): Promise<void> {
+  await updateDoc(doc(db, 'users', uid), { avatar });
+}
+
 export async function updateUserFavoriteCities(uid: string, cityIds: string[]): Promise<void> {
   await updateDoc(doc(db, 'users', uid), { favoriteCityIds: cityIds });
 }

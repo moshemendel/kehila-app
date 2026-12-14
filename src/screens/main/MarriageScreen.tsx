@@ -1,52 +1,38 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, RefreshControl, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from '@react-navigation/native';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from '../../components/ScreenHeader';
 import CouncilServiceCard from '../../components/CouncilServiceCard';
-import MarriageReadings from '../../components/MarriageReadings';
+import MarriageReadings, { Reading, readingTitle } from '../../components/MarriageReadings';
+import TileGrid, { Tile } from '../../components/TileGrid';
 import { useAnalyticsTrack } from '../../services/analytics';
 import { useCityId } from '../../hooks/useCityId';
 import { useCity } from '../../hooks/useCity';
-import { Colors, Spacing, CardShell } from '../../utils/theme';
+import { Colors, Spacing } from '../../utils/theme';
 import { tr } from '../../i18n/tr';
 import { MourningService } from '../../types';
 
 /** Bride instructors are the records whose id starts so; the rest is registration. */
 const isBrideGuide = (sv: MourningService) => sv.id.startsWith('marriage-bride');
 
-/** A button that shows its cards underneath; nothing at all when it has none. */
-function Group({ icon, title, items }: {
-  icon: keyof typeof Ionicons.glyphMap; title: string; items: MourningService[];
-}) {
-  const [open, setOpen] = useState(false);
-  if (items.length === 0) return null;
-  return (
-    <>
-      <TouchableOpacity
-        style={s.group}
-        onPress={() => setOpen((v) => !v)}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-      >
-        <Ionicons name={icon} size={20} color={Colors.marriage} />
-        <Text style={s.groupTitle}>{title}</Text>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textMuted} />
-      </TouchableOpacity>
-      {open && items.map((sv) => <CouncilServiceCard key={sv.id} item={sv} accent={Colors.marriage} />)}
-    </>
-  );
-}
+type Section = 'registration' | 'guides';
+
+const sectionTitle = (section: Section) =>
+  section === 'registration' ? tr("רישום נישואין") : tr("הדרכת כלות");
+
+const inSection = (services: MourningService[], section: Section) =>
+  services.filter((sv) => isBrideGuide(sv) === (section === 'guides'));
 
 /** Registering for marriage and getting ready for the wedding. */
 export default function MarriageScreen() {
   useAnalyticsTrack('marriage');
+  const navigation = useNavigation<any>();
   const cityId = useCityId();
   const { city, loading, refetch } = useCity(cityId);
   const { bottom } = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
+  const [reading, setReading] = useState<Reading | null>(null);
   const services = city?.marriageServices ?? [];
 
   const refresh = useCallback(async () => {
@@ -56,6 +42,19 @@ export default function MarriageScreen() {
   }, [refetch]);
   // The city record is cached: pick up a manager's changes on each visit.
   useFocusEffect(useCallback(() => { refetch(); }, [refetch]));
+
+  const tiles: Tile[] = [
+    ...(['registration', 'guides'] as Section[])
+      .filter((key) => inSection(services, key).length > 0)
+      .map((key) => ({
+        key,
+        icon: (key === 'registration' ? 'document-text-outline' : 'people-outline') as Tile['icon'],
+        title: sectionTitle(key),
+        onPress: () => navigation.navigate('MarriageSection', { section: key }),
+      })),
+    { key: 'order', icon: 'wine-outline', title: readingTitle('order'), onPress: () => setReading('order') },
+    { key: 'ketubah', icon: 'reader-outline', title: readingTitle('ketubah'), onPress: () => setReading('ketubah') },
+  ];
 
   return (
     <View style={s.container}>
@@ -67,21 +66,38 @@ export default function MarriageScreen() {
           contentContainerStyle={{ padding: Spacing.md, paddingBottom: bottom + 48 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[Colors.marriage]} />}
         >
-          <Group icon="document-text-outline" title={tr("רישום נישואין")} items={services.filter((sv) => !isBrideGuide(sv))} />
-          <Group icon="people-outline" title={tr("הדרכת כלות")} items={services.filter(isBrideGuide)} />
-          <MarriageReadings />
+          <TileGrid tiles={tiles} color={Colors.marriage} />
           {services.length === 0 && (
             <Text style={s.emptyText}>{tr("אין עדיין פרטים על רישום נישואין בעיר הזו.")}</Text>
           )}
+          <MarriageReadings open={reading} onClose={() => setReading(null)} />
         </ScrollView>
       )}
     </View>
   );
 }
 
+/** The council's cards behind one button. */
+export function MarriageSectionScreen() {
+  const { section } = useRoute().params as { section: Section };
+  const navigation = useNavigation();
+  const cityId = useCityId();
+  const { city } = useCity(cityId);
+  const { bottom } = useSafeAreaInsets();
+
+  return (
+    <View style={s.container}>
+      <ScreenHeader color={Colors.marriage} title={sectionTitle(section)} onBack={() => navigation.goBack()} />
+      <ScrollView contentContainerStyle={{ padding: Spacing.md, paddingBottom: bottom + 24 }}>
+        {inSection(city?.marriageServices ?? [], section).map((sv) => (
+          <CouncilServiceCard key={sv.id} item={sv} accent={Colors.marriage} />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
-  group: { ...CardShell, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  groupTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: Colors.text },
   emptyText: { fontSize: 14, color: Colors.textMuted, textAlign: 'center', marginTop: Spacing.md },
 });

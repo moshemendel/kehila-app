@@ -1,19 +1,19 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, Modal,
-  TouchableOpacity, ActivityIndicator, Linking, LayoutChangeEvent,
+  TouchableOpacity, ActivityIndicator, Linking,
 } from 'react-native';
 import ScreenHeader from '../../components/ScreenHeader';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAnalyticsTrack } from '../../services/analytics';
 import { useCemeteries } from '../../hooks/useCemeteries';
 import { useCityId } from '../../hooks/useCityId';
 import { useCity } from '../../hooks/useCity';
 import DeceasedSearch from '../../components/DeceasedSearch';
-import ReadingModal from '../../components/ReadingModal';
-import { useReadingScale } from '../../components/ReadingView';
+import ReadingView, { useReadingScale } from '../../components/ReadingView';
+import TileGrid, { Tile } from '../../components/TileGrid';
 import { locateGrave, plotCentre } from '../../utils/graveLocator';
 import { useAreas } from '../../hooks/useAreas';
 import { useNavigateTo } from '../../hooks/useNavigateTo';
@@ -35,7 +35,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useShivaHouses } from '../../hooks/useShivaHouses';
 import ShivaCard from '../../components/ShivaCard';
 import ShivaFormSheet from '../../components/ShivaFormSheet';
-import { fwdIcon, currentLang } from '../../i18n';
+import { currentLang } from '../../i18n';
 import { transliterate } from '../../i18n/translit';
 import { tr } from '../../i18n/tr';
 
@@ -45,45 +45,6 @@ const dmy = (d: Date) =>
   `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
 const WEEKDAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const dayName = (d: Date) => tr("יום {{p0}}", { p0: tr(WEEKDAYS[d.getDay()]) });
-
-// ─── Collapsible section ──────────────────────────────────────────────────────
-
-function Section({ icon, title, hint, children, open, onToggle, onLayout, closeAtEnd = false }: {
-  icon: keyof typeof Ionicons.glyphMap; title: string; hint?: string;
-  children: React.ReactNode;
-  /** Held by the screen, which keeps one section open at a time. */
-  open: boolean; onToggle: () => void; onLayout: (e: LayoutChangeEvent) => void;
-  /** For long texts: a second close button under the content, so finishing
-   *  reading does not mean scrolling back up to the title. */
-  closeAtEnd?: boolean;
-}) {
-  return (
-    <View style={s.card} onLayout={onLayout}>
-      <TouchableOpacity
-        style={s.sectionHead} onPress={onToggle} activeOpacity={0.7}
-        accessibilityRole="button" accessibilityState={{ expanded: open }}
-      >
-        <Ionicons name={icon} size={20} color={ACCENT} />
-        <View style={{ flex: 1 }}>
-          <Text style={s.sectionTitle}>{title}</Text>
-          {!!hint && <Text style={s.sectionHint}>{hint}</Text>}
-        </View>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={Colors.textMuted} />
-      </TouchableOpacity>
-      {open && (
-        <View style={s.sectionBody}>
-          {children}
-          {closeAtEnd && (
-            <TouchableOpacity style={s.closeEnd} onPress={onToggle} activeOpacity={0.75}>
-              <Ionicons name="chevron-up" size={15} color={ACCENT} />
-              <Text style={s.closeEndTxt}>{tr("סגירה")}</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      )}
-    </View>
-  );
-}
 
 // ─── Council services (phone / email / form) ─────────────────────────────────
 
@@ -518,33 +479,24 @@ function PrayerLines({ lines, draft }: { lines: string[]; draft: boolean }) {
   );
 }
 
-/** A text that so far exists only in the Eastern communities' wording. */
-function EasternPrayer({ title, prayer, council, compose }: {
-  title: string; prayer: string; council?: Liturgy;
+/** A long text's screen is the reading page itself: text size and auto-scroll.
+ *  It exists so far only in the Eastern communities' wording. */
+function EasternReading({ prayer, council, compose, children }: {
+  prayer: string; council?: Liturgy;
   /** Changes the paragraphs before they are drawn (the day's additions). */
   compose?: (lines: string[]) => string[];
+  children?: React.ReactNode;
 }) {
-  const [reading, setReading] = useState(false);
   const found = liturgyFor(prayer, 'edot', council);
-  if (!found) return null;
-  const lines = compose ? compose(found.lines) : found.lines;
   return (
-    <View>
-      <TouchableOpacity
-        style={s.readBtn} onPress={() => setReading(true)} activeOpacity={0.75} accessibilityRole="button"
-      >
-        <Ionicons name="play-circle-outline" size={18} color={ACCENT} />
-        <Text style={s.readBtnTxt}>{tr("קריאה עם גלילה")}</Text>
-      </TouchableOpacity>
-      <PrayerLines lines={lines} draft={found.draft} />
-      {reading && (
-        <ReadingModal accent={ACCENT} title={title} subtitle={tr("נוסח עדות המזרח")} onClose={() => setReading(false)}>
-          <View style={s.card}>
-            <PrayerLines lines={lines} draft={found.draft} />
-          </View>
-        </ReadingModal>
+    <ReadingView accent={ACCENT} contentContainerStyle={s.list}>
+      {children}
+      {!!found && (
+        <View style={s.card}>
+          <PrayerLines lines={compose ? compose(found.lines) : found.lines} draft={found.draft} />
+        </View>
       )}
-    </View>
+    </ReadingView>
   );
 }
 
@@ -565,33 +517,31 @@ function BirkatAvelim({ cityId, council }: { cityId: string; council?: Liturgy }
   const names = today.map((o) => OCCASION_NAMES[o]).join(' ו');
 
   return (
-    <View>
+    <EasternReading
+      prayer="birkatAvelim" council={council}
+      compose={(lines) => withAdditions(lines, showAll ? ALL_OCCASIONS : today)}
+    >
       <View style={s.todayBox}>
         <Text style={s.todayTxt}>
           {formatHebrewDate(day)}
           {today.length ? tr(" · היום {{names}}, והתוספות מופיעות במקומן.", { names }) : tr(" · היום אין תוספות.")}
-          {' '}{tr("התאריך מתחלף בשקיעה.")}
         </Text>
         <TouchableOpacity onPress={() => setShowAll((v) => !v)} activeOpacity={0.75} accessibilityRole="button">
           <Text style={s.todayBtn}>{showAll ? tr("הצגה לפי היום בלבד") : tr("הצגת כל התוספות")}</Text>
         </TouchableOpacity>
       </View>
-      <EasternPrayer
-        title={tr("ברכת המזון לאבלים")} prayer="birkatAvelim" council={council}
-        compose={(lines) => withAdditions(lines, showAll ? ALL_OCCASIONS : today)}
-      />
-    </View>
+    </EasternReading>
   );
 }
 
 // ─── Cemetery card ───────────────────────────────────────────────────────────
 
-function CemeteryCard({ item, areaNames, navTarget, onNavigate }: {
-  item: Cemetery; areaNames: string; navTarget: NavTarget; onNavigate: (t: NavTarget) => void;
+function CemeteryCard({ item, areaNames, navTarget, onNavigate, first }: {
+  first: boolean; item: Cemetery; areaNames: string; navTarget: NavTarget; onNavigate: (t: NavTarget) => void;
 }) {
   const call = () => { if (item.contactPhone) Linking.openURL(`tel:${item.contactPhone}`); };
   return (
-    <View style={s.innerCard}>
+    <View style={!first && s.innerCard}>
       <View style={s.cardHeader}>
         <Ionicons name="flower-outline" size={18} color={ACCENT} />
         <Text style={s.cardName}>{item.name}</Text>
@@ -624,18 +574,91 @@ function CemeteryCard({ item, areaNames, navTarget, onNavigate }: {
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
-/** The collapsible sections, top to bottom. */
-const SECTIONS = ['cemeteries', 'calculator', 'yahrzeit', 'blessing', 'tziduk', 'birkat'] as const;
-type SectionKey = typeof SECTIONS[number];
+type SectionKey = 'cemeteries' | 'search' | 'calculator' | 'yahrzeit' | 'blessing' | 'tziduk' | 'birkat';
 
+interface SectionInfo { icon: Tile['icon']; title: string; hint: string }
+
+/** The screens behind the grid, in its order. */
+function sectionInfo(): Record<SectionKey, SectionInfo> {
+  return {
+    cemeteries: { icon: 'flower-outline', title: tr("בתי עלמין"), hint: tr("אנשי קשר, כתובות וניווט") },
+    search: { icon: 'search-outline', title: tr("איתור נפטרים"), hint: '' },
+    calculator: { icon: 'calculator-outline', title: tr("מחשבון אבלות"), hint: tr("שבעה, שלושים וי״ב חודש") },
+    yahrzeit: { icon: 'calendar-outline', title: tr("יום השנה (יארצייט)"), hint: tr("לפי תאריך פטירה עברי או לועזי") },
+    blessing: { icon: 'chatbubble-ellipses-outline', title: tr("ברכת בית העלמין"), hint: tr("נאמרת בראיית קברי ישראל") },
+    tziduk: { icon: 'reader-outline', title: tr("צידוק הדין"), hint: tr("נוסח עדות המזרח") },
+    birkat: { icon: 'restaurant-outline', title: tr("ברכת המזון לאבלים"), hint: tr("נוסח עדות המזרח") },
+  };
+}
+
+/** Who is sitting shiva, the grid of everything else, and the council's services. */
 export default function MourningScreen() {
   useAnalyticsTrack('cemeteries');
   const { bottom } = useSafeAreaInsets();
+  const navigation = useNavigation<any>();
+  const cityId = useCityId();
+  const { city } = useCity(cityId);
+  const { appUser, isGuest } = useAuth();
+  const shivaHouses = useShivaHouses(cityId);
+  const [shivaForm, setShivaForm] = useState(false);
+  const services = city?.mourningServices ?? [];
+
+  const info = sectionInfo();
+  const tiles: Tile[] = (Object.keys(info) as SectionKey[])
+    .filter((key) => key !== 'search' || !!city?.deceasedSearch)
+    .map((key) => ({
+      key, icon: info[key].icon, title: info[key].title,
+      onPress: () => navigation.navigate('MourningSection', { section: key }),
+    }));
+  tiles.push({
+    key: 'study', icon: 'book-outline', title: tr("לימוד לעילוי נשמה"),
+    onPress: () => navigation.navigate('MourningStudy'),
+  });
+
+  return (
+    <View style={s.container}>
+      <ScreenHeader
+        color={ACCENT}
+        title={tr("אבלות")}
+        subtitle={tr("מידע ושירותים למשפחות האבלות")}
+      />
+
+      <ScrollView
+        contentContainerStyle={[s.list, { paddingBottom: bottom + 24 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Who is sitting shiva now; a family's notice reaches here once approved. */}
+        <Text style={[s.sectionTitle, { marginBottom: Spacing.sm }]}>{tr("יושבים שבעה")}</Text>
+        {shivaHouses.length === 0
+          ? <Text style={s.emptyText}>{tr("אין כרגע מודעות אבל")}</Text>
+          : shivaHouses.map((h) => <ShivaCard key={h.id} house={h} cityName={city?.name} />)}
+        {!!appUser && !isGuest && (
+          <TouchableOpacity style={s.directionsBtn} onPress={() => setShivaForm(true)} activeOpacity={0.75}>
+            <Ionicons name="add-circle-outline" size={16} color={ACCENT} />
+            <Text style={s.directionsTxt}>{tr("פרסום מודעת אבל")}</Text>
+          </TouchableOpacity>
+        )}
+        <View style={{ height: Spacing.md }} />
+
+        <TileGrid tiles={tiles} color={ACCENT} />
+        <View style={{ height: Spacing.md }} />
+
+        {services.map((sv) => <ServiceCard key={sv.id} item={sv} />)}
+      </ScrollView>
+      {!!appUser && (
+        <ShivaFormSheet visible={shivaForm} onClose={() => setShivaForm(false)} cityId={cityId} userId={appUser.uid} />
+      )}
+    </View>
+  );
+}
+
+/** One button's own screen. */
+export function MourningSectionScreen() {
+  const { section } = useRoute().params as { section: SectionKey };
+  const { bottom } = useSafeAreaInsets();
   const navigation = useNavigation();
   const cityId = useCityId();
-  const [focused, setFocused] = useState(false);
-  useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
-  const { cemeteries, loading } = useCemeteries(cityId, focused);
+  const { cemeteries, loading } = useCemeteries(cityId, true);
   // Areas do double duty here: naming which settlement(s) a cemetery serves
   // (nothing extra rendered for a plain city's one area), and as the
   // fallback pin for the ~4 of these 18 that only have a bare Waze link and
@@ -691,115 +714,55 @@ export default function MourningScreen() {
     return hasNavTarget(target) ? { label: tr("ניווט לבית העלמין"), go: () => navigateTo(target) } : undefined;
   }
 
-  const services = city?.mourningServices ?? [];
-  const { appUser, isGuest } = useAuth();
-  const shivaHouses = useShivaHouses(cityId);
-  const [shivaForm, setShivaForm] = useState(false);
+  const info = sectionInfo()[section];
+  const header = (
+    <ScreenHeader color={ACCENT} title={info.title} subtitle={info.hint || undefined} onBack={() => navigation.goBack()} />
+  );
 
-  // One section open at a time: opening another closes it.
-  const [openSection, setOpenSection] = useState<SectionKey | null>('cemeteries');
-  const scroller = useRef<ScrollView>(null);
-  // A section opened below the one that closes moves up by its length; this is
-  // the one to bring back into view once it has been laid out in its new place.
-  const showNext = useRef<SectionKey | null>(null);
-  const section = (key: SectionKey) => ({
-    open: openSection === key,
-    onToggle: () => {
-      const closesAbove = !!openSection && openSection !== key
-        && SECTIONS.indexOf(openSection) < SECTIONS.indexOf(key);
-      showNext.current = closesAbove ? key : null;
-      setOpenSection(openSection === key ? null : key);
-    },
-    onLayout: (e: LayoutChangeEvent) => {
-      if (showNext.current !== key) return;
-      showNext.current = null;
-      scroller.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - Spacing.md), animated: false });
-    },
-  });
+  if (section === 'tziduk' || section === 'birkat') {
+    return (
+      <View style={s.container}>
+        {header}
+        {section === 'tziduk'
+          ? <EasternReading prayer="tzidukHaDin" council={city?.mourningLiturgy} />
+          : <BirkatAvelim cityId={cityId} council={city?.mourningLiturgy} />}
+      </View>
+    );
+  }
 
   return (
     <View style={s.container}>
-      <ScreenHeader
-        color={ACCENT}
-        title={tr("אבלות")}
-        subtitle={tr("מידע ושירותים למשפחות האבלות")}
-      />
-
+      {header}
       <ScrollView
-        ref={scroller}
         contentContainerStyle={[s.list, { paddingBottom: bottom + 24 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Who is sitting shiva now; a family's notice reaches here once approved. */}
-        <Text style={[s.sectionTitle, { marginBottom: Spacing.sm }]}>{tr("יושבים שבעה")}</Text>
-        {shivaHouses.length === 0
-          ? <Text style={s.emptyText}>{tr("אין כרגע מודעות אבל")}</Text>
-          : shivaHouses.map((h) => <ShivaCard key={h.id} house={h} cityName={city?.name} />)}
-        {!!appUser && !isGuest && (
-          <TouchableOpacity style={s.directionsBtn} onPress={() => setShivaForm(true)} activeOpacity={0.75}>
-            <Ionicons name="add-circle-outline" size={16} color={ACCENT} />
-            <Text style={s.directionsTxt}>{tr("פרסום מודעת אבל")}</Text>
-          </TouchableOpacity>
-        )}
-        <View style={{ height: Spacing.md }} />
-
-        <Section icon="flower-outline" title={tr("בתי עלמין")} hint={tr("אנשי קשר, כתובות וניווט")} {...section('cemeteries')}>
-          {loading ? (
-            <ActivityIndicator color={ACCENT} style={{ marginVertical: 20 }} />
-          ) : cemeteries.length === 0 ? (
-            <Text style={s.emptyText}>{tr("אין עדיין מידע על בתי עלמין")}</Text>
-          ) : (
-            cemeteries.map((c) => (
-              <CemeteryCard
-                key={c.id} item={c} areaNames={areaNamesFor(c)}
-                navTarget={navTargetFor(c)} onNavigate={navigateTo}
-              />
-            ))
-          )}
-        </Section>
-
-        {services.map((sv) => <ServiceCard key={sv.id} item={sv} />)}
-
-        {city?.deceasedSearch && <DeceasedSearch cityId={cityId} onNavigate={navigateToGrave} />}
-
-        <Section {...section('calculator')} icon="calculator-outline" title={tr("מחשבון אבלות")} hint={tr("שבעה, שלושים וי״ב חודש")}>
-          <AveilutCalculator />
-        </Section>
-
-        <Section {...section('yahrzeit')} icon="calendar-outline" title={tr("יום השנה (יארצייט)")} hint={tr("לפי תאריך פטירה עברי או לועזי")}>
-          <YahrzeitCalculator />
-        </Section>
-
-        <TouchableOpacity
-          style={[s.card, s.studyCard]} activeOpacity={0.75}
-          onPress={() => navigation.navigate('MourningStudy' as never)}
-          accessibilityRole="button"
-        >
-          <Ionicons name="book-outline" size={20} color={ACCENT} />
-          <View style={{ flex: 1 }}>
-            <Text style={s.sectionTitle}>{tr("לימוד לעילוי נשמה")}</Text>
-            <Text style={s.sectionHint}>{tr("תהילים, משניות ומזמורי בית העלמין לפי שם הנפטר/ת")}</Text>
+        {section === 'search' ? (
+          <DeceasedSearch cityId={cityId} onNavigate={navigateToGrave} />
+        ) : (
+          <View style={s.card}>
+            {section === 'cemeteries' && (
+              loading ? (
+                <ActivityIndicator color={ACCENT} style={{ marginVertical: 20 }} />
+              ) : cemeteries.length === 0 ? (
+                <Text style={s.emptyText}>{tr("אין עדיין מידע על בתי עלמין")}</Text>
+              ) : (
+                cemeteries.map((c, i) => (
+                  <CemeteryCard
+                    key={c.id} first={i === 0} item={c} areaNames={areaNamesFor(c)}
+                    navTarget={navTargetFor(c)} onNavigate={navigateTo}
+                  />
+                ))
+              )
+            )}
+            {section === 'calculator' && <AveilutCalculator />}
+            {section === 'yahrzeit' && <YahrzeitCalculator />}
+            {section === 'blessing' && <CemeteryBlessing council={city?.mourningLiturgy} />}
           </View>
-          <Ionicons name={fwdIcon()} size={18} color={Colors.textMuted} />
-        </TouchableOpacity>
-
-        <Section {...section('blessing')} icon="chatbubble-ellipses-outline" title={tr("ברכת בית העלמין")} hint={tr("נאמרת בראיית קברי ישראל")}>
-          <CemeteryBlessing council={city?.mourningLiturgy} />
-        </Section>
-
-        <Section {...section('tziduk')} icon="reader-outline" title={tr("צידוק הדין")} hint={tr("נוסח עדות המזרח")} closeAtEnd>
-          <EasternPrayer title={tr("צידוק הדין")} prayer="tzidukHaDin" council={city?.mourningLiturgy} />
-        </Section>
-
-        <Section {...section('birkat')} icon="restaurant-outline" title={tr("ברכת המזון לאבלים")} hint={tr("נוסח עדות המזרח")} closeAtEnd>
-          <BirkatAvelim cityId={cityId} council={city?.mourningLiturgy} />
-        </Section>
+        )}
       </ScrollView>
       {navSheet}
-      {!!appUser && (
-        <ShivaFormSheet visible={shivaForm} onClose={() => setShivaForm(false)} cityId={cityId} userId={appUser.uid} />
-      )}
     </View>
   );
 }
@@ -818,10 +781,8 @@ const s = StyleSheet.create({
   cardName:    { fontSize: 16, fontWeight: '700', color: Colors.text, flex: 1 },
   areaNames:   { fontSize: 12.5, color: Colors.textMuted, marginTop: 2, marginRight: 26 },
 
-  sectionHead:  { flexDirection: 'row', alignItems: 'center', gap: 10 },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: Colors.text },
   sectionHint:  { fontSize: 12.5, color: Colors.textMuted, marginTop: 1 },
-  sectionBody:  { marginTop: 12 },
 
   serviceDesc: { fontSize: 13.5, color: Colors.textSecondary, marginTop: 6, lineHeight: 19 },
   actionRow:   { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
@@ -890,7 +851,6 @@ const s = StyleSheet.create({
   sheetOk: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: Radius.full, backgroundColor: ACCENT },
   sheetOkTxt: { fontSize: 15, fontWeight: '700', color: Colors.white },
 
-  studyCard: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 
   blessing: { fontSize: 21, lineHeight: 34, color: Colors.text, marginBottom: 10, writingDirection: 'rtl' },
   blessingRule: {
@@ -898,16 +858,6 @@ const s = StyleSheet.create({
     borderRadius: Radius.md, padding: 10, marginBottom: 12, writingDirection: 'rtl',
   },
   rubric: { fontSize: 13, lineHeight: 20, color: Colors.textMuted, marginVertical: 6, writingDirection: 'rtl' },
-  readBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 12,
-    paddingVertical: 10, borderRadius: Radius.full, borderWidth: 1.5, borderColor: ACCENT,
-  },
-  readBtnTxt: { fontSize: 14, fontWeight: '700', color: ACCENT },
-  closeEnd: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 14,
-    paddingVertical: 10, borderRadius: Radius.full, borderWidth: 1, borderColor: ACCENT + '55',
-  },
-  closeEndTxt: { fontSize: 14, fontWeight: '700', color: ACCENT },
   todayBox: { borderWidth: 1, borderColor: ACCENT + '55', borderRadius: Radius.md, padding: 10, marginBottom: 12 },
   todayTxt: { fontSize: 13.5, lineHeight: 21, color: Colors.textSecondary, writingDirection: 'rtl' },
   todayBtn: { fontSize: 13.5, fontWeight: '700', color: ACCENT, marginTop: 6 },

@@ -22,7 +22,7 @@ const en: Translations = {
     eruv: 'Eruv',
     gemach: 'Gemach',
     mourning: 'Mourning',
-    brachot: 'Blessings & Prayers',
+    brachot: 'Blessings',
     selichot: 'Selichot',
     shiurim: 'Torah classes',
     marriage: 'Marriage',
@@ -95,6 +95,7 @@ const en: Translations = {
     exactBody: 'Android may delay reminders by a few minutes. To get them at the exact time, allow "Alarms & reminders" for Kehila.',
     leadHint: 'Up to {{max}} reminders. Each event can have its own times on its card — this only sets the default.',
     genderAny: 'No preference',
+    avatarTitle: 'My picture',
   },
   home: {
     morning: 'Good morning',

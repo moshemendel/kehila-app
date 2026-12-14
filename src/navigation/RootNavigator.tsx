@@ -45,6 +45,8 @@ import GemachSubmitScreen     from '../screens/main/GemachSubmitScreen';
 import MourningStudyScreen    from '../screens/main/MourningStudyScreen';
 import HanukkahScreen         from '../screens/main/HanukkahScreen';
 import BrachotScreen          from '../screens/main/BrachotScreen';
+import { MourningSectionScreen } from '../screens/main/MourningScreen';
+import { MarriageSectionScreen } from '../screens/main/MarriageScreen';
 import DeleteAccountScreen   from '../screens/main/DeleteAccountScreen';
 import ProfileAccountScreen       from '../screens/main/ProfileAccountScreen';
 import ProfileNotificationsScreen from '../screens/main/ProfileNotificationsScreen';
@@ -405,6 +407,18 @@ export default function RootNavigator() {
       <Root.Screen
         name="Hanukkah"
         component={HanukkahScreen}
+        options={{ headerShown: false }}
+      />
+
+      {/* One button of the mourning and marriage grids */}
+      <Root.Screen
+        name="MourningSection"
+        component={MourningSectionScreen}
+        options={{ headerShown: false }}
+      />
+      <Root.Screen
+        name="MarriageSection"
+        component={MarriageSectionScreen}
         options={{ headerShown: false }}
       />
 

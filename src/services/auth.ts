@@ -31,10 +31,11 @@ export async function registerWithEmail(
   displayName: string,
   cityId: string,
   gender?: Gender,
+  avatar?: string,
 ): Promise<User> {
   const cred = await createUserWithEmailAndPassword(auth, email, password);
   await updateProfile(cred.user, { displayName });
-  await createUserDoc(cred.user, cityId, 'user', gender);
+  await createUserDoc(cred.user, cityId, 'user', gender, avatar);
   // Fire-and-forget: a bounced or throttled verification mail must not fail a
   // registration that already succeeded. The user can resend from the banner.
   sendEmailVerification(cred.user).catch(() => {});
@@ -128,7 +129,7 @@ export async function logout(): Promise<void> {
   await GoogleSignin.signOut().catch(() => {});
 }
 
-async function createUserDoc(user: User, cityId: string, role: UserRole, gender?: Gender): Promise<void> {
+async function createUserDoc(user: User, cityId: string, role: UserRole, gender?: Gender, avatar?: string): Promise<void> {
   await setDoc(doc(db, 'users', user.uid), {
     uid: user.uid,
     email: user.email,
@@ -143,6 +144,7 @@ async function createUserDoc(user: User, cityId: string, role: UserRole, gender?
     // Omitted rather than null when not asked (the Google path asks on the
     // next screen) so "never answered" stays distinguishable from "any".
     ...(gender ? { gender } : {}),
+    ...(avatar ? { avatar } : {}),
     managedSynagogueIds: [],
     managedRestaurantIds: [],
     createdAt: serverTimestamp(),
