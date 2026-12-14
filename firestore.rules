@@ -470,14 +470,74 @@ service cloud.firestore {
     // ── Synagogues — public read; gabbai/admin write ─────────────────────────
     match /synagogues/{synId} {
       allow read: if true;
+      // communityEnabled opens a shul to membership, which only happens once the
+      // shul has signed the pilot agreement: super_admin, like the slug below.
+      //
       // kehilinkSlug decides where the shul's "donate and pay" button sends
       // money, so whoever runs the shul may edit everything except it.
       allow create: if managesSynagogue(synId, request.resource.data.cityId)
-                    && (isSuperAdminRole() || request.resource.data.get('kehilinkSlug', null) == null);
+                    && (isSuperAdminRole()
+                        || (request.resource.data.get('kehilinkSlug', null) == null
+                            && request.resource.data.get('communityEnabled', false) == false));
       allow update: if managesSynagogue(synId, resource.data.cityId)
                     && (isSuperAdminRole()
-                        || request.resource.data.get('kehilinkSlug', null) == resource.data.get('kehilinkSlug', null));
+                        || (request.resource.data.get('kehilinkSlug', null) == resource.data.get('kehilinkSlug', null)
+                            && request.resource.data.get('communityEnabled', false) == resource.data.get('communityEnabled', false)));
       allow delete: if managesSynagogue(synId, resource.data.cityId);
+
+      // ── Community (members and messages) ──────────────────────────────────
+      // Who belongs to a shul is private to that shul. The only people who see
+      // it are the accounts listed in private/community, which super_admin
+      // writes. Deliberately NOT managesSynagogue(): that opens every shul to
+      // city and content admins, and a gabbai role alone can be handed out by a
+      // synagogue_manager.
+      function communityAdmin() {
+        return isSignedIn()
+          && exists(/databases/$(database)/documents/synagogues/$(synId)/private/community)
+          && request.auth.uid in get(/databases/$(database)/documents/synagogues/$(synId)/private/community).data.adminUids;
+      }
+
+      match /private/community {
+        allow read: if isSignedIn() && (isSuperAdminRole() || request.auth.uid in resource.data.adminUids);
+        allow write: if isSuperAdminRole();
+      }
+
+      // memberId is the account's uid for someone who asked to join in the app,
+      // and a random id for someone the gabbai typed in.
+      match /members/{memberId} {
+        // A request to join: only for yourself, only for a registered account
+        // (not a guest), and only as pending. The consent is stamped by the server.
+        function ownRequest(data) {
+          return isSignedIn() && request.auth.uid == memberId
+            && request.auth.token.firebase.sign_in_provider != 'anonymous'
+            && get(/databases/$(database)/documents/synagogues/$(synId)).data.get('communityEnabled', false) == true
+            && data.keys().hasOnly(['uid', 'displayName', 'phone', 'status', 'source', 'groups', 'consent', 'createdAt'])
+            && data.uid == memberId && data.status == 'pending' && data.source == 'app'
+            && data.groups == []
+            && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 60
+            && data.phone is string && data.phone.size() <= 20
+            && data.consent.at == request.time && data.consent.version is int
+            && data.createdAt == request.time;
+        }
+        allow read: if (isSignedIn() && request.auth.uid == memberId) || communityAdmin();
+        allow create: if ownRequest(request.resource.data)
+          || (communityAdmin()
+              && request.resource.data.source == 'manual'
+              && request.resource.data.uid == null
+              && request.resource.data.status == 'active');
+        allow update: if communityAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'groups', 'displayName', 'phone', 'updatedAt'])
+          && request.resource.data.status in ['active', 'rejected', 'removed'];
+        // Leaving (or withdrawing a request) is deleting your own record.
+        allow delete: if (isSignedIn() && request.auth.uid == memberId) || communityAdmin();
+      }
+
+      // Written only by sendCommunityMessage, which also pushes it.
+      match /messages/{messageId} {
+        allow read: if (isSignedIn() && request.auth.uid in resource.data.recipientUids) || communityAdmin();
+        allow write: if false;
+      }
     }
 
     // ── Event halls without a kashrut certificate ────────────────────────────

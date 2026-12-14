@@ -476,6 +476,8 @@ export interface Synagogue {
   /** The shul's page on kehilink.com. Money goes there, so only super_admin
    *  writes it (firestore.rules). */
   kehilinkSlug?: string | null;
+  /** Residents may ask to join this shul's community. super_admin only. */
+  communityEnabled?: boolean;
   /**
    * Which custom this shul follows for when selichot begin. Stored as the
    * custom rather than a date so it is re-derived every year — a stored date
@@ -881,6 +883,29 @@ export type EventCategory =
 
 // ---- Synagogue-level announcements (stored in the synagogue doc, no approval needed) ----
 // When submittedForApproval=true a copy is also sent to pending_events for city-wide publishing.
+
+export type MemberStatus = 'pending' | 'active' | 'rejected';
+
+/** synagogues/{id}/members/{id} */
+export interface CommunityMember {
+  id: string;
+  /** null for someone the gabbai typed in, who has no account. */
+  uid: string | null;
+  displayName: string;
+  phone: string;
+  status: MemberStatus;
+  source: 'app' | 'manual';
+  groups: string[];
+}
+
+/** synagogues/{id}/messages/{id} */
+export interface CommunityMessage {
+  id: string;
+  title: string;
+  body: string;
+  recipientUids: string[];
+  createdAt?: { toDate: () => Date; toMillis: () => number };
+}
 
 export interface SynagogueAnnouncement {
   id: string;

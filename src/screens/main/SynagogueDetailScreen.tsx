@@ -33,6 +33,7 @@ import { collectShiurim } from '../../utils/prayerNotifications';
 import { currentShiur, resolveShiurTime, shiurRuleLabel, FRAMEWORK_KIND_LABEL, FRAMEWORK_AUDIENCE_LABEL } from '../../utils/shiurim';
 import MoodImage from '../../components/MoodImage';
 import HallCard from '../../components/HallCard';
+import CommunitySection from '../../components/CommunitySection';
 import { useHalls } from '../../services/halls';
 import { gabbaimOf, contactPhoneOf } from '../../utils/synagogueContacts';
 import {
@@ -663,6 +664,8 @@ export default function SynagogueDetailScreen() {
             )}
           </View>
         </View>
+
+        <CommunitySection syn={syn} color={nusachColor} />
 
         {/* ── General info ─────────────────────────────────────────────────── */}
         <View style={st.section}>
