@@ -1,9 +1,14 @@
-import { Charge, ChargeKind, CommunityMember } from '../types';
+import { Charge, ChargeKind, CommunityMember, PaidMethod } from '../types';
 import { getJewishDayInfo } from './jewishCalendar';
 
 /** Hebrew; the member's side passes these through tr(). */
 export const CHARGE_KINDS: Record<ChargeKind, string> = {
   aliyah: 'עליה', neder: 'נדר', dues: 'דמי חבר', other: 'אחר',
+};
+
+/** Hebrew; the member's side passes these through tr(). */
+export const PAID_METHODS: Record<PaidMethod, string> = {
+  bit: 'ביט', paybox: 'פייבוקס', transfer: 'העברה בנקאית', nedarim: 'נדרים פלוס', cash: 'מזומן', other: 'אחר',
 };
 
 export const shekels = (agorot: number) =>

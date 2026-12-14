@@ -900,6 +900,7 @@ export interface CommunityMember {
 
 export type ChargeKind = 'aliyah' | 'neder' | 'dues' | 'other';
 export type ChargeStatus = 'open' | 'reported' | 'paid' | 'cancelled';
+export type PaidMethod = 'bit' | 'paybox' | 'transfer' | 'nedarim' | 'cash' | 'other';
 
 /** synagogues/{id}/charges/{id} */
 export interface Charge {
@@ -914,6 +915,10 @@ export interface Charge {
   date: string;
   note: string;
   status: ChargeStatus;
+  paidMethod?: PaidMethod;
+  /** Reference, payer's name, whatever helps find it in the account. */
+  paidNote?: string;
+  reportedAt?: { toDate: () => Date } | null;
 }
 
 /** synagogues/{id}/messages/{id} */

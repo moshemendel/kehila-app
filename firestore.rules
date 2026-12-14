@@ -538,9 +538,16 @@ service cloud.firestore {
       match /charges/{chargeId} {
         // The account on a charge must be the one on the member record, so a
         // debt cannot be hung on an arbitrary account.
+        // How it was paid, so the gabbai can find the money.
+        function validPayment(data) {
+          return data.get('paidMethod', 'other') in ['bit', 'paybox', 'transfer', 'nedarim', 'cash', 'other']
+            && data.get('paidNote', '') is string && data.get('paidNote', '').size() <= 100;
+        }
         function validCharge(data) {
           return data.keys().hasOnly(['memberId', 'memberUid', 'memberName', 'kind', 'amountAgorot', 'date', 'note',
-                                      'status', 'createdBy', 'createdAt', 'updatedAt', 'paidAt', 'reportedAt'])
+                                      'status', 'createdBy', 'createdAt', 'updatedAt', 'paidAt', 'reportedAt',
+                                      'paidMethod', 'paidNote'])
+            && validPayment(data)
             && data.kind in ['aliyah', 'neder', 'dues', 'other']
             && data.status in ['open', 'reported', 'paid', 'cancelled']
             && data.amountAgorot is int && data.amountAgorot > 0 && data.amountAgorot <= 10000000
@@ -553,12 +560,14 @@ service cloud.firestore {
         allow create: if communityAdmin() && validCharge(request.resource.data)
           && request.resource.data.status == 'open' && request.resource.data.createdBy == request.auth.uid;
         allow update: if (communityAdmin()
-            && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt', 'updatedAt'])
+            && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt', 'updatedAt', 'paidMethod', 'paidNote'])
+                && validPayment(request.resource.data)
                 || validCharge(request.resource.data))
             && request.resource.data.status in ['open', 'reported', 'paid', 'cancelled'])
           || (isSignedIn() && resource.data.memberUid == request.auth.uid
             && resource.data.status == 'open' && request.resource.data.status == 'reported'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reportedAt']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reportedAt', 'paidMethod', 'paidNote'])
+            && validPayment(request.resource.data));
         allow delete: if false;
       }
 

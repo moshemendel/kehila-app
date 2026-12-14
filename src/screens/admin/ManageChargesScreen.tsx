@@ -4,22 +4,23 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOp
 import { useRoute } from '@react-navigation/native';
 import BottomSheetModal from '../../components/BottomSheetModal';
 import { AppAlert as Alert } from '../../components/AppAlert';
+import PaymentSheet from '../../components/PaymentSheet';
 import { useAuth } from '../../context/AuthContext';
 import {
   addCharge, addManualMember, sendPaymentReminder, setChargeStatus, watchCharges, watchMembers,
 } from '../../services/community';
-import { Charge, ChargeKind, CommunityMember } from '../../types';
+import { Charge, ChargeKind, CommunityMember, PaidMethod } from '../../types';
 import {
-  CHARGE_KINDS, chargeDate, chargesTotal, isOutstanding, lastShabbat, nameTaken, parashaLabel, shabbatOf, shekels, toDateKey,
+  CHARGE_KINDS, PAID_METHODS, chargeDate, chargesTotal, isOutstanding, lastShabbat, nameTaken, parashaLabel, shabbatOf, shekels, toDateKey,
 } from '../../utils/charges';
 import { Colors, Radius, Spacing } from '../../utils/theme';
 
 /** From Shabbat to Tuesday what is being written down is usually from Shabbat. */
 const shabbatByDefault = () => [6, 0, 1, 2].includes(new Date().getDay());
 
-type Filters = { kind: ChargeKind | null; parasha: string | null; days: number | null; min: string; max: string; sort: Sort };
+type Filters = { method: PaidMethod | null; kind: ChargeKind | null; parasha: string | null; days: number | null; min: string; max: string; sort: Sort };
 type Sort = 'sum' | 'name' | 'date';
-const NO_FILTERS: Filters = { kind: null, parasha: null, days: null, min: '', max: '', sort: 'sum' };
+const NO_FILTERS: Filters = { method: null, kind: null, parasha: null, days: null, min: '', max: '', sort: 'sum' };
 const PERIODS = [[null, 'הכל'], [7, 'שבוע'], [30, '30 יום'], [365, 'שנה']] as const;
 const SORTS: [Sort, string][] = [['sum', 'לפי סכום'], ['name', 'לפי שם'], ['date', 'לפי תאריך']];
 const toAgorot = (text: string) => Math.round(Number(text.replace(',', '.')) * 100);
@@ -45,6 +46,7 @@ export default function ManageChargesScreen() {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [filtering, setFiltering] = useState(false);
+  const [confirming, setConfirming] = useState<Charge | null>(null);
   const [kind, setKind] = useState<ChargeKind>('aliyah');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -62,13 +64,14 @@ export default function ManageChargesScreen() {
     const min = filters.min ? toAgorot(filters.min) : 0;
     const max = filters.max ? toAgorot(filters.max) : Infinity;
     return charges.filter((c) => (showPaid ? c.status === 'paid' : isOutstanding(c))
-      && (!q || c.memberName.includes(q) || c.note.includes(q))
+      && (!q || c.memberName.includes(q) || c.note.includes(q) || !!c.paidNote?.includes(q))
+      && (!filters.method || c.paidMethod === filters.method)
       && (!filters.kind || c.kind === filters.kind)
       && (!filters.parasha || shabbatOf(c.date) === filters.parasha)
       && c.date >= from && c.amountAgorot >= min && c.amountAgorot <= max);
   }, [charges, showPaid, search, filters]);
 
-  const filterCount = [filters.kind, filters.parasha, filters.days, filters.min, filters.max].filter(Boolean).length;
+  const filterCount = [filters.method, filters.kind, filters.parasha, filters.days, filters.min, filters.max].filter(Boolean).length;
   const narrowed = filterCount > 0 || !!search.trim();
 
   /** The weeks that have charges, newest first. */
@@ -192,7 +195,7 @@ export default function ManageChargesScreen() {
           {!showPaid && remindable.length > 0 && link(`תזכורת לכולם (${remindable.length})`, () => remind(remindable))}
         </View>
         <View style={s.row}>
-          <View style={{ flex: 1 }}>{input(search, setSearch, 'חיפוש לפי שם או הערה')}</View>
+          <View style={{ flex: 1 }}>{input(search, setSearch, 'חיפוש לפי שם, הערה או אסמכתא')}</View>
           {chip(filterCount ? `סינון (${filterCount})` : 'סינון', filterCount > 0, () => setFiltering(true))}
         </View>
 
@@ -212,10 +215,16 @@ export default function ManageChargesScreen() {
                   </Text>
                   <Text style={s.chargeTxt}>{shekels(c.amountAgorot)}</Text>
                 </View>
+                {(c.status === 'paid' || c.status === 'reported') && !!c.paidMethod && (
+                  <Text style={s.sub}>
+                    {[PAID_METHODS[c.paidMethod], c.paidNote,
+                      c.reportedAt ? `דווח ${c.reportedAt.toDate().toLocaleDateString('he-IL')}` : ''].filter(Boolean).join(' · ')}
+                  </Text>
+                )}
                 <View style={s.actions}>
                   {c.status === 'paid'
                     ? link('החזרה לפתוח', () => { setChargeStatus(synagogueId, c.id, 'open').catch(failed); })
-                    : link(c.status === 'reported' ? 'אישור תשלום' : 'סימון כשולם', () => { setChargeStatus(synagogueId, c.id, 'paid').catch(failed); })}
+                    : link(c.status === 'reported' ? 'אישור תשלום' : 'סימון כשולם', () => setConfirming(c))}
                   {c.status === 'reported' && link('לא התקבל', () => { setChargeStatus(synagogueId, c.id, 'open').catch(failed); })}
                   {c.status !== 'paid' && link('ביטול חיוב', () => cancel(c), Colors.danger)}
                 </View>
@@ -284,6 +293,13 @@ export default function ManageChargesScreen() {
         </ScrollView>
       </BottomSheetModal>
 
+      <PaymentSheet visible={!!confirming} onClose={() => setConfirming(null)} title="אישור תשלום" action="סימון כשולם"
+        initial={confirming?.status === 'reported' ? confirming : null}
+        onSubmit={(payment) => {
+          setChargeStatus(synagogueId, confirming!.id, 'paid', payment).catch(failed);
+          setConfirming(null);
+        }} />
+
       <BottomSheetModal visible={filtering} onClose={() => setFiltering(false)} title="סינון ומיון" avoidKeyboard maxHeight="90%">
         <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={s.sheet} keyboardShouldPersistTaps="handled">
           <Text style={s.label}>פרשה</Text>
@@ -299,6 +315,11 @@ export default function ManageChargesScreen() {
           <View style={s.filters}>
             {chip('הכל', !filters.kind, () => setFilters({ ...filters, kind: null }))}
             {(Object.keys(CHARGE_KINDS) as ChargeKind[]).map((k) => chip(CHARGE_KINDS[k], filters.kind === k, () => setFilters({ ...filters, kind: k })))}
+          </View>
+          <Text style={s.label}>אמצעי תשלום</Text>
+          <View style={s.filters}>
+            {chip('הכל', !filters.method, () => setFilters({ ...filters, method: null }))}
+            {(Object.keys(PAID_METHODS) as PaidMethod[]).map((k) => chip(PAID_METHODS[k], filters.method === k, () => setFilters({ ...filters, method: k })))}
           </View>
           <Text style={s.label}>סכום</Text>
           <View style={s.row}>

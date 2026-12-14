@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { AppAlert as Alert } from './AppAlert';
+import PaymentSheet from './PaymentSheet';
 import { reportPaid, watchCharges } from '../services/community';
 import { Charge, Synagogue } from '../types';
 import { CHARGE_KINDS, chargeDate, chargesTotal, isOutstanding, shekels } from '../utils/charges';
@@ -12,18 +13,12 @@ import { tr } from '../i18n/tr';
 
 export default function MyCharges({ syn, uid, color }: { syn: Synagogue; uid: string; color: string }) {
   const [charges, setCharges] = useState<Charge[]>([]);
+  const [paying, setPaying] = useState<Charge | null>(null);
   useEffect(() => watchCharges(syn.id, uid, setCharges), [syn.id, uid]);
 
   const mine = charges.filter(isOutstanding);
   if (mine.length === 0) return null;
   const payUrl = kehilinkUrl(syn.kehilinkSlug);
-
-  function paid(c: Charge) {
-    Alert.alert(tr("שילמתי"), tr("לדווח לגבאי שהתשלום בוצע?"), [
-      { text: tr("ביטול"), style: 'cancel' },
-      { text: tr("שילמתי"), onPress: () => { reportPaid(syn.id, c.id).catch(() => Alert.alert(tr("שגיאה"), tr("הפעולה נכשלה. נסו שוב."))); } },
-    ]);
-  }
 
   return (
     <View style={s.box}>
@@ -39,7 +34,7 @@ export default function MyCharges({ syn, uid, color }: { syn: Synagogue; uid: st
           <Text style={s.txt}>{shekels(c.amountAgorot)}</Text>
           {c.status === 'reported'
             ? <Text style={s.waiting}>{tr("ממתין לאישור")}</Text>
-            : <TouchableOpacity onPress={() => paid(c)} style={s.hit}><Text style={[s.action, { color }]}>{tr("שילמתי")}</Text></TouchableOpacity>}
+            : <TouchableOpacity onPress={() => setPaying(c)} style={s.hit}><Text style={[s.action, { color }]}>{tr("שילמתי")}</Text></TouchableOpacity>}
         </View>
       ))}
       {!!payUrl && (
@@ -47,6 +42,11 @@ export default function MyCharges({ syn, uid, color }: { syn: Synagogue; uid: st
           <Text style={s.payTxt}>{tr("לתשלום")}</Text>
         </TouchableOpacity>
       )}
+      <PaymentSheet visible={!!paying} onClose={() => setPaying(null)} title={tr("שילמתי")} action={tr("דיווח לגבאי")} translate={tr}
+        onSubmit={(payment) => {
+          reportPaid(syn.id, paying!.id, payment).catch(() => Alert.alert(tr("שגיאה"), tr("הפעולה נכשלה. נסו שוב.")));
+          setPaying(null);
+        }} />
     </View>
   );
 }

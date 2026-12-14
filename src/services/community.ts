@@ -8,7 +8,7 @@ import {
 } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import app, { db } from './firebase';
-import { Charge, ChargeKind, ChargeStatus, CommunityMember, CommunityMessage, MemberStatus, Synagogue } from '../types';
+import { Charge, ChargeKind, ChargeStatus, CommunityMember, CommunityMessage, MemberStatus, PaidMethod, Synagogue } from '../types';
 
 /** Bump when the consent text in CommunitySection changes. */
 export const CONSENT_VERSION = 2;
@@ -112,14 +112,16 @@ export const addCharge = (
   status: 'open', createdBy, createdAt: serverTimestamp(),
 });
 
-export const setChargeStatus = (synId: string, id: string, status: ChargeStatus) =>
+export type Payment = { paidMethod: PaidMethod; paidNote: string };
+
+export const setChargeStatus = (synId: string, id: string, status: ChargeStatus, payment?: Payment) =>
   updateDoc(doc(charges(synId), id), {
-    status, updatedAt: serverTimestamp(), ...(status === 'paid' ? { paidAt: serverTimestamp() } : {}),
+    status, updatedAt: serverTimestamp(), ...payment, ...(status === 'paid' ? { paidAt: serverTimestamp() } : {}),
   });
 
 /** The member says they paid; the gabbai confirms. */
-export const reportPaid = (synId: string, id: string) =>
-  updateDoc(doc(charges(synId), id), { status: 'reported', reportedAt: serverTimestamp() });
+export const reportPaid = (synId: string, id: string, payment: Payment) =>
+  updateDoc(doc(charges(synId), id), { status: 'reported', reportedAt: serverTimestamp(), ...payment });
 
 export async function sendPaymentReminder(synagogueId: string, memberIds: string[]): Promise<{ recipients: number }> {
   const call = httpsCallable(getFunctions(app, 'europe-west1'), 'sendCommunityMessage');
