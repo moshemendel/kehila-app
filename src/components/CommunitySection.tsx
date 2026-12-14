@@ -24,7 +24,7 @@ export default function CommunitySection({ syn, color }: { syn: Synagogue; color
   // flash at someone who is already a member.
   const [membership, setMembership] = useState<CommunityMember | null | undefined>(undefined);
   const [messages, setMessages] = useState<CommunityMessage[]>([]);
-  const [admin, setAdmin] = useState(false);
+  const [admin, setAdmin] = useState<boolean | undefined>(undefined);
   const [joining, setJoining] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -34,8 +34,8 @@ export default function CommunitySection({ syn, color }: { syn: Synagogue; color
   const active = membership?.status === 'active';
 
   useEffect(() => {
-    setAdmin(false);
-    if (!enabled || !uid) { setMembership(null); return; }
+    if (!enabled || !uid) { setAdmin(false); setMembership(null); return; }
+    setAdmin(undefined);
     setMembership(undefined);
     isCommunityAdmin(syn.id, uid).then(setAdmin);
     return watchMembership(syn.id, uid, setMembership);
@@ -98,10 +98,11 @@ export default function CommunitySection({ syn, color }: { syn: Synagogue; color
         {primary(tr("הצטרפות לקהילה"), askToSignIn)}
       </>
     );
-  } else if (membership === undefined) {
+  } else if (membership === undefined || admin === undefined) {
     body = <ActivityIndicator color={color} />;
   } else if (!membership) {
-    body = (
+    // Whoever runs the community has nothing to ask to join.
+    body = admin ? null : (
       <>
         <Text style={st.note}>{tr("הצטרפו כדי לקבל הודעות ותזכורות מגבאי בית הכנסת.")}</Text>
         {primary(tr("הצטרפות לקהילה"), openJoin)}
