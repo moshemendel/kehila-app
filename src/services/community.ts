@@ -120,6 +120,12 @@ export const setChargeStatus = (synId: string, id: string, status: ChargeStatus,
   });
 
 /** The member says they paid; the gabbai confirms. */
+export const editPaidCharge = (synId: string, id: string, payment: Payment, note: string) =>
+  updateDoc(doc(charges(synId), id), { ...payment, note, updatedAt: serverTimestamp() });
+
+/** For good. The rules allow it for a paid charge only. */
+export const deleteCharge = (synId: string, id: string) => deleteDoc(doc(charges(synId), id));
+
 export const reportPaid = (synId: string, id: string, payment: Payment) =>
   updateDoc(doc(charges(synId), id), { status: 'reported', reportedAt: serverTimestamp(), ...payment });
 

@@ -533,8 +533,7 @@ service cloud.firestore {
         allow delete: if (isSignedIn() && request.auth.uid == memberId) || communityAdmin();
       }
 
-      // Aliyot, nedarim and dues. The record is the shul's: it is cancelled,
-      // never deleted. The member it is on may read it and say they have paid.
+      // Aliyot, nedarim and dues. The record is the shul's. The member it is on may read it and say they have paid.
       match /charges/{chargeId} {
         // The account on a charge must be the one on the member record, so a
         // debt cannot be hung on an arbitrary account.
@@ -568,7 +567,8 @@ service cloud.firestore {
             && resource.data.status == 'open' && request.resource.data.status == 'reported'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reportedAt', 'paidMethod', 'paidNote'])
             && validPayment(request.resource.data));
-        allow delete: if false;
+        // Only a settled charge; an open debt is cancelled, which keeps its trace.
+        allow delete: if communityAdmin() && resource.data.status == 'paid';
       }
 
       // Written only by sendCommunityMessage, which also pushes it.

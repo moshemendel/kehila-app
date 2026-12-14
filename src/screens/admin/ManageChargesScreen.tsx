@@ -8,7 +8,7 @@ import PaymentSheet from '../../components/PaymentSheet';
 import Dropdown from '../../components/Dropdown';
 import { useAuth } from '../../context/AuthContext';
 import {
-  addCharge, addManualMember, sendPaymentReminder, setChargeStatus, watchCharges, watchMembers,
+  addCharge, addManualMember, sendPaymentReminder, setChargeStatus, deleteCharge, editPaidCharge, watchCharges, watchMembers,
 } from '../../services/community';
 import { Charge, ChargeKind, CommunityMember, PaidMethod } from '../../types';
 import {
@@ -48,6 +48,7 @@ export default function ManageChargesScreen() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [filtering, setFiltering] = useState(false);
   const [confirming, setConfirming] = useState<Charge | null>(null);
+  const [editing, setEditing] = useState<Charge | null>(null);
   const [kind, setKind] = useState<ChargeKind>('aliyah');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -163,6 +164,13 @@ export default function ManageChargesScreen() {
     ]);
   }
 
+  function remove(c: Charge) {
+    Alert.alert('מחיקת חיוב', `למחוק את החיוב ששולם של ${c.memberName} על ${shekels(c.amountAgorot)}? אי אפשר לשחזר.`, [
+      { text: 'ביטול', style: 'cancel' },
+      { text: 'מחיקה', style: 'destructive', onPress: () => { deleteCharge(synagogueId, c.id).catch(failed); } },
+    ]);
+  }
+
   const chip = (label: string, on: boolean, onPress: () => void) => (
     <TouchableOpacity key={label} style={[s.chip, on && s.chipOn]} onPress={onPress}>
       <Text style={[s.chipTxt, on && s.chipTxtOn]}>{label}</Text>
@@ -224,10 +232,13 @@ export default function ManageChargesScreen() {
                 )}
                 <View style={s.actions}>
                   {c.status === 'paid'
-                    ? link('החזרה לפתוח', () => { setChargeStatus(synagogueId, c.id, 'open').catch(failed); })
+                    ? link('עריכה', () => setEditing(c))
                     : link(c.status === 'reported' ? 'אישור תשלום' : 'סימון כשולם', () => setConfirming(c))}
                   {c.status === 'reported' && link('לא התקבל', () => { setChargeStatus(synagogueId, c.id, 'open').catch(failed); })}
                   {c.status !== 'paid' && link('ביטול חיוב', () => cancel(c), Colors.danger)}
+                  {/* Kept away from the other action: this one cannot be undone. */}
+                  {c.status === 'paid' && <View style={{ flex: 1 }} />}
+                  {c.status === 'paid' && link('מחיקה', () => remove(c), Colors.danger)}
                 </View>
               </View>
             ))}
@@ -301,6 +312,17 @@ export default function ManageChargesScreen() {
           setConfirming(null);
         }} />
 
+      <PaymentSheet visible={!!editing} onClose={() => setEditing(null)} title="עריכת חיוב" action="שמירה"
+        initial={editing} editNote
+        onSubmit={(payment, note) => {
+          editPaidCharge(synagogueId, editing!.id, payment, note).catch(failed);
+          setEditing(null);
+        }}
+        secondary={{ label: 'לא שולם? החזרה לפתוחים', onPress: () => {
+          setChargeStatus(synagogueId, editing!.id, 'open').catch(failed);
+          setEditing(null);
+        } }} />
+
       <BottomSheetModal visible={filtering} onClose={() => setFiltering(false)} title="סינון ומיון" avoidKeyboard maxHeight="90%">
         <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={s.sheet} keyboardShouldPersistTaps="handled">
           <Text style={s.label}>פרשה</Text>
@@ -317,11 +339,15 @@ export default function ManageChargesScreen() {
             {chip('הכל', !filters.kind, () => setFilters({ ...filters, kind: null }))}
             {(Object.keys(CHARGE_KINDS) as ChargeKind[]).map((k) => chip(CHARGE_KINDS[k], filters.kind === k, () => setFilters({ ...filters, kind: k })))}
           </View>
-          <Text style={s.label}>אמצעי תשלום</Text>
-          <Dropdown searchable={false} placeholder="אמצעי תשלום" value={filters.method ? PAID_METHODS[filters.method] : 'הכל'}
-            options={['הכל', ...Object.values(PAID_METHODS)]}
-            onSelect={(label) => setFilters({ ...filters,
-              method: (Object.keys(PAID_METHODS) as PaidMethod[]).find((k) => PAID_METHODS[k] === label) ?? null })} />
+          <View style={[s.input, s.row, { minHeight: 44 }]}>
+            <Text style={s.sub}>אמצעי תשלום:</Text>
+            <View style={{ flex: 1 }}>
+              <Dropdown plain searchable={false} placeholder="אמצעי תשלום" value={filters.method ? PAID_METHODS[filters.method] : 'הכל'}
+                options={['הכל', ...Object.values(PAID_METHODS)]}
+                onSelect={(label) => setFilters({ ...filters,
+                  method: (Object.keys(PAID_METHODS) as PaidMethod[]).find((k) => PAID_METHODS[k] === label) ?? null })} />
+            </View>
+          </View>
           <Text style={s.label}>סכום</Text>
           <View style={s.row}>
             <View style={{ flex: 1 }}>{input(filters.min, (min) => setFilters({ ...filters, min }), 'מ-', { keyboardType: 'decimal-pad' })}</View>
