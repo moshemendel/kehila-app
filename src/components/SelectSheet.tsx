@@ -37,6 +37,8 @@ interface Props {
     onlyForNewQuery?: boolean;
     disabled?: boolean;
   };
+  /** Off for a short fixed list, where searching is noise. */
+  searchable?: boolean;
   searchPlaceholder?: string;
   emptyText?: string;
   noMatchText?: (query: string) => string;
@@ -45,7 +47,7 @@ interface Props {
 
 export default function SelectSheet({
   visible, title, options, selected, multi = false, onSelect, onClose, onClear, addRow,
-  labelFor = (o) => o, subtitleFor, leadingFor,
+  labelFor = (o) => o, subtitleFor, leadingFor, searchable = true,
   searchPlaceholder = tr("חיפוש..."), emptyText = tr("אין אפשרויות ברשימה"),
   noMatchText = () => tr("לא נמצאו תוצאות"), accentColor = Colors.primary,
 }: Props) {
@@ -88,24 +90,26 @@ export default function SelectSheet({
       avoidKeyboard
       sheetStyle={keyboardOpen ? { paddingBottom: insets.bottom + 8 } : undefined}
     >
-      <View style={s.searchRow}>
-        <Ionicons name="search-outline" size={16} color={Colors.textMuted} />
-        <TextInput scrollEnabled={false}
-          style={s.searchInput}
-          placeholder={searchPlaceholder}
-          value={query}
-          onChangeText={setQuery}
-          placeholderTextColor={Colors.textMuted}
-          textAlign="right"
-          autoCorrect={false}
-          autoCapitalize="none"
-        />
-        {query.length > 0 && (
-          <TouchableOpacity onPress={() => setQuery('')}>
-            <Ionicons name="close-circle" size={16} color={Colors.textMuted} />
-          </TouchableOpacity>
-        )}
-      </View>
+      {searchable && (
+        <View style={s.searchRow}>
+          <Ionicons name="search-outline" size={16} color={Colors.textMuted} />
+          <TextInput scrollEnabled={false}
+            style={s.searchInput}
+            placeholder={searchPlaceholder}
+            value={query}
+            onChangeText={setQuery}
+            placeholderTextColor={Colors.textMuted}
+            textAlign="right"
+            autoCorrect={false}
+            autoCapitalize="none"
+          />
+          {query.length > 0 && (
+            <TouchableOpacity onPress={() => setQuery('')}>
+              <Ionicons name="close-circle" size={16} color={Colors.textMuted} />
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
 
       <FlatList
         style={s.list}

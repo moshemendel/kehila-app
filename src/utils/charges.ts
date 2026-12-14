@@ -8,7 +8,7 @@ export const CHARGE_KINDS: Record<ChargeKind, string> = {
 
 /** Hebrew; the member's side passes these through tr(). */
 export const PAID_METHODS: Record<PaidMethod, string> = {
-  bit: 'ביט', paybox: 'פייבוקס', transfer: 'העברה בנקאית', nedarim: 'נדרים פלוס', cash: 'מזומן', other: 'אחר',
+  bit: 'ביט', paybox: 'פייבוקס', transfer: 'העברה בנקאית', nedarim: 'נדרים פלוס', grow: 'GROW (משולם)', cash: 'מזומן', other: 'אחר',
 };
 
 export const shekels = (agorot: number) =>

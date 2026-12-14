@@ -19,6 +19,8 @@ interface Props {
   onAddNew?: (query: string) => void;
   addLabel?: string;
   accentColor?: string;
+  /** Off for a short fixed list. */
+  searchable?: boolean;
   /** No frame: for a dropdown sitting in a row of plain label/value fields. */
   plain?: boolean;
 }
@@ -26,7 +28,7 @@ interface Props {
 /** Compact dropdown: a field that opens the shared list sheet. */
 export default function Dropdown({
   value, placeholder, options, onSelect, values, onAddNew, addLabel = tr("הוסף לרשימה"),
-  accentColor = Colors.primary, plain = false, title,
+  accentColor = Colors.primary, plain = false, title, searchable,
 }: Props) {
   const [open, setOpen] = useState(false);
   const multi = values !== undefined;
@@ -52,6 +54,7 @@ export default function Dropdown({
           onPress: (query) => { setOpen(false); onAddNew(query); },
         } : undefined}
         accentColor={accentColor}
+        searchable={searchable}
       />
     </>
   );

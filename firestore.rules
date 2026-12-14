@@ -540,7 +540,7 @@ service cloud.firestore {
         // debt cannot be hung on an arbitrary account.
         // How it was paid, so the gabbai can find the money.
         function validPayment(data) {
-          return data.get('paidMethod', 'other') in ['bit', 'paybox', 'transfer', 'nedarim', 'cash', 'other']
+          return data.get('paidMethod', 'other') in ['bit', 'paybox', 'transfer', 'nedarim', 'grow', 'cash', 'other']
             && data.get('paidNote', '') is string && data.get('paidNote', '').size() <= 100;
         }
         function validCharge(data) {

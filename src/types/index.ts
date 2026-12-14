@@ -900,7 +900,7 @@ export interface CommunityMember {
 
 export type ChargeKind = 'aliyah' | 'neder' | 'dues' | 'other';
 export type ChargeStatus = 'open' | 'reported' | 'paid' | 'cancelled';
-export type PaidMethod = 'bit' | 'paybox' | 'transfer' | 'nedarim' | 'cash' | 'other';
+export type PaidMethod = 'bit' | 'paybox' | 'transfer' | 'nedarim' | 'grow' | 'cash' | 'other';
 
 /** synagogues/{id}/charges/{id} */
 export interface Charge {

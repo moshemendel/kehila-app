@@ -5,6 +5,7 @@ import { useRoute } from '@react-navigation/native';
 import BottomSheetModal from '../../components/BottomSheetModal';
 import { AppAlert as Alert } from '../../components/AppAlert';
 import PaymentSheet from '../../components/PaymentSheet';
+import Dropdown from '../../components/Dropdown';
 import { useAuth } from '../../context/AuthContext';
 import {
   addCharge, addManualMember, sendPaymentReminder, setChargeStatus, watchCharges, watchMembers,
@@ -317,10 +318,10 @@ export default function ManageChargesScreen() {
             {(Object.keys(CHARGE_KINDS) as ChargeKind[]).map((k) => chip(CHARGE_KINDS[k], filters.kind === k, () => setFilters({ ...filters, kind: k })))}
           </View>
           <Text style={s.label}>אמצעי תשלום</Text>
-          <View style={s.filters}>
-            {chip('הכל', !filters.method, () => setFilters({ ...filters, method: null }))}
-            {(Object.keys(PAID_METHODS) as PaidMethod[]).map((k) => chip(PAID_METHODS[k], filters.method === k, () => setFilters({ ...filters, method: k })))}
-          </View>
+          <Dropdown searchable={false} placeholder="אמצעי תשלום" value={filters.method ? PAID_METHODS[filters.method] : 'הכל'}
+            options={['הכל', ...Object.values(PAID_METHODS)]}
+            onSelect={(label) => setFilters({ ...filters,
+              method: (Object.keys(PAID_METHODS) as PaidMethod[]).find((k) => PAID_METHODS[k] === label) ?? null })} />
           <Text style={s.label}>סכום</Text>
           <View style={s.row}>
             <View style={{ flex: 1 }}>{input(filters.min, (min) => setFilters({ ...filters, min }), 'מ-', { keyboardType: 'decimal-pad' })}</View>
