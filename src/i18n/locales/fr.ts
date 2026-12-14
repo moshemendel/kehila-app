@@ -198,7 +198,7 @@ const fr: Translations = {
     notLoaded: "Les horaires n'ont pas pu être chargés. Tirez vers le bas pour actualiser",
     tomorrowSfx: "{{title}} · demain",
     card_prayer: "Prochain office",
-    card_synagogues: "Mes synagogues",
+    card_synagogues: "Synagogues favorites",
     card_shiurim: "Cours aujourd'hui",
     card_zmanim: "Prochain horaire",
   },

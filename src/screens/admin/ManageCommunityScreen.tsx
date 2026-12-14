@@ -1,8 +1,10 @@
-/** A synagogue's community, for the accounts that run it: requests, members, messages. */
+/** A synagogue's management: its listing, and its community (requests, members, messages). */
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { useAuth } from '../../context/AuthContext';
+import { managesContent } from '../../utils/roles';
 import BottomSheetModal from '../../components/BottomSheetModal';
 import { AppAlert as Alert } from '../../components/AppAlert';
 import {
@@ -11,15 +13,32 @@ import {
 } from '../../services/community';
 import { CommunityMember, CommunityMessage } from '../../types';
 import { Colors, Radius, Spacing } from '../../utils/theme';
+import { nameTaken } from '../../utils/charges';
 
 type Editing = { id: string | null; name: string; phone: string; groups: string };
 /** null = every active member. */
 type Target = { label: string; ids: string[] } | null;
 
+/** The parts of the synagogue editor, one tile each. */
+const EDIT_TILES = [
+  { section: 'details', label: 'פרטים', icon: 'information-circle-outline' },
+  { section: 'weekday', label: 'תפילות חול', icon: 'time-outline' },
+  { section: 'shabbat', label: 'שבת', icon: 'flame-outline' },
+  { section: 'shiurim', label: 'שיעורים', icon: 'book-outline' },
+  { section: 'notices', label: 'מודעות ואירועים', icon: 'megaphone-outline' },
+  { section: 'images', label: 'תמונות', icon: 'images-outline' },
+] as const;
+
 const parseGroups = (text: string) => [...new Set(text.split(',').map((g) => g.trim()).filter(Boolean))];
 
 export default function ManageCommunityScreen() {
   const { synagogueId } = useRoute<any>().params;
+  const navigation = useNavigation<any>();
+  const { appUser } = useAuth();
+  // Who the editor itself would let in; running the community does not grant it.
+  const canEdit = managesContent(appUser)
+    || (appUser?.roles ?? (appUser?.role ? [appUser.role] : [])).includes('synagogue_manager')
+    || !!appUser?.managedSynagogueIds?.includes(synagogueId);
   const [members, setMembers] = useState<CommunityMember[] | null>(null);
   const [denied, setDenied] = useState(false);
   const [messages, setMessages] = useState<CommunityMessage[]>([]);
@@ -51,6 +70,10 @@ export default function ManageCommunityScreen() {
     if (!editing?.name.trim()) return;
     const name = editing.name.trim().slice(0, 60);
     const phone = editing.phone.trim().slice(0, 20);
+    if (nameTaken(members!, name, editing.id)) {
+      Alert.alert('שם קיים', `כבר יש מתפלל בשם ${name}. הוסיפו תוספת ייחודית, למשל "${name} נץ".`);
+      return;
+    }
     try {
       if (editing.id) await updateMember(synagogueId, editing.id, { displayName: name, phone, groups: parseGroups(editing.groups) });
       else await addManualMember(synagogueId, name, phone, parseGroups(editing.groups));
@@ -104,7 +127,24 @@ export default function ManageCommunityScreen() {
   return (
     <>
       <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
-        {button('הודעה לקהילה', () => compose(null))}
+        {canEdit && (
+          <>
+            <Text style={s.heading}>בית הכנסת</Text>
+            <View style={s.grid}>
+              {EDIT_TILES.map((t) => (
+                <TouchableOpacity key={t.section} style={s.tile}
+                  onPress={() => navigation.navigate('ManageSynagogue', { focusId: synagogueId, section: t.section })}>
+                  <Ionicons name={t.icon} size={26} color={Colors.primary} />
+                  <Text style={s.tileTxt}>{t.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
+        )}
+
+        <Text style={s.heading}>הקהילה</Text>
+        {button('עליות, נדרים ותשלומים', () => navigation.navigate('ManageCharges', { synagogueId }))}
+        {button('הודעה לקהילה', () => compose(null), true)}
 
         {pending.length > 0 && <Text style={s.heading}>בקשות הצטרפות ({pending.length})</Text>}
         {pending.map((m) => (
@@ -210,6 +250,9 @@ const s = StyleSheet.create({
   heading:          { fontSize: 16, fontWeight: '800', color: Colors.text, marginTop: Spacing.md, textAlign: 'left' },
   headingRow:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   link:             { color: Colors.primary, fontWeight: '700', fontSize: 14 },
+  grid:             { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  tile:             { width: '31%', flexGrow: 1, alignItems: 'center', gap: 6, backgroundColor: Colors.cardBackground, borderRadius: Radius.md, paddingVertical: Spacing.md, paddingHorizontal: 4 },
+  tileTxt:          { fontSize: 13, fontWeight: '700', color: Colors.text, textAlign: 'center' },
   card:             { backgroundColor: Colors.cardBackground, borderRadius: Radius.md, padding: Spacing.md, gap: 4 },
   memberRow:        { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   name:             { fontSize: 15, fontWeight: '700', color: Colors.text, textAlign: 'left' },

@@ -7,6 +7,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOp
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import BottomSheetModal from './BottomSheetModal';
+import MyCharges from './MyCharges';
 import { AppAlert as Alert } from './AppAlert';
 import { useAuth } from '../context/AuthContext';
 import { isCommunityAdmin, removeMember, requestToJoin, watchMembership, watchMessages } from '../services/community';
@@ -127,6 +128,7 @@ export default function CommunitySection({ syn, color }: { syn: Synagogue; color
   } else {
     body = (
       <>
+        <MyCharges syn={syn} uid={uid} color={color} />
         {messages.length === 0 ? <Text style={st.note}>{tr("אתם חברים בקהילה. אין הודעות עדיין.")}</Text> : messages.slice(0, 10).map((m) => (
           <View key={m.id} style={st.message}>
             <Text style={st.messageTitle}>{m.title}</Text>
@@ -152,7 +154,7 @@ export default function CommunitySection({ syn, color }: { syn: Synagogue; color
         {admin && (
           <TouchableOpacity style={[st.secondary, { borderColor: color }]}
             onPress={() => navigation.navigate('ManageCommunity', { synagogueId: syn.id })}>
-            <Text style={[st.secondaryTxt, { color }]}>ניהול הקהילה</Text>
+            <Text style={[st.secondaryTxt, { color }]}>ניהול בית הכנסת</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -164,7 +166,7 @@ export default function CommunitySection({ syn, color }: { syn: Synagogue; color
           <TextInput style={st.input} value={phone} onChangeText={setPhone} maxLength={20} keyboardType="phone-pad"
             placeholder={tr("טלפון (לא חובה)")} placeholderTextColor={Colors.textMuted} />
           <Text style={st.consent}>
-            {tr("הגבאים של {{name}} יראו את שמי ואת הטלפון אם מסרתי, ויוכלו לשלוח לי הודעות. אפשר לצאת מהקהילה בכל עת. זהו שירות בתקופת ניסיון. בשליחה אני מאשר/ת שאני בן/בת 18 ומעלה.", { name: syn.name })}
+            {tr("הגבאים של {{name}} יראו את שמי ואת הטלפון אם מסרתי, ויוכלו לשלוח לי הודעות ולרשום חיובים על שמי, כמו עליות ונדרים. אפשר לצאת מהקהילה בכל עת. זהו שירות בתקופת ניסיון. בשליחה אני מאשר/ת שאני בן/בת 18 ומעלה.", { name: syn.name })}
           </Text>
           {primary(tr("אישור ושליחת בקשה"), send)}
         </ScrollView>

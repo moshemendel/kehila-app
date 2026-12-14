@@ -3,18 +3,19 @@
  * firestore.rules is what enforces who sees what; see the community block there.
  */
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, query, serverTimestamp,
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp,
   setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import app, { db } from './firebase';
-import { CommunityMember, CommunityMessage, MemberStatus } from '../types';
+import { Charge, ChargeKind, ChargeStatus, CommunityMember, CommunityMessage, MemberStatus, Synagogue } from '../types';
 
 /** Bump when the consent text in CommunitySection changes. */
-export const CONSENT_VERSION = 1;
+export const CONSENT_VERSION = 2;
 
 const members = (synId: string) => collection(db, 'synagogues', synId, 'members');
 const member = (synId: string, id: string) => doc(db, 'synagogues', synId, 'members', id);
+const charges = (synId: string) => collection(db, 'synagogues', synId, 'charges');
 
 /** Whether this account runs the community. Anyone else is refused the read. */
 export async function isCommunityAdmin(synId: string, uid: string): Promise<boolean> {
@@ -59,8 +60,13 @@ export const addManualMember = (synId: string, displayName: string, phone: strin
   });
 
 /** Approve a request from someone who was already typed in by hand: one record remains. */
-export function approveAndMerge(synId: string, request: CommunityMember, manual: CommunityMember) {
+export async function approveAndMerge(synId: string, request: CommunityMember, manual: CommunityMember) {
+  // What they owed under the typed-in record moves with them.
+  const owed = await getDocs(query(charges(synId), where('memberId', '==', manual.id)));
   const batch = writeBatch(db);
+  owed.docs.forEach((d) => batch.update(d.ref, {
+    memberId: request.id, memberUid: request.uid, updatedAt: serverTimestamp(),
+  }));
   batch.update(member(synId, request.id), {
     status: 'active',
     groups: manual.groups,
@@ -89,3 +95,40 @@ export async function sendCommunityMessage(
   const res = await call({ synagogueId, title, body, memberIds });
   return res.data as { recipients: number };
 }
+
+/** A member's own charges; `uid` null is the admin's view of them all. Newest first. */
+export function watchCharges(synId: string, uid: string | null, cb: (list: Charge[]) => void) {
+  const q = uid ? query(charges(synId), where('memberUid', '==', uid)) : charges(synId);
+  return onSnapshot(q, (s) => cb(
+    s.docs.map((d) => ({ id: d.id, ...d.data() } as Charge)).sort((a, b) => b.date.localeCompare(a.date)),
+  ), () => cb([]));
+}
+
+export const addCharge = (
+  synId: string, createdBy: string, to: CommunityMember,
+  charge: { kind: ChargeKind; amountAgorot: number; date: string; note: string },
+) => addDoc(charges(synId), {
+  ...charge, memberId: to.id, memberUid: to.uid, memberName: to.displayName,
+  status: 'open', createdBy, createdAt: serverTimestamp(),
+});
+
+export const setChargeStatus = (synId: string, id: string, status: ChargeStatus) =>
+  updateDoc(doc(charges(synId), id), {
+    status, updatedAt: serverTimestamp(), ...(status === 'paid' ? { paidAt: serverTimestamp() } : {}),
+  });
+
+/** The member says they paid; the gabbai confirms. */
+export const reportPaid = (synId: string, id: string) =>
+  updateDoc(doc(charges(synId), id), { status: 'reported', reportedAt: serverTimestamp() });
+
+export async function sendPaymentReminder(synagogueId: string, memberIds: string[]): Promise<{ recipients: number }> {
+  const call = httpsCallable(getFunctions(app, 'europe-west1'), 'sendCommunityMessage');
+  const res = await call({ synagogueId, memberIds, kind: 'reminder' });
+  return res.data as { recipients: number };
+}
+
+export const watchCommunitySynagogues = (cb: (list: Synagogue[]) => void) =>
+  onSnapshot(query(collection(db, 'synagogues'), where('communityEnabled', '==', true)),
+    (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() } as Synagogue))
+      .sort((a, b) => a.name.localeCompare(b.name, 'he'))),
+    () => cb([]));

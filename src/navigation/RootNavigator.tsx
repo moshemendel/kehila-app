@@ -28,6 +28,7 @@ import EventDetailScreen           from '../screens/main/EventDetailScreen';
 import MyEventsScreen              from '../screens/main/MyEventsScreen';
 import ManageSynagogueScreen      from '../screens/admin/ManageSynagogueScreen';
 import ManageCommunityScreen      from '../screens/admin/ManageCommunityScreen';
+import ManageChargesScreen        from '../screens/admin/ManageChargesScreen';
 import ManageAppointmentsScreen   from '../screens/admin/ManageAppointmentsScreen';
 import ManageBusinessScreen from '../screens/admin/ManageBusinessScreen';
 import ManageKosherScreen     from '../screens/admin/ManageKosherScreen';
@@ -316,9 +317,14 @@ export default function RootNavigator() {
         options={{ ...header(Colors.primary), title: tr("ניהול בית כנסת"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
+        name="ManageCharges"
+        component={ManageChargesScreen}
+        options={{ ...header(Colors.primary), title: 'עליות ונדרים', contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
         name="ManageCommunity"
         component={ManageCommunityScreen}
-        options={{ ...header(Colors.primary), title: 'ניהול הקהילה', contentStyle: stackContentStyle }}
+        options={{ ...header(Colors.primary), title: 'ניהול בית הכנסת', contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageBusiness"

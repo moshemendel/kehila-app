@@ -1591,9 +1591,9 @@ function Field({ label, value, onChangeText, placeholder, multiline }: {
 }
 
 // ─── Edit form ────────────────────────────────────────────────────────────────
-function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName }: {
+function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName, initialSection }: {
   syn: Synagogue; onBack: () => void; onDirtyChange: (dirty: boolean) => void;
-  isDemo: boolean; userId: string; userName: string;
+  isDemo: boolean; userId: string; userName: string; initialSection?: EditSectionKey;
 }) {
   const { appUser } = useAuth();
   // Content authority or the city's synagogue_manager — mirrors the two
@@ -1736,6 +1736,14 @@ function EditForm({ syn, onBack, onDirtyChange, isDemo, userId, userName }: {
     scrollRef.current?.scrollTo({ y: Math.max(0, contentY.current + y - barHeight.current - 4), animated: true });
     setTimeout(() => { jumping.current = false; }, 600);
   }
+
+  // Arriving from a management tile: go to its section, once the form has laid out.
+  useEffect(() => {
+    if (!initialSection) return;
+    const timer = setTimeout(() => jumpTo(initialSection), 400);
+    return () => clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSection]);
 
   function onEditScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
     if (jumping.current) return;
@@ -2639,6 +2647,7 @@ export default function ManageSynagogueScreen() {
         isDemo={isDemo}
         userId={appUser?.uid ?? ''}
         userName={appUser?.displayName ?? ''}
+        initialSection={route.params?.section}
       />
     );
   }

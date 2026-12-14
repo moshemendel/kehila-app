@@ -7,7 +7,7 @@ import { Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { useFavorites } from '../../context/FavoritesContext';
-import { useSynagoguesFeed } from '../../context/SynagoguesContext';
+import { useCommunitySynagogues } from '../../hooks/useCommunitySynagogues';
 import { isCommunityAdmin, watchMembers } from '../../services/community';
 import type { Synagogue } from '../../types';
 import { Colors } from '../../utils/theme';
@@ -15,15 +15,15 @@ import HomeCardShell, { homeCardText } from './HomeCardShell';
 
 export default function CommunityAdminCard() {
   const { firebaseUser, appUser, isGuest, isDemo } = useAuth();
-  const { synagogues } = useSynagoguesFeed();
   const { isFavorite } = useFavorites();
   const [mine, setMine] = useState<Synagogue[]>([]);
   const uid = !isGuest && !isDemo ? firebaseUser?.uid : undefined;
+  const synagogues = useCommunitySynagogues(!!uid);
 
   // Only the list of admins says who they are, and it is read one synagogue at a
   // time, so ask just about the ones this account manages or has starred.
   const candidates = uid
-    ? synagogues.filter((s) => s.communityEnabled && (appUser?.managedSynagogueIds?.includes(s.id) || isFavorite(s.id)))
+    ? synagogues.filter((s) => appUser?.managedSynagogueIds?.includes(s.id) || isFavorite(s.id))
     : [];
   const key = candidates.map((s) => s.id).join();
 
@@ -52,10 +52,10 @@ function Card({ syn }: { syn: Synagogue }) {
   const open = () => navigation.navigate('ManageCommunity', { synagogueId: syn.id });
 
   return (
-    <HomeCardShell color={Colors.primary} caption="ניהול הקהילה" onPress={open} onLongPress={open}>
+    <HomeCardShell color={Colors.primary} caption="ניהול בית הכנסת" onPress={open} onLongPress={open}>
       <Text style={[homeCardText.big, { color: Colors.text }]}>{syn.name}</Text>
       <Text style={homeCardText.detail}>
-        {waiting === 0 ? 'שליחת הודעה וניהול חברים' : waiting === 1 ? 'בקשת הצטרפות אחת ממתינה' : `${waiting} בקשות הצטרפות ממתינות`}
+        {waiting === 0 ? 'זמנים, שיעורים, מודעות והקהילה' : waiting === 1 ? 'בקשת הצטרפות אחת ממתינה' : `${waiting} בקשות הצטרפות ממתינות`}
       </Text>
     </HomeCardShell>
   );

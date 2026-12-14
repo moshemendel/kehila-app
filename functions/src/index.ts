@@ -500,6 +500,9 @@ export const deleteMyAccount = onCall({ region: REGION, timeoutSeconds: 300 }, a
       await syn.ref.collection('members').doc(uid).delete().catch(() => undefined);
       await syn.ref.collection('private').doc('community')
         .update({ adminUids: FieldValue.arrayRemove(uid) }).catch(() => undefined);
+      // Charges stay as the shul's own record, no longer tied to an account.
+      const charges = await syn.ref.collection('charges').where('memberUid', '==', uid).get();
+      await Promise.all(charges.docs.map((c) => c.ref.update({ memberUid: null })));
       const messages = await syn.ref.collection('messages').where('recipientUids', 'array-contains', uid).get();
       await Promise.all(messages.docs.map((m) => m.ref.update({ recipientUids: FieldValue.arrayRemove(uid) })));
     }

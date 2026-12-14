@@ -898,6 +898,24 @@ export interface CommunityMember {
   groups: string[];
 }
 
+export type ChargeKind = 'aliyah' | 'neder' | 'dues' | 'other';
+export type ChargeStatus = 'open' | 'reported' | 'paid' | 'cancelled';
+
+/** synagogues/{id}/charges/{id} */
+export interface Charge {
+  id: string;
+  memberId: string;
+  memberUid: string | null;
+  /** Kept on the charge: it outlives the member record. */
+  memberName: string;
+  kind: ChargeKind;
+  amountAgorot: number;
+  /** YYYY-MM-DD */
+  date: string;
+  note: string;
+  status: ChargeStatus;
+}
+
 /** synagogues/{id}/messages/{id} */
 export interface CommunityMessage {
   id: string;

@@ -533,6 +533,35 @@ service cloud.firestore {
         allow delete: if (isSignedIn() && request.auth.uid == memberId) || communityAdmin();
       }
 
+      // Aliyot, nedarim and dues. The record is the shul's: it is cancelled,
+      // never deleted. The member it is on may read it and say they have paid.
+      match /charges/{chargeId} {
+        // The account on a charge must be the one on the member record, so a
+        // debt cannot be hung on an arbitrary account.
+        function validCharge(data) {
+          return data.keys().hasOnly(['memberId', 'memberUid', 'memberName', 'kind', 'amountAgorot', 'date', 'note',
+                                      'status', 'createdBy', 'createdAt', 'updatedAt', 'paidAt', 'reportedAt'])
+            && data.kind in ['aliyah', 'neder', 'dues', 'other']
+            && data.status in ['open', 'reported', 'paid', 'cancelled']
+            && data.amountAgorot is int && data.amountAgorot > 0 && data.amountAgorot <= 10000000
+            && data.memberName is string && data.memberName.size() <= 60
+            && data.note is string && data.note.size() <= 200
+            && data.date is string && data.date.size() == 10
+            && get(/databases/$(database)/documents/synagogues/$(synId)/members/$(data.memberId)).data.uid == data.memberUid;
+        }
+        allow read: if communityAdmin() || (isSignedIn() && resource.data.memberUid == request.auth.uid);
+        allow create: if communityAdmin() && validCharge(request.resource.data)
+          && request.resource.data.status == 'open' && request.resource.data.createdBy == request.auth.uid;
+        allow update: if (communityAdmin()
+            && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt', 'updatedAt'])
+                || validCharge(request.resource.data))
+            && request.resource.data.status in ['open', 'reported', 'paid', 'cancelled'])
+          || (isSignedIn() && resource.data.memberUid == request.auth.uid
+            && resource.data.status == 'open' && request.resource.data.status == 'reported'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reportedAt']));
+        allow delete: if false;
+      }
+
       // Written only by sendCommunityMessage, which also pushes it.
       match /messages/{messageId} {
         allow read: if (isSignedIn() && request.auth.uid in resource.data.recipientUids) || communityAdmin();

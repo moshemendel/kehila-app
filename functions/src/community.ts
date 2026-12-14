@@ -18,12 +18,15 @@ export const communityMessageFunction = (push: Push) => onCall({ region: REGION 
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'יש להתחבר.');
 
-  const { synagogueId, title, body, memberIds } = (request.data ?? {}) as {
-    synagogueId?: unknown; title?: unknown; body?: unknown; memberIds?: unknown;
+  const { synagogueId, title, body, memberIds, kind } = (request.data ?? {}) as {
+    synagogueId?: unknown; title?: unknown; body?: unknown; memberIds?: unknown; kind?: unknown;
   };
+  // A payment reminder is worded here, never by the caller: it lands on a lock
+  // screen, so it names no amount and no debt.
+  const reminder = kind === 'reminder';
   const text = (v: unknown, max: number) => (typeof v === 'string' && v.trim().length <= max ? v.trim() : '');
-  const cleanTitle = text(title, 60);
-  const cleanBody = text(body, 500);
+  const cleanTitle = reminder ? 'עדכון מבית הכנסת' : text(title, 60);
+  const cleanBody = reminder ? 'יש לך עדכון מבית הכנסת. הפרטים באפליקציה.' : text(body, 500);
   if (typeof synagogueId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(synagogueId) || !cleanTitle || !cleanBody) {
     throw new HttpsError('invalid-argument', 'חסרים כותרת או תוכן, או שהם ארוכים מדי.');
   }
@@ -41,9 +44,9 @@ export const communityMessageFunction = (push: Push) => onCall({ region: REGION 
     throw new HttpsError('failed-precondition', 'לא שולחים הודעות בשבת ובחג.');
   }
 
-  const sentToday = await synRef.collection('messages')
-    .where('createdAt', '>', Timestamp.fromMillis(Date.now() - 24 * 60 * 60 * 1000)).count().get();
-  if (sentToday.data().count >= DAILY_LIMIT) {
+  const lastDay = await synRef.collection('messages')
+    .where('createdAt', '>', Timestamp.fromMillis(Date.now() - 24 * 60 * 60 * 1000)).get();
+  if (!reminder && lastDay.docs.filter((d) => d.data().kind !== 'reminder').length >= DAILY_LIMIT) {
     throw new HttpsError('resource-exhausted', `אפשר לשלוח עד ${DAILY_LIMIT} הודעות ביממה.`);
   }
 
@@ -51,16 +54,28 @@ export const communityMessageFunction = (push: Push) => onCall({ region: REGION 
   // narrow it. Members typed in by hand have no account to deliver to.
   const active = await synRef.collection('members').where('status', '==', 'active').get();
   const wanted = Array.isArray(memberIds) ? new Set(memberIds as string[]) : null;
-  const recipientUids = active.docs
+  let recipientUids = active.docs
     .filter((d) => !wanted || wanted.has(d.id))
     .map((d) => d.data().uid as string | null)
     .filter((u): u is string => !!u);
+  if (reminder) {
+    // Only to someone who owes, and at most once a day each.
+    const open = await synRef.collection('charges').where('status', '==', 'open').get();
+    const owing = new Set(open.docs.map((d) => d.data().memberUid as string | null));
+    const reminded = new Set(lastDay.docs.filter((d) => d.data().kind === 'reminder')
+      .flatMap((d) => d.data().recipientUids as string[]));
+    recipientUids = recipientUids.filter((u) => owing.has(u) && !reminded.has(u));
+    if (recipientUids.length === 0) {
+      throw new HttpsError('failed-precondition', 'אין למי לשלוח: אין חוב פתוח, או שכבר נשלחה תזכורת היום.');
+    }
+  }
   if (recipientUids.length === 0) {
     throw new HttpsError('failed-precondition', 'אין בין הנמענים מתפללים עם האפליקציה.');
   }
 
   await synRef.collection('messages').add({
     title: cleanTitle, body: cleanBody, recipientUids, createdBy: uid,
+    kind: reminder ? 'reminder' : 'message',
     createdAt: FieldValue.serverTimestamp(),
   });
   const devices = await push(recipientUids, `${syn.data()?.name ?? 'בית הכנסת'}: ${cleanTitle}`, cleanBody,
