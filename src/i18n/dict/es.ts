@@ -28,6 +28,7 @@ const dict: Record<string, string> = {
   "בישול ישראל": "Bishul Israel",
   "גלאט": "Glatt",
   "חייג": "Llamar",
+  "תרומה ותשלום": "Donar y pagar",
   "ניווט": "Cómo llegar",
   "אתר": "Sitio web",
   "עריכת מיקום": "Editar ubicación",

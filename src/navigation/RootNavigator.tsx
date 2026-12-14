@@ -14,6 +14,7 @@ import CityGpsPrompt from '../components/CityGpsPrompt';
 import GuestCityBootstrap from '../components/GuestCityBootstrap';
 import { useFirstRunAuthPrompt } from '../hooks/useFirstRunAuthPrompt';
 import { useInviteLinks } from '../hooks/useInviteLinks';
+import { useSynagogueLinks } from '../hooks/useSynagogueLinks';
 import InviteScreen from '../screens/auth/InviteScreen';
 import CreateInviteScreen from '../screens/admin/CreateInviteScreen';
 import AuthNavigator from './AuthNavigator';
@@ -154,6 +155,8 @@ export default function RootNavigator() {
   const showSplash = useSplashHold(loading || firstRun.pending);
   // Invitation links (kehila://invite/<token>): see the hook for the flow.
   useInviteLinks(!showSplash);
+  // A synagogue's barcode (https://kehila-app.com/s/<id>).
+  useSynagogueLinks(!showSplash);
 
   if (showSplash) return <AppLoadingScreen />;
   mark('splash cleared — first real screen');

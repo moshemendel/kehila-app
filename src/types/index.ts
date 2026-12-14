@@ -473,6 +473,9 @@ export interface Synagogue {
   gabbaim?: { name: string; phone?: string | null }[];
   wazeLink?: string;
   navigationNote?: string;
+  /** The shul's page on kehilink.com. Money goes there, so only super_admin
+   *  writes it (firestore.rules). */
+  kehilinkSlug?: string | null;
   /**
    * Which custom this shul follows for when selichot begin. Stored as the
    * custom rather than a date so it is re-derived every year — a stored date

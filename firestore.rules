@@ -470,8 +470,14 @@ service cloud.firestore {
     // ── Synagogues — public read; gabbai/admin write ─────────────────────────
     match /synagogues/{synId} {
       allow read: if true;
-      allow create: if managesSynagogue(synId, request.resource.data.cityId);
-      allow update, delete: if managesSynagogue(synId, resource.data.cityId);
+      // kehilinkSlug decides where the shul's "donate and pay" button sends
+      // money, so whoever runs the shul may edit everything except it.
+      allow create: if managesSynagogue(synId, request.resource.data.cityId)
+                    && (isSuperAdminRole() || request.resource.data.get('kehilinkSlug', null) == null);
+      allow update: if managesSynagogue(synId, resource.data.cityId)
+                    && (isSuperAdminRole()
+                        || request.resource.data.get('kehilinkSlug', null) == resource.data.get('kehilinkSlug', null));
+      allow delete: if managesSynagogue(synId, resource.data.cityId);
     }
 
     // ── Event halls without a kashrut certificate ────────────────────────────
