@@ -216,6 +216,23 @@ export const onCommunityJoinRequest = onDocumentCreated(
   },
 );
 
+/** The gabbai approved the request: the member is told. A refusal is left unannounced. */
+export const onCommunityMemberApproved = onDocumentUpdated(
+  { document: 'synagogues/{synId}/members/{memberId}', region: FIRESTORE_REGION },
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (before?.status !== 'pending' || after?.status !== 'active' || !after.uid) return;
+    const syn = await db.collection('synagogues').doc(event.params.synId).get();
+    await sendExpoPush(
+      await tokensForUids([after.uid]),
+      `${syn.data()?.name ?? 'בית הכנסת'}: ההצטרפות אושרה`,
+      'ברוכים הבאים לקהילה',
+      { screen: 'SynagogueDetail', params: { synagogueId: event.params.synId } },
+    );
+  },
+);
+
 // ── Trigger ─────────────────────────────────────────────────────────────────
 
 export const onContentReportCreated = onDocumentCreated(
