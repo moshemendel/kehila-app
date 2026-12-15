@@ -10,6 +10,8 @@ const dict: Record<string, string> = {
   "צמחוני": "Végétarien",
   "ללא גלוטן": "Sans gluten",
   "בשרי / חלבי": "Viande / lait",
+  "סוג כשרות": "Type de cacherout",
+  "רמת כשרות": "Niveau de cacherout",
   "אפשרויות": "Options",
   "שדה חסר": "Champ manquant",
   "יש למלא: {{label}}": "Veuillez renseigner : {{label}}",
