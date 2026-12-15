@@ -115,7 +115,7 @@ export default function BusinessesScreen() {
     return () => sub.remove();
   }, [canGoBack]));
 
-  const matchesSearch = (r: { name: string; address?: string }) => r.name.includes(search) || !!r.address?.includes(search);
+  const matchesSearch = (r: { name: string; address?: string }) => (r.name ?? '').includes(search) || !!r.address?.includes(search);
 
   // ── Map region ────────────────────────────────────────────────────────────
   const mapRegion = useMemo<Region>(() => {
@@ -233,7 +233,7 @@ export default function BusinessesScreen() {
     })
     .sort((a, b) => {
       if (sort === 'distance') { const da = getDist(a), db = getDist(b); if (da !== null && db !== null) return da - db; }
-      return a.name.localeCompare(b.name, 'he');
+      return (a.name ?? '').localeCompare(b.name ?? '', 'he');
     });
 
   // A certificate or food-type filter asks for something a hall without a
@@ -391,7 +391,7 @@ export default function BusinessesScreen() {
               </View>
             ) : (
               <>
-                {shown.filter(matchesSearch).sort((a, b) => a.name.localeCompare(b.name, 'he')).map((r) => (
+                {shown.filter(matchesSearch).sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'he')).map((r) => (
                   <View key={r.id} style={s.cardWrap}>
                     <BusinessCard business={r} onPress={() => navigation.navigate('BusinessDetail', { businessId: r.id })} />
                   </View>
