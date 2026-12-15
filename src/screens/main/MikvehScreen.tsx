@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
   View, Text, ScrollView, StyleSheet,
-  TextInput, TouchableOpacity, ActivityIndicator, Animated,
+  TextInput, TouchableOpacity, ActivityIndicator, Animated, BackHandler,
 } from 'react-native';
 import { AppAlert as Alert } from '../../components/AppAlert';
 
@@ -21,9 +21,13 @@ import { Colors, Spacing, Radius } from '../../utils/theme';
 import { haversineKm, formatDist } from '../../utils/location';
 import { tr } from '../../i18n/tr';
 import { fwdIcon } from '../../i18n';
+import type { MikvehAudience } from '../../types';
+import { MIKVEH_AUDIENCES, mikvehAudienceLabel, mikvehAudiences } from '../../utils/mikveh';
 
-const TYPE_LABELS: Record<string, string> = {
-  get women() { return tr("👩 נשים"); }, get men() { return tr("👨 גברים"); }, get both() { return tr("♾ שניהם"); },
+// The tile that lists every mikveh, whoever it serves.
+type Tile = MikvehAudience | 'all';
+const TILE_ICON: Record<Tile, keyof typeof Ionicons.glyphMap> = {
+  women: 'woman-outline', men: 'man-outline', kelim: 'restaurant-outline', all: 'water-outline',
 };
 
 const DEFAULT_REGION: Region = {
@@ -47,9 +51,11 @@ export default function MikvehScreen() {
   const { mikvaot, loading, error } = useMikvaot(cityId, focused);
   const { city } = useCity(cityId);
 
-  const [filters,    setFilters]    = useState<Record<string, string[]>>({ type: [], neighborhood: [] });
+  const [filters,    setFilters]    = useState<Record<string, string[]>>({ neighborhood: [] });
   const [search,     setSearch]     = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  // Which tile is open; null = the tiles themselves.
+  const [tile,       setTile]       = useState<Tile | null>(null);
   const [sort,       setSort]       = useState<'alpha' | 'distance'>('alpha');
   const [userLoc,    setUserLoc]    = useState<{ lat: number; lon: number } | null>(null);
   const [locLoading, setLocLoading] = useState(false);
@@ -135,10 +141,24 @@ export default function MikvehScreen() {
   };
 
   // ── Filter options ─────────────────────────────────────────────────────────
-  const typeOptions = useMemo(() => {
-    const types = new Set(mikvaot.map((m) => m.type));
-    return ['women', 'men', 'both'].filter((t) => types.has(t as any)).map((t) => ({ key: t, label: TYPE_LABELS[t] }));
+  // One tile per kind of mikveh the city actually has, then "all". A city with
+  // a single kind skips the tiles: a hub with one button is just a detour.
+  const tiles = useMemo(() => {
+    const present = MIKVEH_AUDIENCES.filter((a) => mikvaot.some((m) => mikvehAudiences(m).includes(a)));
+    return present.length > 1 ? ([...present, 'all'] as Tile[]) : [];
   }, [mikvaot]);
+  const countIn = (t: Tile) => t === 'all' ? mikvaot.length : mikvaot.filter((m) => mikvehAudiences(m).includes(t)).length;
+  const activeTile: Tile | null = tiles.length === 0 ? 'all' : tile;
+  const hub = !loading && !error && activeTile === null && mikvaot.length > 0;
+  const canGoBack = tiles.length > 0 && activeTile !== null;
+
+  function openTile(t: Tile | null) { setTile(t); setSelectedId(null); setSearch(''); setSearchOpen(false); setViewMode('list'); }
+
+  useEffect(() => {
+    if (!canGoBack || !focused) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { openTile(null); return true; });
+    return () => sub.remove();
+  }, [canGoBack, focused]);
 
   const neighborhoodOptions = useMemo(() => {
     const set = new Set<string>();
@@ -148,7 +168,7 @@ export default function MikvehScreen() {
 
   const visible = mikvaot
     .filter((m) => {
-      if (filters.type.length > 0 && !filters.type.includes(m.type)) return false;
+      if (activeTile && activeTile !== 'all' && !mikvehAudiences(m).includes(activeTile)) return false;
       if (filters.neighborhood.length > 0 && !filters.neighborhood.includes(m.neighborhood ?? '')) return false;
       if (search && !m.name.includes(search) && !m.address.includes(search)) return false;
       return true;
@@ -168,8 +188,10 @@ export default function MikvehScreen() {
       <ScreenHeader
         color={Colors.mikveh}
         title={tr("מקוואות")}
-        titleSuffix={loading ? undefined : `(${visible.length})`}
-        actions={
+        subtitle={activeTile && activeTile !== 'all' && tiles.length > 0 ? mikvehAudienceLabel(activeTile) : undefined}
+        titleSuffix={loading || hub ? undefined : `(${visible.length})`}
+        onBack={canGoBack ? () => openTile(null) : undefined}
+        actions={hub ? undefined : (
           <>
             {/* Map / List toggle */}
             <HeaderButton
@@ -183,7 +205,7 @@ export default function MikvehScreen() {
               onPress={() => { setSearchOpen((o) => !o); if (searchOpen) setSearch(''); }}
             />
           </>
-        }
+        )}
       />
 
       {/* ── Search bar ────────────────────────────────────────────────────── */}
@@ -203,11 +225,10 @@ export default function MikvehScreen() {
       )}
 
       {/* ── Filters ───────────────────────────────────────────────────────── */}
-      <FilterBar
+      {!hub && <FilterBar
         values={filters}
         onChange={(key, val) => setFilters((p) => ({ ...p, [key]: val }))}
         filters={[
-          { key: 'type', label: tr("סוג"), options: typeOptions, multiSelect: false, activeColor: Colors.mikveh },
           ...(neighborhoodOptions.length > 0
             ? [{ key: 'neighborhood', label: tr("שכונה"), options: neighborhoodOptions, activeColor: Colors.mikveh }]
             : []),
@@ -226,13 +247,32 @@ export default function MikvehScreen() {
             </TouchableOpacity>
           </View>
         }
-      />
+      />}
 
       {/* ── Content ───────────────────────────────────────────────────────── */}
       {loading ? (
         <ActivityIndicator color={Colors.mikveh} style={{ marginTop: 60 }} size="large" />
       ) : error ? (
         <Text style={s.errorText}>{tr("שגיאה בטעינת הנתונים:")}{' '}{error}</Text>
+      ) : hub ? (
+
+        /* ── TILES — one big button per kind of mikveh ── */
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: Spacing.md, paddingBottom: bottom + 48 }}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={s.grid}>
+            {tiles.map((t) => (
+              <TouchableOpacity key={t} style={s.bigBtn} onPress={() => openTile(t)} activeOpacity={0.8} accessibilityRole="button">
+                <Ionicons name={TILE_ICON[t]} size={34} color={Colors.mikveh} />
+                <Text style={s.bigBtnTxt}>{t === 'all' ? tr("כל המקוואות") : mikvehAudienceLabel(t)}</Text>
+                <Text style={s.bigBtnCount}>{countIn(t)}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </ScrollView>
+
       ) : viewMode === 'list' ? (
 
         /* ── LIST MODE ── */
@@ -242,7 +282,7 @@ export default function MikvehScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {!!city?.taharaRabbis?.length && (
+          {!!city?.taharaRabbis?.length && (activeTile === 'women' || activeTile === 'all') && (
             <TouchableOpacity style={s.rabbisBtn} onPress={() => navigation.navigate('TaharaRabbis')} activeOpacity={0.8}>
               <Ionicons name="people-outline" size={20} color={Colors.white} />
               <Text style={s.rabbisTxt}>{tr("מורי הוראה לבדיקת מראות")}</Text>
@@ -339,6 +379,11 @@ const s = StyleSheet.create({
   sortTxtActive: { color: Colors.white },
 
   errorText: { textAlign: 'center', color: Colors.danger, marginTop: 40, padding: Spacing.md },
+
+  grid:        { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  bigBtn:      { flexBasis: '47%', flexGrow: 1, minHeight: 128, alignItems: 'center', justifyContent: 'center', gap: 8, padding: Spacing.sm, backgroundColor: Colors.cardBackground, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
+  bigBtnTxt:   { fontSize: 15, fontWeight: '800', color: Colors.text, textAlign: 'center' },
+  bigBtnCount: { fontSize: 12, color: Colors.textMuted },
 
   // ── List mode ─────────────────────────────────────────────────────────────
   cardWrap:  { marginBottom: Spacing.sm },

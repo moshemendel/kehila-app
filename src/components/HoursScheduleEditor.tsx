@@ -4,7 +4,8 @@ import { AppAlert as Alert } from './AppAlert';
 
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
-import { DayKey, HoursBlock, HoursTiming, ZmanimAnchor } from '../types';
+import { DayKey, HoursBlock, HoursDayKey, HoursTiming, ZmanimAnchor } from '../types';
+import { HOLIDAY_DAY_LABEL } from '../utils/yomtov';
 import { formatAnchorFormula, SEASON_LABEL } from '../utils/prayerUtils';
 import TimePicker from './TimePicker';
 import Dropdown from './Dropdown';
@@ -13,6 +14,11 @@ import { tr } from '../i18n/tr';
 const DAY_CHIPS: [DayKey, string][] = [
   ['sunday',    "א'"], ['monday',   "ב'"], ['tuesday',  "ג'"], ['wednesday', "ד'"],
   ['thursday',  "ה'"], ['friday',   "ו'"], ['saturday', "ש'"],
+];
+
+// Only offered where it makes sense (a mikveh): the evening before a Yom Tov and the one it ends.
+const HOLIDAY_CHIPS: [HoursDayKey, string][] = [
+  ['erevChag', HOLIDAY_DAY_LABEL.erevChag], ['motzeiChag', HOLIDAY_DAY_LABEL.motzeiChag],
 ];
 
 const ANCHOR_OPTIONS: { key: ZmanimAnchor; label: string }[] = [
@@ -142,6 +148,8 @@ export interface HoursScheduleEditorProps {
   onChange: (blocks: HoursBlock[]) => void;
   /** Offer separate summer / winter-clock hours. */
   seasons?: boolean;
+  /** Offer "ערב יו\"ט" and "מוצאי יו\"ט" next to the weekdays. */
+  holidays?: boolean;
 }
 
 // Flexible opening-hours editor: each block is a time range applied to
@@ -150,7 +158,8 @@ export interface HoursScheduleEditorProps {
 // boundary (start/end) can independently be a fixed clock time or relative
 // to a halachic anchor (e.g. "30 min before sunset"), mirroring the anchor
 // model already used for synagogue prayer times.
-export default function HoursScheduleEditor({ value, onChange, seasons }: HoursScheduleEditorProps) {
+export default function HoursScheduleEditor({ value, onChange, seasons, holidays }: HoursScheduleEditorProps) {
+  const dayChips: [HoursDayKey, string][] = holidays ? [...DAY_CHIPS, ...HOLIDAY_CHIPS] : DAY_CHIPS;
   const [draft, setDraft] = useState<HoursBlock | null>(null);
   const [side, setSide] = useState<'summer' | 'winter'>('summer');
   // The hours the two boundary editors show and change.
@@ -179,7 +188,7 @@ export default function HoursScheduleEditor({ value, onChange, seasons }: HoursS
     editBlock({ id: makeId(), days: [], start: '18:00', end: '22:00' });
   }
 
-  function toggleDay(day: DayKey) {
+  function toggleDay(day: HoursDayKey) {
     if (!draft) return;
     setDraft({
       ...draft,
@@ -219,8 +228,8 @@ export default function HoursScheduleEditor({ value, onChange, seasons }: HoursS
       {value.map((block) => (
         <View key={block.id} style={s.blockRow}>
           <View style={s.blockDays}>
-            {DAY_CHIPS.map(([key, label]) => (
-              <View key={key} style={[s.dayDot, block.days.includes(key) && s.dayDotOn]}>
+            {dayChips.filter(([key]) => !HOLIDAY_CHIPS.some(([h]) => h === key) || block.days.includes(key)).map(([key, label]) => (
+              <View key={key} style={[s.dayDot, key.endsWith('Chag') && s.dayDotWide, block.days.includes(key) && s.dayDotOn]}>
                 <Text style={[s.dayDotTxt, block.days.includes(key) && s.dayDotTxtOn]}>{tr(label)}</Text>
               </View>
             ))}
@@ -239,12 +248,12 @@ export default function HoursScheduleEditor({ value, onChange, seasons }: HoursS
         <View style={s.draftCard}>
           <Text style={s.draftLabel}>{tr("ימים")}</Text>
           <View style={s.draftDaysRow}>
-            {DAY_CHIPS.map(([key, label]) => {
+            {dayChips.map(([key, label]) => {
               const active = draft.days.includes(key);
               return (
                 <TouchableOpacity
                   key={key}
-                  style={[s.dayChip, active && s.dayChipOn]}
+                  style={[s.dayChip, key.endsWith('Chag') && s.dayChipWide, active && s.dayChipOn]}
                   onPress={() => toggleDay(key)}
                   activeOpacity={0.75}
                 >
@@ -339,6 +348,7 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: Colors.background, borderWidth: 1, borderColor: Colors.border,
   },
+  dayDotWide:  { width: undefined, paddingHorizontal: 6 },
   dayDotOn:    { backgroundColor: Colors.primary, borderColor: Colors.primary },
   dayDotTxt:   { fontSize: 9, fontWeight: '700', color: Colors.textMuted },
   dayDotTxtOn: { color: Colors.white },
@@ -357,6 +367,7 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     borderWidth: 1.5, borderColor: Colors.border, backgroundColor: Colors.cardBackground,
   },
+  dayChipWide: { width: undefined, paddingHorizontal: 12 },
   dayChipOn:   { backgroundColor: Colors.primary, borderColor: Colors.primary },
   dayChipTxt:  { fontSize: 12, fontWeight: '700', color: Colors.textSecondary },
   dayChipTxtOn:{ color: Colors.white },

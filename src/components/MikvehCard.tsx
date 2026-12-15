@@ -11,9 +11,7 @@ import { useAppForegroundTick } from '../hooks/useAppForegroundTick';
 import LocationEditModal from './LocationEditModal';
 import { tr } from '../i18n/tr';
 
-const TYPE_LABELS: Record<string, string> = {
-  get women() { return tr("נשים"); }, get men() { return tr("גברים"); }, get both() { return tr("גברים ונשים"); },
-};
+import { mikvehTypeLabel } from '../utils/mikveh';
 
 interface Props {
   mikveh: Mikveh;
@@ -27,7 +25,7 @@ const DAYS: DayKey[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 
 
 function getTodayHours(mikveh: Mikveh, zmanim: ReturnType<typeof useTodayZmanim>): string {
   const today = DAYS[new Date().getDay()];
-  return hoursTextForDay(mikveh.hoursSchedule, today, zmanim);
+  return hoursTextForDay(mikveh.hoursSchedule, today, zmanim, undefined, new Date());
 }
 
 export default function MikvehCard({ mikveh, distLabel, canManage, onPress, cardStyle }: Props) {
@@ -52,10 +50,10 @@ export default function MikvehCard({ mikveh, distLabel, canManage, onPress, card
     <>
       <TouchableOpacity style={[styles.card, cardStyle]} onPress={onPress} activeOpacity={0.85}>
         <View style={styles.header}>
-          <Text style={styles.emoji}>💧</Text>
+          <Ionicons name="water-outline" size={30} color={Colors.mikveh} />
           <View style={styles.info}>
             <Text style={styles.name}>{mikveh.name}</Text>
-            <Text style={styles.type}>{TYPE_LABELS[mikveh.type]}</Text>
+            <Text style={styles.type}>{mikvehTypeLabel(mikveh)}</Text>
             <Text style={styles.address}>{mikveh.address}</Text>
           </View>
           {distLabel && (
@@ -118,7 +116,6 @@ export default function MikvehCard({ mikveh, distLabel, canManage, onPress, card
 const styles = StyleSheet.create({
   card:      { ...CardShell },
   header:    { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, marginBottom: Spacing.sm },
-  emoji:     { fontSize: 30 },
   info:      { flex: 1 },
   name:      { fontSize: 16, fontWeight: '700', color: Colors.text },
   type:      { fontSize: 12, color: Colors.mikveh, fontWeight: '600', marginBottom: 2 },

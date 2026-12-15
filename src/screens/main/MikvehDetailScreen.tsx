@@ -14,7 +14,8 @@ import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import ReportListingButton from '../../components/ReportListingButton';
 import EditListingButton from '../../components/EditListingButton';
 import { useNavigateTo } from '../../hooks/useNavigateTo';
-import { Mikveh, DayKey } from '../../types';
+import { Mikveh, HoursDayKey } from '../../types';
+import { holidayDay, HOLIDAY_DAY_LABEL } from '../../utils/yomtov';
 import { getMikveh } from '../../services/mikvaot';
 import { hoursTextForDay, hasPublishedHours, hasSeasonalHours, openStatus } from '../../utils/appointmentSlots';
 import { isSummerTime, SEASON_LABEL } from '../../utils/prayerUtils';
@@ -37,14 +38,9 @@ const CIRCLE_OVERLAP = CIRCLE_OUTER / 2;
 
 // ─── Lookup tables ────────────────────────────────────────────────────────────
 
-const TYPE_ICONS: Record<string, string> = {
-  women: '👩', men: '👨', both: '♾',
-};
-const TYPE_LABELS: Record<string, string> = {
-  get women() { return tr("נשים"); }, get men() { return tr("גברים"); }, get both() { return tr("גברים ונשים"); },
-};
+import { mikvehIcon, mikvehTypeLabel, mikvehAudiences, MIKVEH_FEATURES, MIKVEH_FEATURE_ICON, mikvehFeatureLabel } from '../../utils/mikveh';
 
-const DAY_KEYS: DayKey[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const DAY_KEYS: HoursDayKey[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const DAY_HE   = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -158,7 +154,7 @@ export default function MikvehDetailScreen() {
   // ── Derived ─────────────────────────────────────────────────────────────────
   const todayIdx      = new Date().getDay();
   const todayKey      = DAY_KEYS[todayIdx];
-  const todayHours    = hoursTextForDay(mikveh.hoursSchedule, todayKey, todayZmanim);
+  const todayHours    = hoursTextForDay(mikveh.hoursSchedule, todayKey, todayZmanim, undefined, new Date());
   const hoursKnown    = hasPublishedHours(mikveh);
   const summerNow     = isSummerTime();
   const seasonal      = hasSeasonalHours(mikveh.hoursSchedule);
@@ -202,11 +198,9 @@ export default function MikvehDetailScreen() {
               <MoodImage uri={moodImage} crop={mikveh.imageCrop} />
             ) : (
               <View style={styles.moodPlaceholder}>
-                <Text style={styles.moodEmoji}>
-                  {TYPE_ICONS[mikveh.type] ?? '💧'}
-                </Text>
+                <Ionicons name={mikvehIcon(mikveh)} size={64} color={Colors.mikveh} />
                 <Text style={styles.moodTypeLabel}>
-                  {tr("מקווה")}{' '}{TYPE_LABELS[mikveh.type] ?? mikveh.type}
+                  {tr("מקווה")}{' '}{mikvehTypeLabel(mikveh)}
                 </Text>
               </View>
             )}
@@ -230,9 +224,9 @@ export default function MikvehDetailScreen() {
             <View style={styles.nameRow}>
               <View style={{ flex: 1 }}>
                 <View style={styles.typeRow}>
-                  <Text style={styles.typeIcon}>{TYPE_ICONS[mikveh.type] ?? '💧'}</Text>
+                  <Ionicons name={mikvehIcon(mikveh)} size={15} color={Colors.mikveh} />
                   <Text style={styles.typeLabel}>
-                    {tr("מקווה")}{' '}{TYPE_LABELS[mikveh.type] ?? mikveh.type}
+                    {tr("מקווה")}{' '}{mikvehTypeLabel(mikveh)}
                   </Text>
                 </View>
                 <Text style={styles.name}>{mikveh.name}</Text>
@@ -312,7 +306,7 @@ export default function MikvehDetailScreen() {
               >
                 <Ionicons name="person-outline" size={15} color={Colors.textSecondary} />
                 <Text style={styles.metaLabel}>
-                  {mikveh.type === 'women' ? tr("בלנית:") : mikveh.type === 'men' ? tr("בלן:") : tr("איש קשר:")}
+                  {(() => { const a = mikvehAudiences(mikveh); return a.length === 1 && a[0] === 'women' ? tr("בלנית:") : a.length === 1 && a[0] === 'men' ? tr("בלן:") : tr("איש קשר:"); })()}
                 </Text>
                 <Text style={styles.metaValue}>{c.name}</Text>
                 {!!c.phone && <Text style={[styles.metaValue, { color: Colors.mikveh }]}>{c.phone}</Text>}
@@ -322,6 +316,18 @@ export default function MikvehDetailScreen() {
             {/* Description */}
             {!!mikveh.description && (
               <Text style={styles.description}>{mikveh.description}</Text>
+            )}
+
+            {/* Amenity tags */}
+            {!!mikveh.features?.length && (
+              <View style={styles.featuresRow}>
+                {MIKVEH_FEATURES.filter((f) => mikveh.features!.includes(f)).map((f) => (
+                  <View key={f} style={styles.featureChip}>
+                    <Ionicons name={MIKVEH_FEATURE_ICON[f]} size={13} color={Colors.mikveh} />
+                    <Text style={styles.featureTxt}>{mikvehFeatureLabel(f)}</Text>
+                  </View>
+                ))}
+              </View>
             )}
 
             {/* Notes */}
@@ -407,10 +413,19 @@ export default function MikvehDetailScreen() {
                 ))}
               </View>
             )}
-            {DAY_KEYS.map((key, i) => {
+            {([
+              ...DAY_KEYS.map((key, i) => ({ key, i, label: `${tr("יום")} ${tr(DAY_HE[i])}` })),
+              // Yom Tov days only get a row when the mikveh has hours set for them.
+              ...(['erevChag', 'motzeiChag'] as const)
+                .filter((k) => (mikveh.hoursSchedule ?? []).some((b) => b.days.includes(k)))
+                .map((key, j) => ({ key, i: 7 + j, label: tr(HOLIDAY_DAY_LABEL[key]) })),
+            ]).map(({ key, i, label }) => {
               // The other season's week is not "today", and today's zmanim do not apply to it.
               const current = shownSummer === summerNow;
-              const isToday = current && i === todayIdx;
+              // On the eve or the close of a Yom Tov that row is today, not the weekday's.
+              const holidayToday = holidayDay(new Date());
+              const holidayHasRow = !!holidayToday && (mikveh.hoursSchedule ?? []).some((b) => b.days.includes(holidayToday));
+              const isToday = current && (i < 7 ? i === todayIdx && !holidayHasRow : key === holidayToday);
               const hours   = hoursTextForDay(mikveh.hoursSchedule, key, current ? todayZmanim : null, shownSummer);
               const closed  = hours === 'סגור';
               return (
@@ -418,7 +433,7 @@ export default function MikvehDetailScreen() {
                   <View style={styles.hoursLeft}>
                     {isToday && <View style={styles.todayDot} />}
                     <Text style={[styles.hoursDay, isToday && styles.hoursDayToday]}>
-                      {tr("יום")}{' '}{tr(DAY_HE[i])}
+                      {label}
                     </Text>
                   </View>
                   {closed ? (
@@ -490,7 +505,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap:            6,
   },
-  moodEmoji:     { fontSize: 64 },
   moodTypeLabel: { fontSize: 16, fontWeight: '700', color: Colors.mikveh },
 
   // Extra-image circles
@@ -525,7 +539,6 @@ const styles = StyleSheet.create({
   // ── Name / type row ───────────────────────────────────────────────────────
   nameRow:      { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, marginBottom: Spacing.sm },
   typeRow:      { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 },
-  typeIcon:     { fontSize: 14 },
   typeLabel:    { fontSize: 12, color: Colors.mikveh, fontWeight: '700' },
   name:         { fontSize: 22, fontWeight: '800', color: Colors.text },
   neighborhood: { fontSize: 12, color: Colors.textSecondary, marginTop: 2 },
@@ -590,6 +603,14 @@ const styles = StyleSheet.create({
     lineHeight:  20,
     marginTop:   Spacing.sm,
   },
+
+  featuresRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: Spacing.sm },
+  featureChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.mikveh + '55', backgroundColor: Colors.mikveh + '14',
+    paddingHorizontal: 10, paddingVertical: 4,
+  },
+  featureTxt: { fontSize: 12, fontWeight: '700', color: Colors.mikveh },
 
   notesBox: {
     flexDirection:   'row',

@@ -35,18 +35,20 @@ export function collectShiurim(syn: Synagogue): Shiur[] {
  * has a handful of chips instead of one per spelling; "אחר" catches the rest.
  */
 export const SHIUR_TOPICS = [
-  'גמרא', 'הלכה', 'פרשת שבוע', 'מוסר ומחשבה', 'תנ"ך', 'חסידות', 'אמונה', 'אחר',
+  'גמרא', 'דף יומי', 'הלכה', 'פרשת שבוע', 'מוסר ומחשבה', 'תנ"ך', 'חסידות', 'אמונה', 'אחר',
 ] as const;
 
 export const AUDIENCE_LABEL: Record<ShiurAudience, string> = {
   get men() { return tr('גברים'); }, get women() { return tr('נשים'); }, get all() { return tr('כולם'); },
+  get 'baalei-batim'() { return tr('בעלי בתים'); },
 };
 
 // Checked in order, first hit wins. Keywords are matched against title and
 // description, so a shiur filed before `topic` existed still lands somewhere
 // sensible instead of all piling into "אחר".
 const TOPIC_KEYWORDS: [string, RegExp][] = [
-  ['גמרא',       /גמרא|עין יעקב|גמ'|מסכת|תלמוד|דף יומי|בבא|סוגי/],
+  ['דף יומי',    /דף יומי|דף היומי|הדף היומי/],
+  ['גמרא',       /גמרא|עין יעקב|גמ'|מסכת|תלמוד|בבא|סוגי/],
   ['הלכה',       /הלכ|שולחן ערוך|שו"ע|משנה ברורה|פסק|דיני/],
   ['פרשת שבוע',  /פרשת|פרשה|פרשת השבוע|חומש|שבועית/],
   ['תנ"ך',       /תנ"ך|תנך|נביא|תהילים|ספר |נ"ך/],
@@ -56,6 +58,7 @@ const TOPIC_KEYWORDS: [string, RegExp][] = [
 ];
 
 const WOMEN_RE = /לנשים|נשים|לבנות|בנות|אמהות|אימהות/;
+const BAALEI_BATIM_RE = /בעלי[ -־]?בתים/;
 const MEN_RE   = /לגברים|גברים|לאברכים|אברכים|לבחורים|בחורים/;
 
 export function shiurTopic(sh: Shiur): string {
@@ -67,21 +70,22 @@ export function shiurTopic(sh: Shiur): string {
 
 /** Stated audience, else a best guess from the wording, else everyone. */
 export function shiurAudience(sh: Shiur): ShiurAudience {
-  if (sh.audience === 'men' || sh.audience === 'women' || sh.audience === 'all') return sh.audience;
+  if (sh.audience === 'men' || sh.audience === 'women' || sh.audience === 'all' || sh.audience === 'baalei-batim') return sh.audience;
   const hay = `${sh.title ?? ''} ${sh.description ?? ''}`;
   if (WOMEN_RE.test(hay)) return 'women';
+  if (BAALEI_BATIM_RE.test(hay)) return 'baalei-batim';
   if (MEN_RE.test(hay))   return 'men';
   return 'all';
 }
 
 /** Does a shiur for `audience` suit someone who picked `want`? 'all' fits anyone. */
 export function audienceFits(audience: ShiurAudience, want: 'men' | 'women'): boolean {
-  return audience === 'all' || audience === want;
+  return audience === 'all' || audience === want || (audience === 'baalei-batim' && want === 'men');
 }
 
 /** What sendPushToCity wants for an item's audience: 'all'/absent → no gender filter. */
 export function pushAudience(audience?: ShiurAudience): 'men' | 'women' | undefined {
-  return audience === 'men' || audience === 'women' ? audience : undefined;
+  return audience === 'men' || audience === 'women' ? audience : audience === 'baalei-batim' ? 'men' : undefined;
 }
 
 /** The audience filter an account should start with. 'any'/absent → none. */
