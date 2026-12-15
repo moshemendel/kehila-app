@@ -144,8 +144,39 @@ export async function sendPaymentReminder(synagogueId: string, memberIds: string
   return res.data as { recipients: number };
 }
 
-export const watchCommunitySynagogues = (cb: (list: Synagogue[]) => void) =>
-  onSnapshot(query(collection(db, 'synagogues'), where('communityEnabled', '==', true)),
-    (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() } as Synagogue))
-      .sort((a, b) => a.name.localeCompare(b.name, 'he'))),
-    () => cb([]));
+/**
+ * Every synagogue whose community is open. A listener that errors is dead for
+ * good, so a failure must not leave the list empty until the app restarts:
+ * keep what was shown and listen again a little later.
+ */
+export function watchCommunitySynagogues(cb: (list: Synagogue[]) => void) {
+  let stop: (() => void) | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let cancelled = false;
+  let wait = 3000;
+  const start = () => {
+    stop = onSnapshot(query(collection(db, 'synagogues'), where('communityEnabled', '==', true)),
+      (s) => {
+        wait = 3000;
+        cb(s.docs.map((d) => ({ id: d.id, ...d.data() } as Synagogue))
+          .sort((a, b) => a.name.localeCompare(b.name, 'he')));
+      },
+      () => {
+        if (cancelled) return;
+        stop?.();
+        timer = setTimeout(start, wait);
+        wait = Math.min(wait * 2, 60000);
+      });
+  };
+  start();
+  return () => { cancelled = true; stop?.(); if (timer) clearTimeout(timer); };
+}
+
+/**
+ * Whether this synagogue's community is open, straight from the server. The
+ * synagogue the page was opened with comes from the phone's stored copy of the
+ * city, which can miss a change; this is what the community block trusts.
+ */
+export function watchCommunityEnabled(synId: string, cb: (enabled: boolean) => void) {
+  return onSnapshot(doc(db, 'synagogues', synId), (s) => cb(s.exists() && s.data().communityEnabled === true), () => {});
+}

@@ -10,7 +10,7 @@ import BottomSheetModal from './BottomSheetModal';
 import MyCharges from './MyCharges';
 import { AppAlert as Alert } from './AppAlert';
 import { useAuth } from '../context/AuthContext';
-import { isCommunityAdmin, removeMember, requestToJoin, watchMembership, watchMessages } from '../services/community';
+import { isCommunityAdmin, removeMember, requestToJoin, watchCommunityEnabled, watchMembership, watchMessages } from '../services/community';
 import { CommunityMember, CommunityMessage, Synagogue } from '../types';
 import { Colors, Radius, Spacing } from '../utils/theme';
 import { dateLocale } from '../i18n';
@@ -31,7 +31,15 @@ export default function CommunitySection({ syn, color }: { syn: Synagogue; color
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const enabled = !!syn.communityEnabled && !isDemo;
+  // The stored copy of the city may be behind; the server's answer wins once it arrives.
+  const [serverEnabled, setServerEnabled] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    if (isDemo) return;
+    setServerEnabled(undefined);
+    return watchCommunityEnabled(syn.id, setServerEnabled);
+  }, [syn.id, isDemo]);
+
+  const enabled = (serverEnabled ?? !!syn.communityEnabled) && !isDemo;
   const active = membership?.status === 'active';
 
   useEffect(() => {
