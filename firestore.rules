@@ -896,6 +896,15 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ── Change log ───────────────────────────────────────────────────────────
+    // Written only by the audit triggers (Admin SDK): who changed what, and the
+    // full record of anything deleted. Read by the city's administrators; never
+    // by a client write, so an entry cannot be altered after the fact.
+    match /auditLog/{id} {
+      allow read: if isAdminOf(resource.data.cityId) || isSuperAdminRole();
+      allow write: if false;
+    }
+
     // ── Deceased registers ───────────────────────────────────────────────────
     // A copy of a burial society's public register, written weekly by the
     // syncDeceased function (Admin SDK). Public read, as on the society's own

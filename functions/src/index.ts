@@ -22,6 +22,7 @@ import { DECEASED_SOURCES, syncDeceasedSource } from './deceasedSync';
 import { createHash } from 'crypto';
 import { activeKeys, Cert, KASHRUT_PUSH_TITLE, pushBody, transitions, updateText } from './kashrutDetect';
 import { communityMessageFunction } from './community';
+export * from './auditLog';
 import { PUSH_LANGS, PushTemplate, renderPush } from './pushText';
 
 admin.initializeApp();

@@ -614,7 +614,7 @@ function CertEditor({ rest, onBack, onDelete, canEditIdentity }: {
                     </View>
                   ))}
 
-                  <Text style={s.levelsTitle}>בשרי / חלבי / פרווה</Text>
+                  <Text style={s.levelsTitle}>סוג כשרות: בשרי / חלבי / פרווה</Text>
                   <View style={s.levelsRow}>
                     {FOOD_TYPE_META.map(({ key, label, icon }) => {
                       const active = cert.foodTypes?.includes(key);

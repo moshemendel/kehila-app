@@ -339,7 +339,7 @@ export default function BusinessesScreen() {
         onChange={(key, val) => setFilters((p) => ({ ...p, [key]: val }))}
         filters={[
           ...(foodTypeOptions.length > 0
-            ? [{ key: 'foodType', label: tr("בשרי / חלבי"), options: foodTypeOptions, activeColor: Colors.kosher }]
+            ? [{ key: 'foodType', label: tr("סוג כשרות"), options: foodTypeOptions, activeColor: Colors.kosher }]
             : []),
           ...(kindOptions.length > 0
             ? [{ key: 'category', label: tr("סוג"), options: kindOptions, activeColor: Colors.kosher }]
@@ -351,7 +351,7 @@ export default function BusinessesScreen() {
             ? [{ key: 'neighborhood', label: tr("שכונה"), options: availableNeighborhoods, activeColor: Colors.kosher }]
             : []),
           ...(availableCertTags.length > 0
-            ? [{ key: 'kashrut', label: tr("כשרות"), options: availableCertTags.map((t) => ({ key: t, label: tr(t) })), activeColor: Colors.kosher }]
+            ? [{ key: 'kashrut', label: tr("רמת כשרות"), options: availableCertTags.map((t) => ({ key: t, label: tr(t) })), activeColor: Colors.kosher }]
             : []),
         ]}
         sortSlot={hallsOnly ? undefined :
