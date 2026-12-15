@@ -10,6 +10,7 @@ import { useRoute, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import { AppointmentConfig, DayKey, HoursBlock, MikvehAppointment } from '../../types';
+import { HOLIDAY_DAY_LABEL } from '../../utils/yomtov';
 import { getMikveh, updateMikveh } from '../../services/mikvaot';
 import { getAppointmentsForDay, managerCancelAppointment } from '../../services/appointments';
 import { useAuth } from '../../context/AuthContext';
@@ -258,9 +259,14 @@ export default function ManageAppointmentsScreen() {
                   </TouchableOpacity>
                 </View>
                 <View style={s.settCard}>
-                  {DAY_KEYS.map((day, i) => (
-                    <View key={day} style={[s.hoursSummaryRow, i < DAY_KEYS.length - 1 && s.dayRowBorder]}>
-                      <Text style={s.hoursSummaryDay}>{DAY_HE[i]}</Text>
+                  {[
+                    ...DAY_KEYS.map((day, i) => ({ day, label: DAY_HE[i] })),
+                    ...(['erevChag', 'motzeiChag'] as const)
+                      .filter((k) => (hoursSchedule ?? []).some((b) => b.days.includes(k)))
+                      .map((day) => ({ day, label: HOLIDAY_DAY_LABEL[day] })),
+                  ].map(({ day, label }, i, all) => (
+                    <View key={day} style={[s.hoursSummaryRow, i < all.length - 1 && s.dayRowBorder]}>
+                      <Text style={s.hoursSummaryDay}>{label}</Text>
                       <Text style={s.hoursSummaryTxt}>{hoursTextForDay(hoursSchedule, day)}</Text>
                     </View>
                   ))}

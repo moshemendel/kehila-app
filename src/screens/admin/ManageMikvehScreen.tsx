@@ -14,7 +14,8 @@ import { useCityId } from '../../hooks/useCityId';
 import { useAuth } from '../../context/AuthContext';
 import { managesContent } from '../../utils/roles';
 import { updateMikveh, addMikveh, deleteMikveh, newMikvehId } from '../../services/mikvaot';
-import { Mikveh } from '../../types';
+import { Mikveh, MikvehAudience } from '../../types';
+import { mikvehAudiences, typeFromAudiences, MIKVEH_FEATURES, mikvehFeatureLabel } from '../../utils/mikveh';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import LocationEditModal from '../../components/LocationEditModal';
 import ImageGalleryEditor from '../../components/ImageGalleryEditor';
@@ -25,10 +26,10 @@ import HoursScheduleEditor from '../../components/HoursScheduleEditor';
 import { useNeighborhoodOptions } from '../../hooks/useNeighborhoodOptions';
 import NeighborhoodPickerModal from '../../components/NeighborhoodPickerModal';
 
-const TYPE_OPTIONS: { key: Mikveh['type']; label: string }[] = [
-  { key: 'women', label: '👩 נשים' },
-  { key: 'men',   label: '👨 גברים' },
-  { key: 'both',  label: '♾ שניהם' },
+const AUDIENCE_OPTIONS: { key: MikvehAudience; label: string }[] = [
+  { key: 'women', label: 'נשים' },
+  { key: 'men',   label: 'גברים' },
+  { key: 'kelim', label: 'כלים' },
 ];
 
 // ─── Edit form ─────────────────────────────────────────────────────────────────
@@ -150,14 +151,38 @@ function EditForm({ mikveh, onBack }: { mikveh: Mikveh; onBack: () => void }) {
 
           {/* ── Type ── */}
           <View style={s.section}>
-            <Text style={s.sectionTitle}>סוג</Text>
+            <Text style={s.sectionTitle}>למי המקווה (אפשר כמה)</Text>
             <View style={s.card}>
               <View style={s.typeRow}>
-                {TYPE_OPTIONS.map(({ key, label }) => {
-                  const active = form.type === key;
+                {AUDIENCE_OPTIONS.map(({ key, label }) => {
+                  const current = mikvehAudiences(form);
+                  const active = current.includes(key);
                   return (
-                    <TouchableOpacity key={key} style={[s.typeChip, active && s.typeChipOn]} onPress={() => set('type', key)}>
+                    <TouchableOpacity key={key} style={[s.typeChip, active && s.typeChipOn]} onPress={() => {
+                      const next = active ? current.filter((a) => a !== key) : [...current, key];
+                      if (next.length === 0) return; // a mikveh serves someone
+                      setForm((p) => ({ ...p, audiences: next, type: typeFromAudiences(next) }));
+                    }}>
                       <Text style={[s.typeChipTxt, active && s.typeChipTxtOn]}>{label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+
+          {/* ── Amenity tags ── */}
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>מאפיינים</Text>
+            <View style={s.card}>
+              <View style={[s.typeRow, { flexWrap: 'wrap' }]}>
+                {MIKVEH_FEATURES.map((f) => {
+                  const current = form.features ?? [];
+                  const active = current.includes(f);
+                  return (
+                    <TouchableOpacity key={f} style={[s.typeChip, { flex: 0, paddingHorizontal: 14 }, active && s.typeChipOn]}
+                      onPress={() => set('features', active ? current.filter((x) => x !== f) : [...current, f])}>
+                      <Text style={[s.typeChipTxt, active && s.typeChipTxtOn]}>{mikvehFeatureLabel(f)}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -171,6 +196,7 @@ function EditForm({ mikveh, onBack }: { mikveh: Mikveh; onBack: () => void }) {
             <View style={s.card}>
               <HoursScheduleEditor
                 seasons
+                holidays
                 value={form.hoursSchedule ?? []}
                 onChange={(v) => set('hoursSchedule', v)}
               />
@@ -302,7 +328,9 @@ export default function ManageMikvehScreen() {
         cityId,
         name: values.name.trim(),
         address: values.address.trim(),
-        type: (values.type as Mikveh['type']) || 'women',
+        ...(values.type === 'kelim'
+          ? { type: typeFromAudiences(['kelim']), audiences: ['kelim' as const] }
+          : { type: (values.type as Mikveh['type']) || 'women', audiences: mikvehAudiences({ type: (values.type as Mikveh['type']) || 'women' }) }),
         hoursSchedule: [],
         requiresAppointment: false,
       };
@@ -327,6 +355,8 @@ export default function ManageMikvehScreen() {
       cityId: m.cityId,
       name: `${m.name} (העתק)`,
       type: m.type,
+      audiences: m.audiences,
+      features: m.features,
       address: '',
       requiresAppointment: m.requiresAppointment,
       hoursSchedule: m.hoursSchedule ?? [],
@@ -439,9 +469,10 @@ export default function ManageMikvehScreen() {
               { key: 'name', label: 'שם המקווה', placeholder: 'לדוגמה: מקווה מרכזי', required: true },
               { key: 'address', label: 'כתובת', type: 'address', required: true },
               { key: 'type', label: 'סוג', type: 'select', required: true, options: [
-                { value: 'women', label: '👩 נשים' },
-                { value: 'men',   label: '👨 גברים' },
-                { value: 'both',  label: '♾ שניהם' },
+                { value: 'women', label: 'נשים' },
+                { value: 'men',   label: 'גברים' },
+                { value: 'both',  label: 'שניהם' },
+                { value: 'kelim', label: 'כלים' },
               ] },
             ]}
           />
@@ -456,7 +487,7 @@ export default function ManageMikvehScreen() {
             <Text style={s.listCount}>{visible.length} מקוואות</Text>
             {visible.map((m) => (
               <TouchableOpacity key={m.id} style={s.listCard} onPress={() => setSelected(m)} activeOpacity={0.8}>
-                <Text style={s.listCardEmoji}>💧</Text>
+                <Ionicons name="water-outline" size={22} color={Colors.mikveh} />
                 <View style={s.listCardInfo}>
                   <Text style={s.listCardName}>{m.name}</Text>
                   <Text style={s.listCardSub}>{m.address}</Text>

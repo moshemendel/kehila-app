@@ -964,11 +964,11 @@ function ShiurEditModal({ visible, shiur, isNew, onSave, onDelete, onClose }: {
 
           <Text style={sm.label}>קהל יעד</Text>
           <View style={sm.daysRow}>
-            {(['all', 'men', 'women'] as ShiurAudience[]).map((a) => {
+            {(['all', 'men', 'women', 'baalei-batim'] as ShiurAudience[]).map((a) => {
               const active = audience === a;
               return (
                 <TouchableOpacity key={a}
-                  style={[sm.typeChip, { paddingHorizontal: 16 },
+                  style={[sm.typeChip, { paddingHorizontal: 12 },
                     active && { borderColor: Colors.primary, backgroundColor: Colors.primary + '18' }]}
                   onPress={() => setAudience(a)}>
                   <Text style={[sm.typeChipTxt, active && { color: Colors.primary }]}>{AUDIENCE_LABEL[a]}</Text>

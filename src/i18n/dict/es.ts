@@ -1419,5 +1419,17 @@ const dict: Record<string, string> = {
   "הסעודה התחילה ב{{names}} — לא לשכוח להוסיף:": "La comida empezó en {{names}} — no olvide agregar:",
   "סעודה שהתחילה לפני השקיעה — מברכים לפי היום שבו התחילה.": "Una comida que empezó antes del atardecer se bendice según el día en que empezó.",
   "איור": "Imagen",
+  "כל המקוואות": "Todas las mikvaot",
+  "שיעורים לנשים": "Clases para mujeres",
+  "שיעורים לגברים": "Clases para hombres",
+  "הדף היומי": "Daf Yomi",
+  "דף יומי": "Daf Yomi",
+  "חניה": "Estacionamiento",
+  "אמבטיה": "Bañera",
+  "נגיש": "Accesible",
+  "חינם לכלה בשנה ראשונה": "Gratis para novias el primer año",
+  "מקווה תורן": "Mikve de guardia",
+  "ערב יו\"ט": "Víspera de fiesta",
+  "מוצאי יו\"ט": "Salida de fiesta",
 };
 export default dict;

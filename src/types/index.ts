@@ -408,7 +408,8 @@ export interface Shiur {
   audience?: ShiurAudience;
 }
 
-export type ShiurAudience = 'men' | 'women' | 'all';
+/** 'baalei-batim' is a men's audience, singled out so the Torah-classes screen can give it its own tile. */
+export type ShiurAudience = 'men' | 'women' | 'all' | 'baalei-batim';
 
 /**
  * A standing study framework that is not a shiur: a kollel (hours of study at a
@@ -653,6 +654,10 @@ export interface TaharaRabbi {
 }
 
 export type MikvehType = "women" | "men" | "both";
+/** Who a mikveh serves; a mikveh can serve several. */
+export type MikvehAudience = "women" | "men" | "kelim";
+/** A fixed amenity a mikveh can be tagged with. */
+export type MikvehFeature = "parking" | "bath" | "duty" | "freeBride" | "accessible";
 
 // ── Appointment scheduling ────────────────────────────────────────────────────
 
@@ -666,9 +671,12 @@ export type DayKey =
  *  (e.g. "shkia -30" for a Friday closing tied to sunset) — mirrors the
  *  PrayerTimeSlot anchor/offsetMin/proportional convention: the string field
  *  ('start'/'end') is '' when the corresponding anchor field is set. */
+/** A day a block of opening hours can apply to: a weekday, or the evening before / the end of a Yom Tov. */
+export type HoursDayKey = DayKey | 'erevChag' | 'motzeiChag';
+
 export interface HoursBlock {
   id: string;
-  days: DayKey[];
+  days: HoursDayKey[];
   start: string;   // "HH:MM"; '' when startAnchor is set
   end: string;     // "HH:MM"; '' when endAnchor is set
   startAnchor?: ZmanimAnchor;
@@ -718,7 +726,12 @@ export interface Mikveh {
   /** Which of the tenant's areas this mikveh is in — see Synagogue.areaId. */
   areaId?: string;
   name: string;
+  /** Legacy single type, still written for app builds that predate `audiences`. */
   type: MikvehType;
+  /** Who it serves (women / men / utensils). Absent on older records: derive from `type`. */
+  audiences?: MikvehAudience[];
+  /** Amenity tags shown on the mikveh's page. */
+  features?: MikvehFeature[];
   neighborhood?: string;
   address: string;
   phone?: string;

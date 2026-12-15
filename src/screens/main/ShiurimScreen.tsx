@@ -1,13 +1,12 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
-  View, Text, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator,
+  View, Text, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, BackHandler,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAnalyticsTrack } from '../../services/analytics';
 import { useSynagoguesFeed } from '../../context/SynagoguesContext';
-import { useAuth } from '../../context/AuthContext';
 import { useCityId } from '../../hooks/useCityId';
 import { useSynagogueZmanim } from '../../hooks/useSynagogueZmanim';
 import { Colors, Spacing, Radius, CardShellFlush } from '../../utils/theme';
@@ -17,7 +16,7 @@ import {
   todayDayNumber, tomorrowDayNumber, formatDays,
 } from '../../utils/prayerUtils';
 import {
-  collectCityShiurim, audienceFits, defaultAudienceFor, SHIUR_TOPICS, AUDIENCE_LABEL, ShiurItem,
+  collectCityShiurim, collectCityFrameworks, audienceFits, SHIUR_TOPICS, AUDIENCE_LABEL, ShiurItem,
 } from '../../utils/shiurim';
 import FilterBar from '../../components/FilterBar';
 import ScreenHeader from '../../components/ScreenHeader';
@@ -26,6 +25,34 @@ import { fwdIcon } from '../../i18n';
 import { tr } from '../../i18n/tr';
 
 type View_ = 'today' | 'tomorrow' | 'week';
+
+// The big buttons the screen opens on. Each one is a preset filter over the same
+// list, not a partition: a women's parsha shiur is under both "נשים" and the topic
+// chip. 'frameworks' is the kollelim and midrashiot list, which is not shiurim.
+type Tile = 'all' | 'women' | 'men' | 'daf' | 'bb' | 'frameworks';
+const DAF_YOMI = 'דף יומי';
+const TILE_ICON: Record<Tile, keyof typeof Ionicons.glyphMap> = {
+  all: 'library-outline', women: 'woman-outline', men: 'man-outline', daf: 'book-outline', bb: 'home-outline', frameworks: 'school-outline',
+};
+function tileLabel(t: Tile): string {
+  switch (t) {
+    case 'all': return tr("כל השיעורים");
+    case 'women': return tr("שיעורים לנשים");
+    case 'men': return tr("שיעורים לגברים");
+    case 'daf': return tr("הדף היומי");
+    case 'bb': return tr("בעלי בתים");
+    default: return tr("כוללים ומדרשיות");
+  }
+}
+function fitsTile(t: Tile, i: ShiurItem): boolean {
+  switch (t) {
+    case 'women': return audienceFits(i.audience, 'women');
+    case 'men':   return audienceFits(i.audience, 'men');
+    case 'daf':   return i.topic === DAF_YOMI;
+    case 'bb':    return i.audience === 'baalei-batim';
+    default:      return true;
+  }
+}
 
 const VIEW_LABEL: Record<View_, string> = { get today() { return tr("היום"); }, get tomorrow() { return tr("מחר"); }, get week() { return tr("השבוע"); } };
 
@@ -104,31 +131,24 @@ export default function ShiurimScreen() {
   useAnalyticsTrack('shiurim');
   const { top } = useSafeAreaInsets();
   const { synagogues, loading } = useSynagoguesFeed();
-  const { appUser } = useAuth();
   const navigation = useNavigation<any>();
   const route      = useRoute<any>();
   const cityId     = useCityId();
-  // 'frameworks' = the kollelim and midrashiot tab; the home card opens it directly.
-  const [tab, setTab] = useState<'shiurim' | 'frameworks'>(route.params?.tab === 'frameworks' ? 'frameworks' : 'shiurim');
-  useEffect(() => { if (route.params?.tab) setTab(route.params.tab === 'frameworks' ? 'frameworks' : 'shiurim'); }, [route.params?.tab]);
+  // null = the tiles; the home card opens the kollelim tile directly.
+  const [tile, setTile] = useState<Tile | null>(route.params?.tab === 'frameworks' ? 'frameworks' : null);
+  useEffect(() => { if (route.params?.tab === 'frameworks') setTile('frameworks'); }, [route.params?.tab]);
+  useEffect(() => {
+    if (tile === null) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setTile(null); return true; });
+    return () => sub.remove();
+  }, [tile]);
   const zmanimFor  = useSynagogueZmanim(cityId);
 
   const [view,    setView]    = useState<View_>('today');
   const [nowMin,  setNowMin]  = useState(nowInMinutes());
   const [filters, setFilters] = useState<Record<string, string[]>>({
-    neighborhood: [], topic: [], audience: [],
+    neighborhood: [], topic: [],
   });
-
-  // Start from the audience the account asked for at sign-up — a woman opens
-  // the screen already looking at the shiurim she can attend. Applied once, and
-  // never again after the person has touched the audience chip themselves, so
-  // clearing it sticks. The account can load after the screen mounts.
-  const audienceTouched = useRef(false);
-  const defaultAud = defaultAudienceFor(appUser?.gender);
-  useEffect(() => {
-    if (audienceTouched.current || !defaultAud) return;
-    setFilters((p) => ({ ...p, audience: [defaultAud] }));
-  }, [defaultAud]);
 
   useEffect(() => {
     const id = setInterval(() => setNowMin(nowInMinutes()), 60_000);
@@ -157,15 +177,23 @@ export default function ShiurimScreen() {
 
   const selNeighborhood = filters.neighborhood;
   const selTopic        = filters.topic;
-  const selAudience     = filters.audience[0] as 'men' | 'women' | undefined;
+  const shiurTile: Tile = tile ?? 'all';
 
   // Everything the chips allow, before the day. Kept apart so the empty state
   // can tell "nothing today" from "nothing at all matches".
   const matching = useMemo(() => all
     .filter((i) => selNeighborhood.length === 0 || selNeighborhood.includes(i.synagogue.neighborhood ?? ''))
     .filter((i) => selTopic.length === 0 || selTopic.includes(i.topic))
-    .filter((i) => !selAudience || audienceFits(i.audience, selAudience)),
-    [all, selNeighborhood, selTopic, selAudience]);
+    .filter((i) => fitsTile(shiurTile, i)),
+    [all, selNeighborhood, selTopic, shiurTile]);
+
+  // What each tile would open, over every shiur in the city regardless of day or
+  // chips. An empty tile is not offered.
+  const frameworksCount = useMemo(() => collectCityFrameworks(synagogues, parseTimeToMinutes).length, [synagogues]);
+  const tiles = useMemo(() => (['all', 'women', 'men', 'daf', 'bb', 'frameworks'] as Tile[])
+    .map((t) => ({ t, count: t === 'frameworks' ? frameworksCount : all.filter((i) => fitsTile(t, i)).length }))
+    .filter(({ t, count }) => t === 'all' ? count > 0 || frameworksCount === 0 : count > 0),
+    [all, frameworksCount]);
 
   const list = useMemo(() => {
     if (view === 'week') {
@@ -203,18 +231,27 @@ export default function ShiurimScreen() {
       <ScreenHeader
         color={Colors.events}
         title={tr("שיעורי תורה")}
-        subtitle={tab === 'frameworks' ? tr("כוללים ומדרשיות") : subtitle}
+        subtitle={tile === null ? undefined : tile === 'frameworks' ? tr("כוללים ומדרשיות") : `${tileLabel(tile)} · ${subtitle}`}
+        onBack={tile === null ? undefined : () => setTile(null)}
       />
 
-      <View style={s.tabs}>
-        {([['shiurim', tr("שיעורים")], ['frameworks', tr("כוללים ומדרשיות")]] as const).map(([k, label]) => (
-          <TouchableOpacity key={k} style={[s.tabBtn, tab === k && s.tabBtnOn]} onPress={() => setTab(k)}>
-            <Text style={[s.tabTxt, tab === k && s.tabTxtOn]}>{label}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {tab === 'frameworks' ? (
+      {tile === null ? (
+        loading ? (
+          <ActivityIndicator color={Colors.events} style={{ marginTop: 40 }} size="large" />
+        ) : (
+          <ScrollView contentContainerStyle={{ padding: Spacing.md }} showsVerticalScrollIndicator={false}>
+            <View style={s.grid}>
+              {tiles.map(({ t, count }) => (
+                <TouchableOpacity key={t} style={s.bigBtn} onPress={() => setTile(t)} activeOpacity={0.8} accessibilityRole="button">
+                  <Ionicons name={TILE_ICON[t]} size={34} color={Colors.events} />
+                  <Text style={s.bigBtnTxt}>{tileLabel(t)}</Text>
+                  <Text style={s.bigBtnCount}>{count}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </ScrollView>
+        )
+      ) : tile === 'frameworks' ? (
         <FrameworksList synagogues={synagogues} loading={loading} onOpen={openSyn} />
       ) : (<>
       <FilterBar
@@ -232,28 +269,16 @@ export default function ShiurimScreen() {
           </View>
         }
         values={filters}
-        onChange={(key, val) => {
-          if (key === 'audience') audienceTouched.current = true;
-          setFilters((p) => ({ ...p, [key]: val }));
-        }}
+        onChange={(key, val) => setFilters((p) => ({ ...p, [key]: val }))}
         filters={[
-          {
-            key: 'audience',
-            label: tr("קהל"),
-            options: [
-              { key: 'men',   label: tr("גברים") },
-              { key: 'women', label: tr("נשים") },
-            ],
-            multiSelect: false,
-            activeColor: Colors.events,
-          },
           ...(neighborhoods.length > 0 ? [{
             key: 'neighborhood',
             label: tr("שכונה"),
             options: neighborhoods.map((n) => ({ key: n, label: n })),
             activeColor: Colors.kosher,
           }] : []),
-          ...(topics.length > 0 ? [{
+          // The daf yomi tile is one topic already; a topic chip there would only be a trap.
+          ...(topics.length > 0 && shiurTile !== 'daf' ? [{
             key: 'topic',
             label: tr("נושא"),
             options: topics.map((t) => ({ key: t, label: tr(t) })),
@@ -309,11 +334,10 @@ export default function ShiurimScreen() {
 const s = StyleSheet.create({
   container:   { flex: 1, backgroundColor: Colors.background },
 
-  tabs:      { flexDirection: 'row', gap: 8, paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
-  tabBtn:    { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: Radius.full, borderWidth: 1.5, borderColor: Colors.events + '55' },
-  tabBtnOn:  { backgroundColor: Colors.events, borderColor: Colors.events },
-  tabTxt:    { fontSize: 13, fontWeight: '700', color: Colors.events },
-  tabTxtOn:  { color: Colors.white },
+  grid:        { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  bigBtn:      { flexBasis: '47%', flexGrow: 1, minHeight: 128, alignItems: 'center', justifyContent: 'center', gap: 8, padding: Spacing.sm, backgroundColor: Colors.cardBackground, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
+  bigBtnTxt:   { fontSize: 15, fontWeight: '800', color: Colors.text, textAlign: 'center' },
+  bigBtnCount: { fontSize: 12, color: Colors.textMuted },
 
   viewToggle:   { flexDirection: 'row', borderRadius: Radius.full, borderWidth: 1.5, borderColor: Colors.events, overflow: 'hidden' },
   viewBtn:      { paddingHorizontal: 12, paddingVertical: 5 },
