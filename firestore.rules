@@ -557,7 +557,15 @@ service cloud.firestore {
         }
         allow read: if communityAdmin() || (isSignedIn() && resource.data.memberUid == request.auth.uid);
         allow create: if communityAdmin() && validCharge(request.resource.data)
-          && request.resource.data.status == 'open' && request.resource.data.createdBy == request.auth.uid;
+          && request.resource.data.status == 'open' && request.resource.data.createdBy == request.auth.uid
+          // A member may only say they paid: on their own record, already reported, never an aliyah.
+          || isSignedIn() && request.resource.data.createdBy == request.auth.uid
+            && request.resource.data.memberUid == request.auth.uid && request.resource.data.memberId == request.auth.uid
+            && request.resource.data.status == 'reported'
+            && request.resource.data.kind in ['neder', 'dues', 'other']
+            && request.resource.data.amountAgorot <= 5000000
+            && get(/databases/$(database)/documents/synagogues/$(synId)/members/$(request.auth.uid)).data.status == 'active'
+            && validCharge(request.resource.data);
         allow update: if (communityAdmin()
             && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt', 'updatedAt', 'paidMethod', 'paidNote'])
                 && validPayment(request.resource.data)

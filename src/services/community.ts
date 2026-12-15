@@ -126,7 +126,16 @@ export const editPaidCharge = (synId: string, id: string, payment: Payment, note
 /** For good. The rules allow it for a paid charge only. */
 export const deleteCharge = (synId: string, id: string) => deleteDoc(doc(charges(synId), id));
 
-export const reportPaid = (synId: string, id: string, payment: Payment) =>
+/** A member says they paid or donated without a charge from the gabbai; it waits for his confirmation. */
+export const reportOwnPayment = (
+  synId: string, uid: string, displayName: string,
+  charge: { kind: ChargeKind; amountAgorot: number; date: string; note: string }, payment: Payment,
+) => addDoc(charges(synId), {
+  ...charge, ...payment, memberId: uid, memberUid: uid, memberName: displayName,
+  status: 'reported', createdBy: uid, createdAt: serverTimestamp(), reportedAt: serverTimestamp(),
+});
+
+export const reportPaid =(synId: string, id: string, payment: Payment) =>
   updateDoc(doc(charges(synId), id), { status: 'reported', reportedAt: serverTimestamp(), ...payment });
 
 export async function sendPaymentReminder(synagogueId: string, memberIds: string[]): Promise<{ recipients: number }> {

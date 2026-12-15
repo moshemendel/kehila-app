@@ -1,5 +1,4 @@
-import { Charge, ChargeKind, CommunityMember, PaidMethod } from '../types';
-import { getJewishDayInfo } from './jewishCalendar';
+import { Charge, ChargeKind, CommunityMember, PaidMethod } from '../types';import { getJewishDayInfo } from './jewishCalendar';
 
 /** Hebrew; the member's side passes these through tr(). */
 export const CHARGE_KINDS: Record<ChargeKind, string> = {
@@ -11,7 +10,13 @@ export const PAID_METHODS: Record<PaidMethod, string> = {
   bit: 'ביט', paybox: 'פייבוקס', transfer: 'העברה בנקאית', nedarim: 'נדרים פלוס', grow: 'GROW (משולם)', cash: 'מזומן', other: 'אחר',
 };
 
-export const shekels = (agorot: number) =>
+/** What a member may report on their own; an aliyah is the gabbai's to record. */
+export const SELF_KINDS: ChargeKind[] = ['neder', 'dues', 'other'];
+
+/** The member made this record themselves, to say they paid or donated. */
+export const isSelfReported = (c: Charge) => !!c.memberUid && c.createdBy === c.memberUid;
+
+export const shekels =(agorot: number) =>
   `₪${(agorot / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 })}`;
 
 export const chargesTotal = (list: Charge[]) => list.reduce((sum, c) => sum + c.amountAgorot, 0);

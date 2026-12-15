@@ -128,7 +128,7 @@ export default function CommunitySection({ syn, color }: { syn: Synagogue; color
   } else {
     body = (
       <>
-        <MyCharges syn={syn} uid={uid} color={color} />
+        <MyCharges syn={syn} uid={uid} name={membership.displayName} color={color} />
         {messages.length === 0 ? <Text style={st.note}>{tr("אתם חברים בקהילה. אין הודעות עדיין.")}</Text> : messages.slice(0, 10).map((m) => (
           <View key={m.id} style={st.message}>
             <Text style={st.messageTitle}>{m.title}</Text>

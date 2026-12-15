@@ -12,7 +12,7 @@ import {
 } from '../../services/community';
 import { Charge, ChargeKind, CommunityMember, PaidMethod } from '../../types';
 import {
-  CHARGE_KINDS, PAID_METHODS, chargeDate, chargesTotal, isOutstanding, lastShabbat, nameTaken, parashaLabel, shabbatOf, shekels, toDateKey,
+  CHARGE_KINDS, PAID_METHODS, chargeDate, chargesTotal, isOutstanding, isSelfReported, lastShabbat, nameTaken, parashaLabel, shabbatOf, shekels, toDateKey,
 } from '../../utils/charges';
 import { Colors, Radius, Spacing } from '../../utils/theme';
 
@@ -226,7 +226,7 @@ export default function ManageChargesScreen() {
                 </View>
                 {(c.status === 'paid' || c.status === 'reported') && !!c.paidMethod && (
                   <Text style={s.sub}>
-                    {[PAID_METHODS[c.paidMethod], c.paidNote,
+                    {[isSelfReported(c) ? 'דווח על ידי המתפלל' : '', PAID_METHODS[c.paidMethod], c.paidNote,
                       c.reportedAt ? `דווח ${c.reportedAt.toDate().toLocaleDateString('he-IL')}` : ''].filter(Boolean).join(' · ')}
                   </Text>
                 )}
@@ -234,8 +234,9 @@ export default function ManageChargesScreen() {
                   {c.status === 'paid'
                     ? link('עריכה', () => setEditing(c))
                     : link(c.status === 'reported' ? 'אישור תשלום' : 'סימון כשולם', () => setConfirming(c))}
-                  {c.status === 'reported' && link('לא התקבל', () => { setChargeStatus(synagogueId, c.id, 'open').catch(failed); })}
-                  {c.status !== 'paid' && link('ביטול חיוב', () => cancel(c), Colors.danger)}
+                  {/* The member's own report was never a debt: not received means it is dropped, not turned into one. */}
+                  {c.status === 'reported' && link('לא התקבל', () => { setChargeStatus(synagogueId, c.id, isSelfReported(c) ? 'cancelled' : 'open').catch(failed); })}
+                  {c.status !== 'paid' && !(c.status === 'reported' && isSelfReported(c)) && link('ביטול חיוב', () => cancel(c), Colors.danger)}
                   {/* Kept away from the other action: this one cannot be undone. */}
                   {c.status === 'paid' && <View style={{ flex: 1 }} />}
                   {c.status === 'paid' && link('מחיקה', () => remove(c), Colors.danger)}

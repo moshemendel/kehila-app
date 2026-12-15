@@ -915,6 +915,8 @@ export interface Charge {
   date: string;
   note: string;
   status: ChargeStatus;
+  /** Whoever made the record. The member's own uid means they reported it themselves. */
+  createdBy?: string;
   paidMethod?: PaidMethod;
   /** Reference, payer's name, whatever helps find it in the account. */
   paidNote?: string;
