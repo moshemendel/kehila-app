@@ -470,8 +470,174 @@ service cloud.firestore {
     // ── Synagogues — public read; gabbai/admin write ─────────────────────────
     match /synagogues/{synId} {
       allow read: if true;
-      allow create: if managesSynagogue(synId, request.resource.data.cityId);
-      allow update, delete: if managesSynagogue(synId, resource.data.cityId);
+      // communityEnabled opens a shul to membership, which only happens once the
+      // shul has signed the pilot agreement: super_admin, like the slug below.
+      //
+      // kehilinkSlug decides where the shul's "donate and pay" button sends
+      // money, so whoever runs the shul may edit everything except it.
+      allow create: if managesSynagogue(synId, request.resource.data.cityId)
+                    && (isSuperAdminRole()
+                        || (request.resource.data.get('kehilinkSlug', null) == null
+                            && request.resource.data.get('communityEnabled', false) == false));
+      allow update: if managesSynagogue(synId, resource.data.cityId)
+                    && (isSuperAdminRole()
+                        || (request.resource.data.get('kehilinkSlug', null) == resource.data.get('kehilinkSlug', null)
+                            && request.resource.data.get('communityEnabled', false) == resource.data.get('communityEnabled', false)));
+      allow delete: if managesSynagogue(synId, resource.data.cityId);
+
+      // ── Service providers (rav, teachers, cleaners) and what was paid them ──
+      // The shul's books: nobody outside whoever runs the community sees them.
+      match /providers/{providerId} {
+        allow read, delete: if communityAdmin();
+        allow create, update: if communityAdmin()
+          && request.resource.data.keys().hasOnly(['name', 'role', 'phone', 'monthlyAgorot', 'updatedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+          && request.resource.data.role in ['rav', 'chazan', 'teacher', 'cleaner', 'other']
+          && request.resource.data.phone is string && request.resource.data.phone.size() <= 20
+          && request.resource.data.monthlyAgorot is int
+          && request.resource.data.monthlyAgorot >= 0 && request.resource.data.monthlyAgorot <= 10000000;
+      }
+
+      // ── Expenses: provider payments, kiddush, shopping and the rest ────────
+      // A record of money already spent; the app moves none. A wrong one is
+      // deleted and entered again; the only edit is marking a member repaid.
+      match /expenses/{expenseId} {
+        allow read, delete: if communityAdmin();
+        allow create: if communityAdmin()
+          && request.resource.data.keys().hasOnly(['category', 'payee', 'providerId', 'amountAgorot', 'date', 'method', 'note', 'paidBy', 'reimbursed', 'createdBy', 'createdAt'])
+          && request.resource.data.category in ['provider', 'kiddush', 'shopping', 'cleaning', 'maintenance', 'utilities', 'other']
+          && request.resource.data.payee is string
+          && request.resource.data.payee.size() > 0 && request.resource.data.payee.size() <= 100
+          && request.resource.data.providerId is string
+          && request.resource.data.amountAgorot is int
+          && request.resource.data.amountAgorot > 0 && request.resource.data.amountAgorot <= 10000000
+          && request.resource.data.date is string
+          && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && request.resource.data.method in ['bit', 'paybox', 'transfer', 'nedarim', 'grow', 'cash', 'other']
+          && request.resource.data.note is string && request.resource.data.note.size() <= 200
+          && request.resource.data.paidBy is string && request.resource.data.paidBy.size() <= 60
+          && request.resource.data.reimbursed is bool
+          && request.resource.data.createdBy == request.auth.uid;
+        allow update: if communityAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reimbursed'])
+          && request.resource.data.reimbursed is bool;
+      }
+
+      // ── Memorials (yahrzeits) the shul's screen announces ─────────────────
+      // Public like a board on the wall: the screen reads without signing in.
+      // Kept by whoever runs the community.
+      match /memorials/{memorialId} {
+        allow read: if true;
+        allow create, update: if communityAdmin()
+          && request.resource.data.keys().hasOnly(['name', 'date', 'afterSunset', 'updatedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+          && request.resource.data.date is string
+          && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && request.resource.data.afterSunset is bool;
+        allow delete: if communityAdmin();
+      }
+
+      // ── Community (members and messages) ──────────────────────────────────
+      // Who belongs to a shul is private to that shul. The only people who see
+      // it are the accounts listed in private/community, which super_admin
+      // writes. Deliberately NOT managesSynagogue(): that opens every shul to
+      // city and content admins, and a gabbai role alone can be handed out by a
+      // synagogue_manager.
+      function communityAdmin() {
+        return isSignedIn()
+          && exists(/databases/$(database)/documents/synagogues/$(synId)/private/community)
+          && request.auth.uid in get(/databases/$(database)/documents/synagogues/$(synId)/private/community).data.adminUids;
+      }
+
+      match /private/community {
+        allow read: if isSignedIn() && (isSuperAdminRole() || request.auth.uid in resource.data.adminUids);
+        allow write: if isSuperAdminRole();
+      }
+
+      // memberId is the account's uid for someone who asked to join in the app,
+      // and a random id for someone the gabbai typed in.
+      match /members/{memberId} {
+        // A request to join: only for yourself, only for a registered account
+        // (not a guest), and only as pending. The consent is stamped by the server.
+        function ownRequest(data) {
+          return isSignedIn() && request.auth.uid == memberId
+            && request.auth.token.firebase.sign_in_provider != 'anonymous'
+            && get(/databases/$(database)/documents/synagogues/$(synId)).data.get('communityEnabled', false) == true
+            && data.keys().hasOnly(['uid', 'displayName', 'phone', 'status', 'source', 'groups', 'consent', 'createdAt'])
+            && data.uid == memberId && data.status == 'pending' && data.source == 'app'
+            && data.groups == []
+            && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 60
+            && data.phone is string && data.phone.size() <= 20
+            && data.consent.at == request.time && data.consent.version is int
+            && data.createdAt == request.time;
+        }
+        allow read: if (isSignedIn() && request.auth.uid == memberId) || communityAdmin();
+        allow create: if ownRequest(request.resource.data)
+          || (communityAdmin()
+              && request.resource.data.source == 'manual'
+              && request.resource.data.uid == null
+              && request.resource.data.status == 'active');
+        allow update: if communityAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'groups', 'displayName', 'phone', 'updatedAt'])
+          && request.resource.data.status in ['active', 'rejected', 'removed'];
+        // Leaving (or withdrawing a request) is deleting your own record.
+        allow delete: if (isSignedIn() && request.auth.uid == memberId) || communityAdmin();
+      }
+
+      // Aliyot, nedarim and dues. The record is the shul's. The member it is on may read it and say they have paid.
+      match /charges/{chargeId} {
+        // The account on a charge must be the one on the member record, so a
+        // debt cannot be hung on an arbitrary account.
+        // How it was paid, so the gabbai can find the money.
+        function validPayment(data) {
+          return data.get('paidMethod', 'other') in ['bit', 'paybox', 'transfer', 'nedarim', 'grow', 'cash', 'other']
+            && data.get('paidNote', '') is string && data.get('paidNote', '').size() <= 100;
+        }
+        function validCharge(data) {
+          return data.keys().hasOnly(['memberId', 'memberUid', 'memberName', 'kind', 'amountAgorot', 'date', 'note',
+                                      'status', 'createdBy', 'createdAt', 'updatedAt', 'paidAt', 'reportedAt',
+                                      'paidMethod', 'paidNote'])
+            && validPayment(data)
+            && data.kind in ['aliyah', 'neder', 'dues', 'other']
+            && data.status in ['open', 'reported', 'paid', 'cancelled']
+            && data.amountAgorot is int && data.amountAgorot > 0 && data.amountAgorot <= 10000000
+            && data.memberName is string && data.memberName.size() <= 60
+            && data.note is string && data.note.size() <= 200
+            && data.date is string && data.date.size() == 10
+            && get(/databases/$(database)/documents/synagogues/$(synId)/members/$(data.memberId)).data.uid == data.memberUid;
+        }
+        allow read: if communityAdmin() || (isSignedIn() && resource.data.memberUid == request.auth.uid);
+        allow create: if communityAdmin() && validCharge(request.resource.data)
+          && request.resource.data.status == 'open' && request.resource.data.createdBy == request.auth.uid
+          // A member may only say they paid: on their own record, already reported, never an aliyah.
+          || isSignedIn() && request.resource.data.createdBy == request.auth.uid
+            && request.resource.data.memberUid == request.auth.uid && request.resource.data.memberId == request.auth.uid
+            && request.resource.data.status == 'reported'
+            && request.resource.data.kind in ['neder', 'dues', 'other']
+            && request.resource.data.amountAgorot <= 5000000
+            && get(/databases/$(database)/documents/synagogues/$(synId)/members/$(request.auth.uid)).data.status == 'active'
+            && validCharge(request.resource.data);
+        allow update: if (communityAdmin()
+            && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt', 'updatedAt', 'paidMethod', 'paidNote'])
+                && validPayment(request.resource.data)
+                || validCharge(request.resource.data))
+            && request.resource.data.status in ['open', 'reported', 'paid', 'cancelled'])
+          || (isSignedIn() && resource.data.memberUid == request.auth.uid
+            && resource.data.status == 'open' && request.resource.data.status == 'reported'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reportedAt', 'paidMethod', 'paidNote'])
+            && validPayment(request.resource.data));
+        // Only a settled charge; an open debt is cancelled, which keeps its trace.
+        allow delete: if communityAdmin() && resource.data.status == 'paid';
+      }
+
+      // Written only by sendCommunityMessage, which also pushes it.
+      match /messages/{messageId} {
+        allow read: if (isSignedIn() && request.auth.uid in resource.data.recipientUids) || communityAdmin();
+        allow write: if false;
+      }
     }
 
     // ── Event halls without a kashrut certificate ────────────────────────────
@@ -852,6 +1018,25 @@ service cloud.firestore {
       allow update: if managesContentIn(resource.data.cityId);
       allow delete: if managesContentIn(resource.data.cityId)
         || (isSignedIn() && resource.data.createdBy == request.auth.uid);
+    }
+
+    // ── Mourning-notice hand-off ────────────────────────────────────────────
+    // The app creates an empty draft and opens the public notice page with its
+    // id; the page (not signed in) leaves the finished picture and times in it,
+    // and the app reads them back for the user to confirm. The unguessable id is
+    // the only key: nobody can list drafts, only their creator can read one, and
+    // it accepts writes for six hours.
+    match /noticeDrafts/{draftId} {
+      allow get, delete: if isSignedIn() && resource.data.createdBy == request.auth.uid;
+      allow create: if isRealAccount()
+        && request.resource.data.keys().hasOnly(['createdBy', 'createdAt'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if resource.data.createdAt > request.time - duration.value(6, 'h')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['image', 'notice', 'submittedAt'])
+        && request.resource.data.image is string
+        && request.resource.data.image.size() < 900000
+        && request.resource.data.notice is map;
     }
 
     // ── Content reports — users flagging wrong info on a public listing ───────

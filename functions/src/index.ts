@@ -21,6 +21,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { DECEASED_SOURCES, syncDeceasedSource } from './deceasedSync';
 import { createHash } from 'crypto';
 import { activeKeys, Cert, KASHRUT_PUSH_TITLE, pushBody, transitions, updateText } from './kashrutDetect';
+import { communityMessageFunction } from './community';
 export * from './auditLog';
 import { PUSH_LANGS, PushTemplate, renderPush } from './pushText';
 
@@ -196,6 +197,42 @@ async function sendExpoPush(
   }
   return { ok, failReasons };
 }
+
+export const sendCommunityMessage = communityMessageFunction(async (uids, title, body, data) =>
+  (await sendExpoPush(await tokensForUids(uids), title, body, data)).ok);
+
+export const onCommunityJoinRequest = onDocumentCreated(
+  { document: 'synagogues/{synId}/members/{memberId}', region: FIRESTORE_REGION },
+  async (event) => {
+    if (event.data?.data().status !== 'pending') return;
+    const synRef = db.collection('synagogues').doc(event.params.synId);
+    const [syn, access] = await Promise.all([synRef.get(), synRef.collection('private').doc('community').get()]);
+    // No name on the lock screen: who belongs to a shul is private.
+    await sendExpoPush(
+      await tokensForUids(access.data()?.adminUids ?? []),
+      `${syn.data()?.name ?? 'בית הכנסת'}: בקשת הצטרפות חדשה`,
+      'ממתינה לאישור שלך',
+      { screen: 'ManageCommunity', params: { synagogueId: event.params.synId } },
+    );
+  },
+);
+
+/** The gabbai approved the request: the member is told. A refusal is left unannounced. */
+export const onCommunityMemberApproved = onDocumentUpdated(
+  { document: 'synagogues/{synId}/members/{memberId}', region: FIRESTORE_REGION },
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (before?.status !== 'pending' || after?.status !== 'active' || !after.uid) return;
+    const syn = await db.collection('synagogues').doc(event.params.synId).get();
+    await sendExpoPush(
+      await tokensForUids([after.uid]),
+      `${syn.data()?.name ?? 'בית הכנסת'}: ההצטרפות אושרה`,
+      'ברוכים הבאים לקהילה',
+      { screen: 'SynagogueDetail', params: { synagogueId: event.params.synId } },
+    );
+  },
+);
 
 // ── Trigger ─────────────────────────────────────────────────────────────────
 
@@ -472,6 +509,21 @@ export const deleteMyAccount = onCall({ region: REGION, timeoutSeconds: 300 }, a
       appointments += appts.size;
     }
     removed.appointments = appointments;
+
+    // Synagogue communities: the membership, the admin grant and the account's
+    // place on past messages. Walked per synagogue for the reason above; only
+    // the ones ever opened to membership have anything.
+    const communities = await db.collection('synagogues').where('communityEnabled', 'in', [true, false]).get();
+    for (const syn of communities.docs) {
+      await syn.ref.collection('members').doc(uid).delete().catch(() => undefined);
+      await syn.ref.collection('private').doc('community')
+        .update({ adminUids: FieldValue.arrayRemove(uid) }).catch(() => undefined);
+      // Charges stay as the shul's own record, no longer tied to an account.
+      const charges = await syn.ref.collection('charges').where('memberUid', '==', uid).get();
+      await Promise.all(charges.docs.map((c) => c.ref.update({ memberUid: null })));
+      const messages = await syn.ref.collection('messages').where('recipientUids', 'array-contains', uid).get();
+      await Promise.all(messages.docs.map((m) => m.ref.update({ recipientUids: FieldValue.arrayRemove(uid) })));
+    }
 
     removed.devices = await deleteAll(db.collection('pushTokens').where('uid', '==', uid));
     removed.analytics = await deleteAll(db.collection('analyticsEvents').where('uid', '==', uid));

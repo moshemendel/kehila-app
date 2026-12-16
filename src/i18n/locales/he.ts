@@ -196,7 +196,7 @@ const he = {
     notLoaded: "הזמנים לא נטענו. משכו למטה לרענון",
     tomorrowSfx: "{{title}} · מחר",
     card_prayer: "התפילה הבאה",
-    card_synagogues: "בתי הכנסת שלי",
+    card_synagogues: "בתי כנסת מועדפים",
     card_shiurim: "שיעורים היום",
     card_zmanim: "הזמן הבא",
   },

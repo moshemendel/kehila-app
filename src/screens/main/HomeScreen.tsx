@@ -41,6 +41,8 @@ import NextPrayerCard from '../../components/home/NextPrayerCard';
 import FavoriteSynagoguesCard from '../../components/home/FavoriteSynagoguesCard';
 import ShiurimCard from '../../components/home/ShiurimCard';
 import ZmanimCard from '../../components/home/ZmanimCard';
+import CommunityAdminCard from '../../components/home/CommunityAdminCard';
+import MyCommunitiesCard from '../../components/home/MyCommunitiesCard';
 import HomeCardsSheet, { HomeCardsSheetTarget } from '../../components/home/HomeCardsSheet';
 import { formatHebrewDate }  from '../../utils/hebrewDate';
 import { getJewishDayInfo, getUpcomingFast, getUpcomingYomTov } from '../../utils/jewishCalendar';
@@ -895,6 +897,9 @@ export default function HomeScreen() {
 
         {/* An unread kashrut change affects what someone eats today, so it leads. */}
         {kashrutCount > 0 && kashrutBanner}
+
+        <CommunityAdminCard />
+        <MyCommunitiesCard />
 
         {/* ── The home cards, in the resident's order ─────── */}
         {shownCards.map(renderCard)}

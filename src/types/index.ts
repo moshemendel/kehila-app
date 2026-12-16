@@ -474,6 +474,11 @@ export interface Synagogue {
   gabbaim?: { name: string; phone?: string | null }[];
   wazeLink?: string;
   navigationNote?: string;
+  /** The shul's page on kehilink.com. Money goes there, so only super_admin
+   *  writes it (firestore.rules). */
+  kehilinkSlug?: string | null;
+  /** Residents may ask to join this shul's community. super_admin only. */
+  communityEnabled?: boolean;
   /**
    * Which custom this shul follows for when selichot begin. Stored as the
    * custom rather than a date so it is re-derived every year — a stored date
@@ -891,6 +896,87 @@ export type EventCategory =
 
 // ---- Synagogue-level announcements (stored in the synagogue doc, no approval needed) ----
 // When submittedForApproval=true a copy is also sent to pending_events for city-wide publishing.
+
+export type MemberStatus = 'pending' | 'active' | 'rejected';
+
+/** synagogues/{id}/members/{id} */
+export interface CommunityMember {
+  id: string;
+  /** null for someone the gabbai typed in, who has no account. */
+  uid: string | null;
+  displayName: string;
+  phone: string;
+  status: MemberStatus;
+  source: 'app' | 'manual';
+  groups: string[];
+}
+
+export type ChargeKind = 'aliyah' | 'neder' | 'dues' | 'other';
+export type ChargeStatus = 'open' | 'reported' | 'paid' | 'cancelled';
+export type PaidMethod = 'bit' | 'paybox' | 'transfer' | 'nedarim' | 'grow' | 'cash' | 'other';
+
+/** synagogues/{id}/charges/{id} */
+export interface Charge {
+  id: string;
+  memberId: string;
+  memberUid: string | null;
+  /** Kept on the charge: it outlives the member record. */
+  memberName: string;
+  kind: ChargeKind;
+  amountAgorot: number;
+  /** YYYY-MM-DD */
+  date: string;
+  note: string;
+  status: ChargeStatus;
+  /** Whoever made the record. The member's own uid means they reported it themselves. */
+  createdBy?: string;
+  paidMethod?: PaidMethod;
+  /** Reference, payer's name, whatever helps find it in the account. */
+  paidNote?: string;
+  reportedAt?: { toDate: () => Date } | null;
+}
+
+/** synagogues/{id}/messages/{id} */
+/** synagogues/{id}/memorials: a name the shul announces on its yahrzeit. */
+export interface Memorial {
+  id: string;
+  name: string;
+  date: string;        // civil date of death, "YYYY-MM-DD"
+  afterSunset: boolean; // the Hebrew day is then the one after `date`
+}
+
+export type ProviderRole = 'rav' | 'chazan' | 'teacher' | 'cleaner' | 'other';
+/** synagogues/{id}/providers: someone the shul pays. */
+export interface Provider {
+  id: string;
+  name: string;
+  role: ProviderRole;
+  phone: string;
+  monthlyAgorot: number; // the agreed monthly sum; 0 = none
+}
+
+export type ExpenseCategory = 'provider' | 'kiddush' | 'shopping' | 'cleaning' | 'maintenance' | 'utilities' | 'other';
+/** synagogues/{id}/expenses: money already spent. */
+export interface Expense {
+  id: string;
+  category: ExpenseCategory;
+  payee: string;         // the provider's name, kept, or what was bought and where
+  providerId: string;    // '' unless paid to a listed provider
+  amountAgorot: number;
+  date: string;          // "YYYY-MM-DD"
+  method: PaidMethod;
+  note: string;
+  paidBy: string;        // who paid out of their own pocket; '' = the shul
+  reimbursed: boolean;   // meaningful only with paidBy
+}
+
+export interface CommunityMessage {
+  id: string;
+  title: string;
+  body: string;
+  recipientUids: string[];
+  createdAt?: { toDate: () => Date; toMillis: () => number };
+}
 
 export interface SynagogueAnnouncement {
   id: string;

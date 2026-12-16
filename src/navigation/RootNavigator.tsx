@@ -14,6 +14,7 @@ import CityGpsPrompt from '../components/CityGpsPrompt';
 import GuestCityBootstrap from '../components/GuestCityBootstrap';
 import { useFirstRunAuthPrompt } from '../hooks/useFirstRunAuthPrompt';
 import { useInviteLinks } from '../hooks/useInviteLinks';
+import { useSynagogueLinks } from '../hooks/useSynagogueLinks';
 import InviteScreen from '../screens/auth/InviteScreen';
 import CreateInviteScreen from '../screens/admin/CreateInviteScreen';
 import AuthNavigator from './AuthNavigator';
@@ -26,6 +27,10 @@ import KashrutUpdatesScreen        from '../screens/main/KashrutUpdatesScreen';
 import EventDetailScreen           from '../screens/main/EventDetailScreen';
 import MyEventsScreen              from '../screens/main/MyEventsScreen';
 import ManageSynagogueScreen      from '../screens/admin/ManageSynagogueScreen';
+import ManageCommunityScreen      from '../screens/admin/ManageCommunityScreen';
+import ManageChargesScreen        from '../screens/admin/ManageChargesScreen';
+import ManageMemorialsScreen      from '../screens/admin/ManageMemorialsScreen';
+import ManageExpensesScreen      from '../screens/admin/ManageExpensesScreen';
 import ManageAppointmentsScreen   from '../screens/admin/ManageAppointmentsScreen';
 import ManageBusinessScreen from '../screens/admin/ManageBusinessScreen';
 import ManageKosherScreen     from '../screens/admin/ManageKosherScreen';
@@ -154,6 +159,8 @@ export default function RootNavigator() {
   const showSplash = useSplashHold(loading || firstRun.pending);
   // Invitation links (kehila://invite/<token>): see the hook for the flow.
   useInviteLinks(!showSplash);
+  // A synagogue's barcode (https://kehila-app.com/s/<id>).
+  useSynagogueLinks(!showSplash);
 
   if (showSplash) return <AppLoadingScreen />;
   mark('splash cleared — first real screen');
@@ -310,6 +317,26 @@ export default function RootNavigator() {
         name="ManageSynagogue"
         component={ManageSynagogueScreen}
         options={{ ...header(Colors.primary), title: tr("ניהול בית כנסת"), contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ManageCharges"
+        component={ManageChargesScreen}
+        options={{ ...header(Colors.primary), title: 'עליות ונדרים', contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ManageExpenses"
+        component={ManageExpensesScreen}
+        options={{ ...header(Colors.primary), title: 'הוצאות', contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ManageMemorials"
+        component={ManageMemorialsScreen}
+        options={{ ...header(Colors.primary), title: 'אזכרות', contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ManageCommunity"
+        component={ManageCommunityScreen}
+        options={{ ...header(Colors.primary), title: 'ניהול בית הכנסת', contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageBusiness"

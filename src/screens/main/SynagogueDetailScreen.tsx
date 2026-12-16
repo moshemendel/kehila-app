@@ -3,6 +3,7 @@ import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity,
   Linking, Image, ActivityIndicator,
 } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { useRoute, useNavigation } from '@react-navigation/native';
@@ -32,12 +33,14 @@ import { collectShiurim } from '../../utils/prayerNotifications';
 import { currentShiur, resolveShiurTime, shiurRuleLabel, FRAMEWORK_KIND_LABEL, FRAMEWORK_AUDIENCE_LABEL } from '../../utils/shiurim';
 import MoodImage from '../../components/MoodImage';
 import HallCard from '../../components/HallCard';
+import CommunitySection from '../../components/CommunitySection';
 import { useHalls } from '../../services/halls';
 import { gabbaimOf, contactPhoneOf } from '../../utils/synagogueContacts';
 import {
   getTodaySchedule, getNextPrayerTodayOrTomorrow, formatPrayerLabel, formatDays, civilDateKey,
   parseTimeToMinutes, nowInMinutes, hebrewDayOfWeek,
 } from '../../utils/prayerUtils';
+import { kehilinkUrl } from '../../utils/synagogueLinks';
 import { dateLocale } from '../../i18n';
 import { tr } from '../../i18n/tr';
 
@@ -333,7 +336,10 @@ export default function SynagogueDetailScreen() {
     () => synagogues.find((x) => x.id === (fetched?.id ?? route.params.synagogueId)) ?? fetched,
     [synagogues, fetched, route.params.synagogueId],
   );
-  const cityId              = useCityId();
+  // The shul's own city, not the one being browsed: a scanned barcode can open
+  // a shul from anywhere.
+  const browsedCityId       = useCityId();
+  const cityId              = syn?.cityId ?? browsedCityId;
   const { areas }           = useAreas(cityId);
   const zmanimFor           = useSynagogueZmanim(cityId);
   const todayZmanim         = React.useMemo(() => (syn ? zmanimFor(syn) : null), [syn, zmanimFor]);
@@ -519,6 +525,7 @@ export default function SynagogueDetailScreen() {
   // button is the only way to open the map.
   const placeLine = [synAddress(syn), syn.neighborhood].filter(Boolean).join(' · ');
   const hasPhone  = !!callPhone;
+  const payUrl    = kehilinkUrl(syn.kehilinkSlug);
   // A number already shown on a gabbai's row is not repeated as the shul's own
   // line (above the call button, and again under "פרטים").
   const digits = (v?: string | null) => (v ?? '').replace(/\D/g, '');
@@ -642,8 +649,23 @@ export default function SynagogueDetailScreen() {
                 )}
               </View>
             )}
+
+            {/* The shul's own KehiLink page; the money never passes through the app */}
+            {payUrl && (
+              <View style={st.actionsRow}>
+                <TouchableOpacity
+                  style={[st.actionBtn, { borderColor: nusachColor, backgroundColor: nusachColor + '0D' }]}
+                  onPress={() => WebBrowser.openBrowserAsync(payUrl).catch(() => Linking.openURL(payUrl))}
+                >
+                  <Ionicons name="heart-outline" size={18} color={nusachColor} />
+                  <Text style={[st.actionBtnTxt, { color: nusachColor }]}>{tr("תרומה ותשלום")}</Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         </View>
+
+        <CommunitySection syn={syn} color={nusachColor} />
 
         {/* ── General info ─────────────────────────────────────────────────── */}
         <View style={st.section}>

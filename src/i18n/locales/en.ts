@@ -198,7 +198,7 @@ const en: Translations = {
     notLoaded: "Times did not load. Pull down to refresh",
     tomorrowSfx: "{{title}} · tomorrow",
     card_prayer: "Next service",
-    card_synagogues: "My synagogues",
+    card_synagogues: "Favorite synagogues",
     card_shiurim: "Classes today",
     card_zmanim: "Next time",
   },
