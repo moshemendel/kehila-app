@@ -165,6 +165,11 @@ export function managesContent(user: AppUser | null | undefined): boolean {
   return rolesOf(user).some((r) => CONTENT_ROLES.includes(r as UserRole));
 }
 
+/** Content authority in this city, mirroring managesContentIn() in firestore.rules. */
+export function managesContentIn(user: AppUser | null | undefined, cityId: string): boolean {
+  return isSuperAdmin(user) || (managesContent(user) && user?.homeCityId === cityId);
+}
+
 /** Unscoped — administers every city. */
 export function isSuperAdmin(user: AppUser | null | undefined): boolean {
   return rolesOf(user).some((r) => r === 'super_admin' || r === 'dev');

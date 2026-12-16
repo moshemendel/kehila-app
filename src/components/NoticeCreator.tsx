@@ -6,6 +6,8 @@ import BottomSheetModal from './BottomSheetModal';
 import { AppAlert as Alert } from './AppAlert';
 import { uploadImage } from '../utils/uploadImage';
 import { submitShivaHouse } from '../services/shiva';
+import { useAuth } from '../context/AuthContext';
+import { managesContentIn } from '../utils/roles';
 import {
   createNoticeDraft, FinishedNotice, NOTICE_PAGE, NOTICE_RETURN, readNoticeDraft, removeNoticeDraft,
 } from '../services/noticeDraft';
@@ -22,6 +24,8 @@ const dmy = (iso: string) => iso.split('-').reverse().join('.');
 
 /** Opens the notice generator inside the app, then asks before publishing what came back. */
 export default function NoticeCreator({ cityId, userId, color }: { cityId: string; userId: string; color: string }) {
+  const { appUser } = useAuth();
+  const direct = managesContentIn(appUser, cityId);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<(FinishedNotice & { id: string }) | null>(null);
 
@@ -62,11 +66,12 @@ export default function NoticeCreator({ cityId, userId, color }: { cityId: strin
           times: p.times,
           ...(p.visitingHours ? { visitingHours: p.visitingHours } : {}),
           ...(p.phone ? { phone: p.phone } : {}),
-        });
+        }, direct);
       }
       removeNoticeDraft(draft.id);
       setDraft(null);
-      Alert.alert(tr("נשלח לאישור"), tr("המודעה תפורסם לאחר אישור."));
+      if (direct) Alert.alert(tr("פורסם"), tr("המודעה פורסמה."));
+      else Alert.alert(tr("נשלח לאישור"), tr("המודעה תפורסם לאחר אישור."));
     } catch {
       Alert.alert(tr("שגיאה"), tr("השליחה נכשלה. נסו שוב."));
     } finally {
@@ -100,7 +105,7 @@ export default function NoticeCreator({ cityId, userId, color }: { cityId: strin
             )}
             <Text style={s.hint}>{tr("המודעה, כולל הכתובת, תהיה גלויה לכל משתמשי האפליקציה. פרסמו בהסכמת המשפחה.")}</Text>
             <TouchableOpacity style={[s.send, { backgroundColor: color }, busy && { opacity: 0.4 }]} disabled={busy} onPress={publish}>
-              {busy ? <ActivityIndicator size="small" color="#fff" /> : <Text style={s.sendTxt}>{tr("שליחה לאישור")}</Text>}
+              {busy ? <ActivityIndicator size="small" color="#fff" /> : <Text style={s.sendTxt}>{direct ? tr("פרסום") : tr("שליחה לאישור")}</Text>}
             </TouchableOpacity>
           </ScrollView>
         )}

@@ -3,6 +3,7 @@
  *
  * A resident submits one as `pending`; it is public only after a content
  * manager approves it, because it puts a family's home address on screen. The
+ * city's content manager needs no approval for their own. The
  * queries below mirror the rules: the public may only ask for approved ones.
  */
 import {
@@ -26,8 +27,9 @@ export function subscribeShivaHouses(
   );
 }
 
-export async function submitShivaHouse(draft: ShivaDraft): Promise<void> {
-  await addDoc(collection(db, 'shivaHouses'), { ...draft, status: 'pending', createdAt: serverTimestamp() });
+export async function submitShivaHouse(draft: ShivaDraft, publish: boolean): Promise<void> {
+  const status = publish ? 'approved' : 'pending';
+  await addDoc(collection(db, 'shivaHouses'), { ...draft, status, createdAt: serverTimestamp() });
 }
 
 export const approveShivaHouse = (id: string) => updateDoc(doc(db, 'shivaHouses', id), { status: 'approved' });
