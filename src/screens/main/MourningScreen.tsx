@@ -35,6 +35,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useShivaHouses } from '../../hooks/useShivaHouses';
 import ShivaCard from '../../components/ShivaCard';
 import ShivaFormSheet from '../../components/ShivaFormSheet';
+import NoticeCreator from '../../components/NoticeCreator';
 import { currentLang } from '../../i18n';
 import { transliterate } from '../../i18n/translit';
 import { tr } from '../../i18n/tr';
@@ -638,6 +639,7 @@ export default function MourningScreen() {
             <Text style={s.directionsTxt}>{tr("פרסום מודעת אבל")}</Text>
           </TouchableOpacity>
         )}
+        {!!appUser && !isGuest && <NoticeCreator cityId={cityId} userId={appUser.uid} color={ACCENT} />}
         <View style={{ height: Spacing.md }} />
 
         <TileGrid tiles={tiles} color={ACCENT} />

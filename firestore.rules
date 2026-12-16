@@ -966,6 +966,25 @@ service cloud.firestore {
         || (isSignedIn() && resource.data.createdBy == request.auth.uid);
     }
 
+    // ── Mourning-notice hand-off ────────────────────────────────────────────
+    // The app creates an empty draft and opens the public notice page with its
+    // id; the page (not signed in) leaves the finished picture and times in it,
+    // and the app reads them back for the user to confirm. The unguessable id is
+    // the only key: nobody can list drafts, only their creator can read one, and
+    // it accepts writes for six hours.
+    match /noticeDrafts/{draftId} {
+      allow get, delete: if isSignedIn() && resource.data.createdBy == request.auth.uid;
+      allow create: if isRealAccount()
+        && request.resource.data.keys().hasOnly(['createdBy', 'createdAt'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if resource.data.createdAt > request.time - duration.value(6, 'h')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['image', 'notice', 'submittedAt'])
+        && request.resource.data.image is string
+        && request.resource.data.image.size() < 900000
+        && request.resource.data.notice is map;
+    }
+
     // ── Content reports — users flagging wrong info on a public listing ───────
     // Anyone signed in (including guests, who hold a real anonymous uid) may
     // file a report, but only carrying their OWN uid, so reports stay
