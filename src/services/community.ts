@@ -8,7 +8,7 @@ import {
 } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import app, { db } from './firebase';
-import { Charge, ChargeKind, ChargeStatus, CommunityMember, CommunityMessage, MemberStatus, PaidMethod, Synagogue } from '../types';
+import { Charge, ChargeKind, ChargeStatus, CommunityMember, CommunityMessage, Memorial, MemberStatus, Expense, ExpenseCategory, Provider, ProviderRole, PaidMethod, Synagogue } from '../types';
 
 /** Bump when the consent text in CommunitySection changes. */
 export const CONSENT_VERSION = 2;
@@ -95,6 +95,60 @@ export async function sendCommunityMessage(
   const res = await call({ synagogueId, title, body, memberIds });
   return res.data as { recipients: number };
 }
+
+const memorials = (synId: string) => collection(db, 'synagogues', synId, 'memorials');
+
+export const watchMemorials = (synId: string, cb: (list: Memorial[]) => void, onError: () => void) =>
+  onSnapshot(memorials(synId), (s) => cb(
+    s.docs.map((d) => ({ id: d.id, ...d.data() } as Memorial))
+      .sort((a, b) => a.name.localeCompare(b.name, 'he')),
+  ), onError);
+
+/** `id` null adds a new one. */
+export function saveMemorial(synId: string, id: string | null, data: Omit<Memorial, 'id'>) {
+  const record = { ...data, updatedAt: serverTimestamp() };
+  return id ? updateDoc(doc(memorials(synId), id), record) : addDoc(memorials(synId), record);
+}
+
+export const deleteMemorial = (synId: string, id: string) => deleteDoc(doc(memorials(synId), id));
+
+export const EXPENSE_CATEGORIES: Record<ExpenseCategory, string> = {
+  provider: 'נותני שירות', kiddush: 'כיבוד וקידוש', shopping: 'קניות', cleaning: 'ניקיון וציוד',
+  maintenance: 'תחזוקה ותיקונים', utilities: 'חשמל ומים', other: 'אחר',
+};
+export const PROVIDER_ROLES: Record<ProviderRole, string> = {
+  rav: 'רב', chazan: 'חזן / בעל קורא', teacher: 'מוסר שיעור', cleaner: 'ניקיון', other: 'אחר',
+};
+
+const providers = (synId: string) => collection(db, 'synagogues', synId, 'providers');
+
+export const watchProviders = (synId: string, cb: (list: Provider[]) => void, onError: () => void) =>
+  onSnapshot(providers(synId), (s) => cb(
+    s.docs.map((d) => ({ id: d.id, ...d.data() } as Provider))
+      .sort((a, b) => a.name.localeCompare(b.name, 'he')),
+  ), onError);
+
+/** `id` null adds a new one. */
+export function saveProvider(synId: string, id: string | null, data: Omit<Provider, 'id'>) {
+  const record = { ...data, updatedAt: serverTimestamp() };
+  return id ? updateDoc(doc(providers(synId), id), record) : addDoc(providers(synId), record);
+}
+export const deleteProvider = (synId: string, id: string) => deleteDoc(doc(providers(synId), id));
+
+const expenses = (synId: string) => collection(db, 'synagogues', synId, 'expenses');
+
+/** Newest first. */
+export const watchExpenses = (synId: string, cb: (list: Expense[]) => void, onError: () => void) =>
+  onSnapshot(expenses(synId), (s) => cb(
+    s.docs.map((d) => ({ id: d.id, ...d.data() } as Expense))
+      .sort((a, b) => b.date.localeCompare(a.date)),
+  ), onError);
+
+export const addExpense = (synId: string, createdBy: string, data: Omit<Expense, 'id'>) =>
+  addDoc(expenses(synId), { ...data, createdBy, createdAt: serverTimestamp() });
+export const setExpenseReimbursed = (synId: string, id: string, reimbursed: boolean) =>
+  updateDoc(doc(expenses(synId), id), { reimbursed });
+export const deleteExpense = (synId: string, id: string) => deleteDoc(doc(expenses(synId), id));
 
 /** A member's own charges; `uid` null is the admin's view of them all. Newest first. */
 export function watchCharges(synId: string, uid: string | null, cb: (list: Charge[]) => void) {

@@ -937,6 +937,39 @@ export interface Charge {
 }
 
 /** synagogues/{id}/messages/{id} */
+/** synagogues/{id}/memorials: a name the shul announces on its yahrzeit. */
+export interface Memorial {
+  id: string;
+  name: string;
+  date: string;        // civil date of death, "YYYY-MM-DD"
+  afterSunset: boolean; // the Hebrew day is then the one after `date`
+}
+
+export type ProviderRole = 'rav' | 'chazan' | 'teacher' | 'cleaner' | 'other';
+/** synagogues/{id}/providers: someone the shul pays. */
+export interface Provider {
+  id: string;
+  name: string;
+  role: ProviderRole;
+  phone: string;
+  monthlyAgorot: number; // the agreed monthly sum; 0 = none
+}
+
+export type ExpenseCategory = 'provider' | 'kiddush' | 'shopping' | 'cleaning' | 'maintenance' | 'utilities' | 'other';
+/** synagogues/{id}/expenses: money already spent. */
+export interface Expense {
+  id: string;
+  category: ExpenseCategory;
+  payee: string;         // the provider's name, kept, or what was bought and where
+  providerId: string;    // '' unless paid to a listed provider
+  amountAgorot: number;
+  date: string;          // "YYYY-MM-DD"
+  method: PaidMethod;
+  note: string;
+  paidBy: string;        // who paid out of their own pocket; '' = the shul
+  reimbursed: boolean;   // meaningful only with paidBy
+}
+
 export interface CommunityMessage {
   id: string;
   title: string;

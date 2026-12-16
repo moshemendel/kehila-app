@@ -29,6 +29,8 @@ import MyEventsScreen              from '../screens/main/MyEventsScreen';
 import ManageSynagogueScreen      from '../screens/admin/ManageSynagogueScreen';
 import ManageCommunityScreen      from '../screens/admin/ManageCommunityScreen';
 import ManageChargesScreen        from '../screens/admin/ManageChargesScreen';
+import ManageMemorialsScreen      from '../screens/admin/ManageMemorialsScreen';
+import ManageExpensesScreen      from '../screens/admin/ManageExpensesScreen';
 import ManageAppointmentsScreen   from '../screens/admin/ManageAppointmentsScreen';
 import ManageBusinessScreen from '../screens/admin/ManageBusinessScreen';
 import ManageKosherScreen     from '../screens/admin/ManageKosherScreen';
@@ -320,6 +322,16 @@ export default function RootNavigator() {
         name="ManageCharges"
         component={ManageChargesScreen}
         options={{ ...header(Colors.primary), title: 'עליות ונדרים', contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ManageExpenses"
+        component={ManageExpensesScreen}
+        options={{ ...header(Colors.primary), title: 'הוצאות', contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ManageMemorials"
+        component={ManageMemorialsScreen}
+        options={{ ...header(Colors.primary), title: 'אזכרות', contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageCommunity"
