@@ -22,7 +22,7 @@ const es: Translations = {
     eruv: 'Eruv',
     gemach: 'Gemaj',
     mourning: 'Duelo',
-    brachot: 'Bendiciones',
+    brachot: 'Sidur',
     selichot: 'Selijot',
     shiurim: 'Clases de Torá',
     marriage: 'Matrimonio',

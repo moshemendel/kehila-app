@@ -50,6 +50,7 @@ import ZmanimSettingsScreen   from '../screens/main/ZmanimSettingsScreen';
 import GemachSubmitScreen     from '../screens/main/GemachSubmitScreen';
 import MourningStudyScreen    from '../screens/main/MourningStudyScreen';
 import HanukkahScreen         from '../screens/main/HanukkahScreen';
+import OmerScreen             from '../screens/main/OmerScreen';
 import BrachotScreen          from '../screens/main/BrachotScreen';
 import { MourningSectionScreen } from '../screens/main/MourningScreen';
 import { MarriageSectionScreen } from '../screens/main/MarriageScreen';
@@ -454,6 +455,8 @@ export default function RootNavigator() {
         component={MarriageSectionScreen}
         options={{ headerShown: false }}
       />
+
+      <Root.Screen name="Omer" component={OmerScreen} options={{ headerShown: false }} />
 
       {/* Blessings and prayers — Birkat HaMazon, short blessings, Tefilat HaDerech… */}
       <Root.Screen

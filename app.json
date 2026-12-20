@@ -76,6 +76,25 @@
       ],
       "@react-native-community/datetimepicker",
       [
+        "expo-quick-actions",
+        {
+          "androidIcons": {
+            "shortcut_morning": { "foregroundImage": "./assets/images/siddur/shortcut-morning.png", "backgroundColor": "#FFFFFF" },
+            "shortcut_tefilot": { "foregroundImage": "./assets/images/siddur/shortcut-tefilot.png", "backgroundColor": "#FFFFFF" },
+            "shortcut_tanach": { "foregroundImage": "./assets/images/siddur/shortcut-tanach.png", "backgroundColor": "#FFFFFF" },
+            "shortcut_shnayim": { "foregroundImage": "./assets/images/siddur/shortcut-shnayim.png", "backgroundColor": "#FFFFFF" },
+            "shortcut_birkat": { "foregroundImage": "./assets/images/siddur/shortcut-birkat.png", "backgroundColor": "#FFFFFF" },
+            "shortcut_meein": { "foregroundImage": "./assets/images/siddur/shortcut-meein.png", "backgroundColor": "#FFFFFF" },
+            "shortcut_nefashot": { "foregroundImage": "./assets/images/siddur/shortcut-nefashot.png", "backgroundColor": "#FFFFFF" },
+            "shortcut_short": { "foregroundImage": "./assets/images/siddur/shortcut-short.png", "backgroundColor": "#FFFFFF" },
+            "shortcut_derech": { "foregroundImage": "./assets/images/siddur/shortcut-derech.png", "backgroundColor": "#FFFFFF" },
+            "shortcut_maaser": { "foregroundImage": "./assets/images/siddur/shortcut-maaser.png", "backgroundColor": "#FFFFFF" },
+            "shortcut_more": { "foregroundImage": "./assets/images/siddur/shortcut-more.png", "backgroundColor": "#FFFFFF" },
+            "shortcut_bedtime": { "foregroundImage": "./assets/images/siddur/shortcut-bedtime.png", "backgroundColor": "#FFFFFF" }
+          }
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {

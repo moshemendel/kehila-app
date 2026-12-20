@@ -91,7 +91,7 @@ const OCCASIONS = ['wedding', 'brit', 'cup'];
 
 /** A line of the page: `today` is one of today's additions, `off` an addition
  *  that is not for now. */
-export interface Line { text: string; today: boolean; off: boolean; columns?: Column[]; passage?: { text: string; center: boolean }[] }
+export interface Line { text: string; today: boolean; off: boolean; taamim?: boolean; columns?: Column[]; passage?: { text: string; center: boolean }[] }
 
 /** One of the wordings printed side by side, as a siddur does for the three
  *  kinds of Me'ein Shalosh. */

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from './ScreenHeader';
 import { Colors, Radius } from '../utils/theme';
 import { tr } from '../i18n/tr';
+import { useStoredState } from '../hooks/useStoredState';
 
 /**
  * The menorah of a שויתי sheet (psalm 67 in unpointed סת״ם letters) by MShotz,
@@ -15,6 +16,8 @@ import { tr } from '../i18n/tr';
  */
 const PICTURE = require('../../assets/images/lamnatzeach-menorah.webp');
 const RATIO = 2528 / 1696;
+// The letters of the sheet alone, to sit on a page of text.
+const INK = require('../../assets/images/lamnatzeach-menorah-ink.webp');
 const PAPER = '#f5f3ec';
 /** Blank space round the page, so that it does not touch the screen's edges. */
 const MARGIN = 4;
@@ -22,7 +25,7 @@ const MARGIN = 4;
 const ZOOMS = [1, 1.5, 2, 2.5, 3];
 
 /** The picture full screen, made larger or smaller by the buttons under it. */
-function MenorahModal({ accent, onClose }: { accent: string; onClose: () => void }) {
+export function MenorahModal({ accent, onClose }: { accent: string; onClose: () => void }) {
   const { width } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const [at, setAt] = useState(0);
@@ -93,7 +96,39 @@ export default function MenorahPsalm({ accent }: { accent: string }) {
   );
 }
 
+/** A button that shows the menorah within a page where the psalm is printed.
+ *  Whether it is shown is remembered; a tap on it opens it full screen. */
+export function MenorahInline({ accent = Colors.primary }: { accent?: string }) {
+  const [shown, setShown] = useStoredState('siddur.menorah', false);
+  const [full, setFull] = useState(false);
+  return (
+    <View>
+      <TouchableOpacity
+        style={[s.toggle, { borderColor: accent }]} onPress={() => setShown(!shown)} activeOpacity={0.7}
+        accessibilityRole="button" accessibilityState={{ expanded: shown }}
+      >
+        <Text style={[s.toggleTxt, { color: accent }]}>{shown ? tr("הסתרת המנורה") : tr("קריאה מתוך המנורה")}</Text>
+      </TouchableOpacity>
+      {shown && (
+        <TouchableOpacity
+          onPress={() => setFull(true)} activeOpacity={0.85}
+          accessibilityRole="button" accessibilityLabel={tr("פתיחת המנורה במסך מלא")}
+        >
+          <Image source={INK} style={s.ink} resizeMode="contain" />
+        </TouchableOpacity>
+      )}
+      {full && <MenorahModal accent={accent} onClose={() => setFull(false)} />}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  toggle: {
+    alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 8, marginBottom: 12,
+    borderRadius: 999, borderWidth: 1,
+  },
+  toggleTxt: { fontSize: 13, fontWeight: '700', textAlign: 'center', writingDirection: 'rtl' },
+  ink: { width: '100%', height: undefined, aspectRatio: 1280 / 2130, marginBottom: 12 },
   frame: { backgroundColor: PAPER, borderRadius: Radius.md, overflow: 'hidden', marginBottom: 12 },
   small: { width: '100%', height: undefined, aspectRatio: 1 / RATIO },
   openBtn: {
