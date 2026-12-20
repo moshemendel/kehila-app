@@ -13,7 +13,8 @@ import {
 import { toDateKey } from '../../utils/charges';
 import { Colors, Radius, Spacing } from '../../utils/theme';
 
-type Form = { id: string | null; name: string; year: number; month: number; day: number };
+type Form = { id: string | null; name: string; gender?: 'm' | 'f'; year: number; month: number; day: number };
+const GENDERS = [['m', 'זכר'], ['f', 'נקבה']] as const;
 const EMPTY: Form = { id: null, name: '', year: 0, month: 0, day: 0 };
 /** Stored as a civil date plus "after sunset", the shape the console writes too. */
 const hdateOf = (m: Memorial): HDate => civilToHDate(new Date(`${m.date}T12:00:00`), m.afterSunset);
@@ -55,6 +56,7 @@ export default function ManageMemorialsScreen() {
     try {
       await saveMemorial(synagogueId, form!.id, {
         name: form!.name.trim(), date: toDateKey(hdateToDate(form!)), afterSunset: false,
+        ...(form!.gender ? { gender: form!.gender } : {}),
       });
       setForm(null);
     } catch { failed(); } finally { setBusy(false); }
@@ -80,7 +82,7 @@ export default function ManageMemorialsScreen() {
         )}
         {shown.map((m) => (
           <TouchableOpacity key={m.id} style={s.card}
-            onPress={() => setForm({ id: m.id, name: m.name, ...hdateOf(m) })}>
+            onPress={() => setForm({ id: m.id, name: m.name, gender: m.gender, ...hdateOf(m) })}>
             <Text style={s.name}>{m.name}</Text>
             <Text style={s.sub}>{formatHDate(hdateOf(m))}</Text>
           </TouchableOpacity>
@@ -94,6 +96,15 @@ export default function ManageMemorialsScreen() {
           <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={s.sheet} keyboardShouldPersistTaps="handled">
             <TextInput style={s.input} value={form.name} onChangeText={(name) => change({ name })} maxLength={80}
               placeholder="שם הנפטר/ת" placeholderTextColor={Colors.textMuted} />
+            <View style={s.row}>
+              {GENDERS.map(([value, label]) => (
+                <TouchableOpacity key={value} style={[s.chip, form.gender === value && s.chipOn]}
+                  onPress={() => change({ gender: value })} accessibilityRole="button"
+                  accessibilityState={{ selected: form.gender === value }}>
+                  <Text style={[s.chipTxt, form.gender === value && s.chipTxtOn]}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
             <Text style={s.sub}>תאריך הפטירה העברי. פטירה אחרי השקיעה שייכת ליום העברי שאחרי.</Text>
             <Dropdown placeholder="יום" searchable={false} value={form.day ? hebrewDayLabel(form.day) : undefined}
               options={days.map(hebrewDayLabel)}
@@ -133,5 +144,10 @@ const s = StyleSheet.create({
   empty:     { textAlign: 'center', color: Colors.textSecondary, padding: Spacing.lg },
   sheet:     { paddingHorizontal: Spacing.lg, gap: Spacing.sm },
   input:     { borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: Colors.text, textAlign: 'right', backgroundColor: Colors.cardBackground },
+  row:       { flexDirection: 'row', gap: Spacing.sm },
+  chip:      { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md },
+  chipOn:    { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  chipTxt:   { fontSize: 14, color: Colors.textSecondary },
+  chipTxtOn: { color: '#fff', fontWeight: '700' },
   danger:    { color: Colors.danger, textAlign: 'center', paddingVertical: 8, fontWeight: '700' },
 });

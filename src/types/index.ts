@@ -943,6 +943,17 @@ export interface Memorial {
   name: string;
   date: string;        // civil date of death, "YYYY-MM-DD"
   afterSunset: boolean; // the Hebrew day is then the one after `date`
+  gender?: 'm' | 'f';   // lets the screen say "his" or "her" yahrzeit
+}
+
+/** synagogues/{id}/boardItems: celebrations and dedications the shul's screen shows. */
+export interface BoardItem {
+  id: string;
+  kind: 'simcha' | 'dedication';
+  title: string;
+  text: string;
+  by: string;           // who dedicated it, may be ''
+  until: string;        // last day shown, "YYYY-MM-DD"; '' for always
 }
 
 export type ProviderRole = 'rav' | 'chazan' | 'teacher' | 'cleaner' | 'other';
