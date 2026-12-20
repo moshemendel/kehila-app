@@ -8,7 +8,7 @@ import {
 } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import app, { db } from './firebase';
-import { Charge, ChargeKind, ChargeStatus, CommunityMember, CommunityMessage, Memorial, MemberStatus, Expense, ExpenseCategory, Provider, ProviderRole, PaidMethod, Synagogue } from '../types';
+import { Charge, ChargeKind, ChargeStatus, CommunityMember, CommunityMessage, BoardItem, Memorial, MemberStatus, Expense, ExpenseCategory, Provider, ProviderRole, PaidMethod, Synagogue } from '../types';
 
 /** Bump when the consent text in CommunitySection changes. */
 export const CONSENT_VERSION = 2;
@@ -111,6 +111,22 @@ export function saveMemorial(synId: string, id: string | null, data: Omit<Memori
 }
 
 export const deleteMemorial = (synId: string, id: string) => deleteDoc(doc(memorials(synId), id));
+
+const boardItems = (synId: string) => collection(db, 'synagogues', synId, 'boardItems');
+
+export const watchBoardItems = (synId: string, cb: (list: BoardItem[]) => void, onError: () => void) =>
+  onSnapshot(boardItems(synId), (s) => cb(
+    s.docs.map((d) => ({ id: d.id, ...d.data() } as BoardItem))
+      .sort((a, b) => a.text.localeCompare(b.text, 'he')),
+  ), onError);
+
+/** `id` null adds a new one. */
+export function saveBoardItem(synId: string, id: string | null, data: Omit<BoardItem, 'id'>) {
+  const record = { ...data, updatedAt: serverTimestamp() };
+  return id ? updateDoc(doc(boardItems(synId), id), record) : addDoc(boardItems(synId), record);
+}
+
+export const deleteBoardItem = (synId: string, id: string) => deleteDoc(doc(boardItems(synId), id));
 
 export const EXPENSE_CATEGORIES: Record<ExpenseCategory, string> = {
   provider: 'נותני שירות', kiddush: 'כיבוד וקידוש', shopping: 'קניות', cleaning: 'ניקיון וציוד',

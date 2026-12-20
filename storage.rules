@@ -75,6 +75,19 @@ service firebase.storage {
       allow delete: if managesSynagogue(synId);
     }
 
+    // ── Backgrounds of the shul's screens ─────────────────────────────────────
+    // Uploaded by whoever runs the shul's community, the same list
+    // firestore.rules' communityAdmin() reads.
+    function runsCommunity(synId) {
+      return isSignedIn() && request.auth.uid in firestore.get(
+        /databases/(default)/documents/synagogues/$(synId)/private/community).data.adminUids;
+    }
+    match /synagogues/{synId}/screens/{file} {
+      allow read: if true;
+      allow create: if runsCommunity(synId) && isImage();
+      allow delete: if runsCommunity(synId);
+    }
+
     // ── Business gallery ──────────────────────────────────────────────────────
     // Gallery images are `images`/`imageUrl` on the business document, which
     // firestore.rules puts in bizOperationsKeys() — the shop's own day-to-day.
