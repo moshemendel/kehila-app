@@ -35,6 +35,25 @@ export interface PendingGemach {
   status: 'pending' | 'approved' | 'rejected';
 }
 
+/**
+ * A non-Jew who has agreed to be called on Shabbat where halacha allows it.
+ * Residents suggest one; it is public only once a content manager approves.
+ */
+export interface ShabbatGoy {
+  id: string;
+  cityId: string;
+  name: string;
+  phone: string;
+  /** Where in the city they are, as free text. */
+  area?: string;
+  /** Languages, when they can be reached, anything else worth knowing. */
+  notes?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: any;
+  createdBy: string;
+  createdByName?: string;
+}
+
 // The roles an account can hold are declared in src/utils/roleCatalogue.json
 // and the union is generated from it — see scripts/sync-catalogue.mjs. That
 // same file is published to Firestore, which is where the admin console reads
@@ -164,6 +183,10 @@ export interface City {
    * section. Absent or empty = none.
    */
   marriageServices?: MourningService[];
+  /** The council's cards for the other occasions of the life cycle. A card's
+   *  id starts with its topic: "brit-", "pidyon-", "zeved-", "barmitzvah-",
+   *  "house-" or "torah-" (see LifeCycleScreen). */
+  lifecycleServices?: MourningService[];
   /** Rabbis who check stains (מראות), as the council publishes them: a button
    *  at the top of the mikveh tab. Absent or empty = no button. */
   taharaRabbis?: TaharaRabbi[];

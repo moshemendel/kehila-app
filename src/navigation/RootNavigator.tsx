@@ -54,6 +54,10 @@ import OmerScreen             from '../screens/main/OmerScreen';
 import BrachotScreen          from '../screens/main/BrachotScreen';
 import { MourningSectionScreen } from '../screens/main/MourningScreen';
 import { MarriageSectionScreen } from '../screens/main/MarriageScreen';
+import { LifeCycleTopicScreen } from '../screens/main/LifeCycleScreen';
+import EruvScreen             from '../screens/main/EruvScreen';
+import ShabbatGoyScreen, { ShabbatGoySubmitScreen } from '../screens/main/ShabbatGoyScreen';
+import ManageShabbatGoyScreen from '../screens/admin/ManageShabbatGoyScreen';
 import DeleteAccountScreen   from '../screens/main/DeleteAccountScreen';
 import ProfileAccountScreen       from '../screens/main/ProfileAccountScreen';
 import ProfileNotificationsScreen from '../screens/main/ProfileNotificationsScreen';
@@ -454,6 +458,17 @@ export default function RootNavigator() {
         name="MarriageSection"
         component={MarriageSectionScreen}
         options={{ headerShown: false }}
+      />
+      <Root.Screen name="LifeCycleTopic" component={LifeCycleTopicScreen} options={{ headerShown: false }} />
+
+      {/* Behind the Shabbat grid: the eruv, and the list of Shabbat helpers */}
+      <Root.Screen name="EruvMap" component={EruvScreen} options={{ headerShown: false }} />
+      <Root.Screen name="ShabbatGoy" component={ShabbatGoyScreen} options={{ headerShown: false }} />
+      <Root.Screen name="ShabbatGoySubmit" component={ShabbatGoySubmitScreen} options={{ headerShown: false }} />
+      <Root.Screen
+        name="ManageShabbatGoy"
+        component={ManageShabbatGoyScreen}
+        options={{ ...header(Colors.goldDeep), title: tr("ניהול גוי של שבת"), contentStyle: stackContentStyle }}
       />
 
       <Root.Screen name="Omer" component={OmerScreen} options={{ headerShown: false }} />

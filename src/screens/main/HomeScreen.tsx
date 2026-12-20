@@ -917,7 +917,7 @@ export default function HomeScreen() {
               eruvStatus.status === 'invalid' && styles.eruvBannerWarn,
               eruvStatus.status === 'valid'   && styles.eruvBannerOk,
             ]}
-            onPress={() => navigation.navigate('Eruv')}
+            onPress={() => (navigation as any).navigate('EruvMap')}
             activeOpacity={0.85}
           >
             <Ionicons

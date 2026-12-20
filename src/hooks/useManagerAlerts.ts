@@ -11,6 +11,8 @@ export interface ManagerAlerts {
   reports: number;
   /** Gemach submissions awaiting approval (admins only). */
   pendingGemachs: number;
+  /** Shabbat helpers awaiting approval (admins only). */
+  pendingShabbatGoys: number;
   /** Event submissions awaiting approval. */
   pendingEvents: number;
   /** Open eruv reports. */
@@ -22,7 +24,7 @@ export interface ManagerAlerts {
 }
 
 const EMPTY: ManagerAlerts = {
-  reports: 0, pendingGemachs: 0, pendingEvents: 0, eruvReports: 0, pendingShiva: 0, total: 0,
+  reports: 0, pendingGemachs: 0, pendingShabbatGoys: 0, pendingEvents: 0, eruvReports: 0, pendingShiva: 0, total: 0,
 };
 
 /**
@@ -54,7 +56,7 @@ export function useManagerAlerts(): ManagerAlerts {
       if (cancelled) return;
       setAlerts((prev) => {
         const next = { ...prev, ...part };
-        next.total = next.reports + next.pendingGemachs + next.pendingEvents + next.eruvReports + next.pendingShiva;
+        next.total = next.reports + next.pendingGemachs + next.pendingShabbatGoys + next.pendingEvents + next.eruvReports + next.pendingShiva;
         return next;
       });
     };
@@ -112,6 +114,9 @@ export function useManagerAlerts(): ManagerAlerts {
 
     if (isAdmin) {
       listen('pending_gemachs', [where('cityId', '==', cityId), where('status', '==', 'pending')], 'pendingGemachs');
+    }
+    if (isAdmin) {
+      listen('shabbatGoys', [where('cityId', '==', cityId), where('status', '==', 'pending')], 'pendingShabbatGoys');
     }
     if (isAdmin) {
       listen('shivaHouses', [where('cityId', '==', cityId), where('status', '==', 'pending')], 'pendingShiva');

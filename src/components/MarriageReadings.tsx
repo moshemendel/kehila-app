@@ -18,8 +18,8 @@ import TEXTS from '../data/marriage.json';
 type Nusach = 'edot' | 'ashkenaz';
 const NUSACH_LABEL: Record<Nusach, string> = { edot: 'עדות המזרח', ashkenaz: 'אשכנז' };
 
-/** [heading | instruction | text, the words] */
-function Blocks({ blocks }: { blocks: string[][] }) {
+/** [heading | instruction | prayer text | plain paragraph, the words] */
+export function Blocks({ blocks }: { blocks: string[][] }) {
   const scale = useReadingScale();
   const font = usePrayerFont();
   return (
@@ -29,6 +29,8 @@ function Blocks({ blocks }: { blocks: string[][] }) {
           ? <Text key={i} style={[s.heading, { fontSize: 18 * scale }]}>{text}</Text>
           : kind === 'n'
             ? <Text key={i} style={[s.note, { fontSize: 13 * scale, lineHeight: 20 * scale }]}>{text}</Text>
+          : kind === 'p'
+            ? <Text key={i} style={[s.para, { fontSize: 16 * scale, lineHeight: 25 * scale }]}>{text}</Text>
             : <Text key={i} style={[s.text, font, { fontSize: 20 * scale, lineHeight: 33 * scale }]}>{text}</Text>
       ))}
     </>
@@ -104,6 +106,7 @@ const s = StyleSheet.create({
   heading: { fontWeight: '800', color: Colors.marriage, textAlign: 'center', writingDirection: 'rtl', marginTop: 12, marginBottom: 8 },
   note:    { color: Colors.textSecondary, writingDirection: 'rtl', marginBottom: 6 },
   text:    { color: Colors.text, writingDirection: 'rtl', marginBottom: 12 },
+  para:    { color: Colors.text, writingDirection: 'rtl', marginBottom: 10 },
   warning: { fontSize: 13, color: Colors.textSecondary, writingDirection: 'rtl', lineHeight: 20, marginBottom: 8 },
   source:  { fontSize: 12, color: Colors.textMuted, writingDirection: 'rtl', textAlign: 'center', marginTop: 16 },
 });

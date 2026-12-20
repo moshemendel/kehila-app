@@ -58,7 +58,7 @@ export default function MarriageScreen() {
 
   return (
     <View style={s.container}>
-      <ScreenHeader color={Colors.marriage} title={tr("נישואין")} />
+      <ScreenHeader color={Colors.marriage} title={tr("נישואין")} onBack={() => navigation.goBack()} />
       {loading && !city ? (
         <ActivityIndicator color={Colors.marriage} style={{ marginTop: 60 }} size="large" />
       ) : (
