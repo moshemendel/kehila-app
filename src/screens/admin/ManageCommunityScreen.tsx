@@ -146,6 +146,7 @@ export default function ManageCommunityScreen() {
         {button('עליות, נדרים ותשלומים', () => navigation.navigate('ManageCharges', { synagogueId }))}
         {button('הוצאות', () => navigation.navigate('ManageExpenses', { synagogueId }))}
         {button('אזכרות', () => navigation.navigate('ManageMemorials', { synagogueId }))}
+        {button('שמחות והקדשות', () => navigation.navigate('ManageBoardItems', { synagogueId }))}
         {button('הודעה לקהילה', () => compose(null), true)}
 
         {pending.length > 0 && <Text style={s.heading}>בקשות הצטרפות ({pending.length})</Text>}

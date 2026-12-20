@@ -30,6 +30,7 @@ import ManageSynagogueScreen      from '../screens/admin/ManageSynagogueScreen';
 import ManageCommunityScreen      from '../screens/admin/ManageCommunityScreen';
 import ManageChargesScreen        from '../screens/admin/ManageChargesScreen';
 import ManageMemorialsScreen      from '../screens/admin/ManageMemorialsScreen';
+import ManageBoardItemsScreen     from '../screens/admin/ManageBoardItemsScreen';
 import ManageExpensesScreen      from '../screens/admin/ManageExpensesScreen';
 import ManageAppointmentsScreen   from '../screens/admin/ManageAppointmentsScreen';
 import ManageBusinessScreen from '../screens/admin/ManageBusinessScreen';
@@ -332,6 +333,11 @@ export default function RootNavigator() {
         name="ManageMemorials"
         component={ManageMemorialsScreen}
         options={{ ...header(Colors.primary), title: 'אזכרות', contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ManageBoardItems"
+        component={ManageBoardItemsScreen}
+        options={{ ...header(Colors.primary), title: 'שמחות והקדשות', contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageCommunity"

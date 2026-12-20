@@ -8,6 +8,8 @@ import MultiDateCalendar from './MultiDateCalendar';
 import TimePicker from './TimePicker';
 import { AppAlert as Alert } from './AppAlert';
 import { submitShivaHouse } from '../services/shiva';
+import { useAuth } from '../context/AuthContext';
+import { managesContentIn } from '../utils/roles';
 import { civilDateKey, israelNow } from '../utils/prayerUtils';
 import { Colors, Spacing, Radius } from '../utils/theme';
 import { PrayerKind } from '../types';
@@ -29,6 +31,8 @@ interface Props {
 
 /** A resident asks to publish the minyanim of a mourners' home. */
 export default function ShivaFormSheet({ visible, onClose, cityId, userId }: Props) {
+  const { appUser } = useAuth();
+  const direct = managesContentIn(appUser, cityId);
   const [familyName, setFamilyName] = useState('');
   const [deceasedName, setDeceasedName] = useState('');
   const [mourners, setMourners] = useState('');
@@ -80,12 +84,13 @@ export default function ShivaFormSheet({ visible, onClose, cityId, userId }: Pro
         ...(note.trim() ? { note: note.trim() } : {}),
         dates: [...dates].sort(),
         times: chosen,
-      });
+      }, direct);
       setDeceasedName(''); setMourners(''); setVisitingHours(''); setNoticeUrl('');
       setFamilyName(''); setAddress(''); setNusach(''); setPhone(''); setNote(''); setDates([]);
       setTimes({ shacharit: '', mincha: '', maariv: '' });
       onClose();
-      Alert.alert(tr("נשלח לאישור"), tr("המודעה תפורסם לאחר אישור."));
+      if (direct) Alert.alert(tr("פורסם"), tr("המודעה פורסמה."));
+      else Alert.alert(tr("נשלח לאישור"), tr("המודעה תפורסם לאחר אישור."));
     } catch {
       Alert.alert(tr("שגיאה"), tr("השליחה נכשלה. נסו שוב."));
     } finally {
@@ -149,7 +154,7 @@ export default function ShivaFormSheet({ visible, onClose, cityId, userId }: Pro
         <TextInput style={s.input} value={note} onChangeText={setNote} maxLength={120} />
 
         <TouchableOpacity style={[s.send, (!ready || saving) && { opacity: 0.4 }]} disabled={!ready || saving} onPress={send}>
-          <Text style={s.sendTxt}>{tr("שליחה לאישור")}</Text>
+          <Text style={s.sendTxt}>{direct ? tr("פרסום") : tr("שליחה לאישור")}</Text>
         </TouchableOpacity>
       </ScrollView>
     </BottomSheetModal>
