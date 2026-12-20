@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ImageSourcePropType } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from '../../components/ScreenHeader';
 import ReadingView, { useReadingScale } from '../../components/ReadingView';
 import TileGrid from '../../components/TileGrid';
+import * as Haptics from 'expo-haptics';
+import { AppAlert } from '../../components/AppAlert';
+import { canPin, isShortcut, pinShortcut, toggleShortcut } from '../../utils/quickActions';
+import PrayerLines from '../../components/PrayerLines';
+import TefilaReader from '../../components/TefilaReader';
+import TanachReader from '../../components/TanachReader';
+import ShnayimMikra from '../../components/ShnayimMikra';
 import { useKeepScreenOn } from '../../hooks/useKeepScreenOn';
 import { useStoredState } from '../../hooks/useStoredState';
 import { useCityId } from '../../hooks/useCityId';
@@ -39,86 +46,7 @@ const ACCENT = Colors.primary;
 // Forced RTL: see the note in MourningStudyScreen — no textAlign on Text.
 const RTL_TEXT = { writingDirection: 'rtl' as const };
 
-const isRule = (line: string) => line.startsWith('(') && line.endsWith(')');
-
-// "Three times" and "each kind for itself" are printed small inside the line,
-// as in the siddur.
-const SMALL = /(\(?ג['׳] פעמים\)?:?|\((?:אם מעשר[^)]*|כָּל־מִין עַל מִינוֹ)\))/;
-
-function withSmall(text: string, size: number) {
-  return text.split(SMALL).map((part, i) => {
-    if (i % 2 === 0) return part;
-    const shown = part.includes('פעמים') ? '(ג׳ פעמים)' : part;
-    return <Text key={i} style={[s.small, { fontSize: size }]}>{shown}</Text>;
-  });
-}
-
 // ─── Pieces of the page ──────────────────────────────────────────────────────
-
-/** A prayer's paragraphs; a line wholly in parentheses is how to say it.
- *  Today's additions are set on a tinted background, so they are not missed. */
-function PrayerLines({ lines }: { lines: (string | Line)[] }) {
-  const font = usePrayerFont();
-  const scale = useReadingScale();
-  return (
-    <>
-      {lines.map((l, i) => {
-        if (typeof l !== 'string' && l.columns) {
-          return (
-            <View key={i} style={s.columns}>
-              {l.columns.map((col, n) => (
-                <View key={n} style={s.column}>
-                  {col.head && <Text style={s.columnHead}>{col.head}</Text>}
-                  <Text style={[s.columnText, font, { fontSize: 18 * scale, lineHeight: 28 * scale }]}>{col.text}</Text>
-                  {col.israel && (
-                    <>
-                      <Text style={s.columnHead}>של ארץ ישראל:</Text>
-                      <Text style={[s.columnText, font, { fontSize: 18 * scale, lineHeight: 28 * scale }]}>{col.israel}</Text>
-                    </>
-                  )}
-                </View>
-              ))}
-            </View>
-          );
-        }
-        if (typeof l !== 'string' && l.passage) {
-          return (
-            <View key={i} style={[s.passage, l.today && s.todayLine]}>
-              {l.passage.map((p, n) => (
-                <Text
-                  key={n}
-                  style={p.center
-                    ? [s.passageDay, font, { fontSize: 23 * scale, lineHeight: 36 * scale }]
-                    : [s.passageText, font, { fontSize: 21 * scale, lineHeight: 34 * scale }]}
-                >
-                  {withSmall(p.text, 14 * scale)}
-                </Text>
-              ))}
-            </View>
-          );
-        }
-        const { text, today, off } = typeof l === 'string' ? { text: l, today: false, off: false } : l;
-        if (text.startsWith('## ')) {
-          return <Text key={i} style={[s.heading, { fontSize: 16 * scale }]}>{text.slice(3)}</Text>;
-        }
-        return (
-          <Text
-            key={i}
-            style={[
-              isRule(text)
-                ? [s.rubric, { fontSize: 13 * scale, lineHeight: 20 * scale }]
-                : [s.prayer, font, { fontSize: 21 * scale, lineHeight: 34 * scale }],
-              off && [s.offLine, { fontSize: (isRule(text) ? 12.5 : 17) * scale, lineHeight: (isRule(text) ? 19 : 27) * scale }],
-              today && s.todayLine,
-            ]}
-          >
-            {isRule(text) ? text : withSmall(text, 14 * scale)}
-          </Text>
-        );
-      })}
-    </>
-  );
-}
 
 function Chips<K extends string>({ options, value, onChange }: {
   options: [K, string][]; value: K; onChange: (k: K) => void;
@@ -138,11 +66,14 @@ function Chips<K extends string>({ options, value, onChange }: {
 }
 
 /** A long prayer's screen is the reading page itself: text size and auto-scroll. */
-function ReadingPage({ lines, children }: { lines: (string | Line)[]; children?: React.ReactNode }) {
+function ReadingPage({ lines, children, footer }: {
+  lines: (string | Line)[]; children?: React.ReactNode; footer?: React.ReactNode;
+}) {
   return (
     <ReadingView accent={ACCENT} contentContainerStyle={s.list}>
       {children}
       <View style={s.partBody}><PrayerLines lines={lines} /></View>
+      {footer}
     </ReadingView>
   );
 }
@@ -267,18 +198,36 @@ function ShortBlessings({ nusach }: { nusach: Nusach }) {
 // ─── The screen ──────────────────────────────────────────────────────────────
 
 type SectionKey =
-  | 'birkat' | 'meein' | 'nefashot' | 'short' | 'morning' | 'derech' | 'bedtime' | 'maaser' | 'more';
+  | 'tefilot' | 'tanach' | 'shnayim' | 'birkat' | 'meein' | 'nefashot' | 'short' | 'morning' | 'derech' | 'bedtime' | 'maaser' | 'more';
 
 /** The long ones, whose body fills the screen and scrolls itself. */
-const READING: SectionKey[] = ['birkat', 'morning', 'bedtime'];
+const READING: SectionKey[] = ['tefilot', 'tanach', 'shnayim', 'birkat', 'morning', 'bedtime'];
 
 export default function BrachotScreen() {
   useAnalyticsTrack('brachot');
   useKeepScreenOn('brachot');
   const navigation = useNavigation<any>();
   // With no section this is the list; with one, that section's own screen.
-  const section = (useRoute().params as { section?: SectionKey } | undefined)?.section;
+  const params = useRoute().params as { section?: SectionKey; service?: 'shacharit' } | undefined;
+  const section = params?.section;
   const openSection = (key: SectionKey) => navigation.push('Brachot', { section: key });
+
+  async function shortcutMenu(key: SectionKey, title: string) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    const has = await isShortcut(key);
+    AppAlert.alert(title, undefined, [
+      {
+        text: has ? tr("הסרה מקיצורי האפליקציה") : tr("הוספה לקיצורי האפליקציה"),
+        onPress: async () => {
+          if (!await toggleShortcut(key)) {
+            AppAlert.alert(tr("אפשר עד ארבעה קיצורים"), tr("הסירו קיצור אחד ונסו שוב."));
+          }
+        },
+      },
+      ...(canPin() ? [{ text: tr("הוספה למסך הבית של הטלפון"), onPress: () => pinShortcut(key) }] : []),
+      { text: tr("ביטול"), style: 'cancel' as const },
+    ]);
+  }
   const { bottom } = useSafeAreaInsets();
   const cityId = useCityId();
   const zmanim = useTodayZmanim(cityId);
@@ -299,37 +248,58 @@ export default function BrachotScreen() {
   // The reminder sends to the ended day's additions too, so keep them on the page.
   const today: Today = { day, active: curActive, shown: early ? new Set([...curActive, ...prevActive]) : curActive };
 
-  const SECTIONS: { key: SectionKey; icon: keyof typeof Ionicons.glyphMap; title: string; hint: string; body: () => React.ReactNode }[] = [
+  const SECTIONS: { key: SectionKey; icon: keyof typeof Ionicons.glyphMap; image?: ImageSourcePropType; title: string; hint: string; body: () => React.ReactNode }[] = [
     {
-      key: 'birkat', icon: 'restaurant-outline', title: tr("ברכת המזון"), hint: tr("עם תוספות היום, ובזימון"),
+      key: 'morning', image: require('../../../assets/images/siddur/morning.png'), icon: 'water-outline', title: tr("ברכות השחר"), hint: tr("נטילת ידיים, אשר יצר וברכות התורה"),
+      body: () => (
+        <ReadingPage
+          lines={TEXTS.morning[nusach]}
+          footer={(
+            // Replaced, not pushed: back from the prayer returns to the siddur.
+            <TouchableOpacity
+              style={s.next} activeOpacity={0.75} accessibilityRole="button"
+              onPress={() => navigation.replace('Brachot', { section: 'tefilot', service: 'shacharit' })}
+            >
+              <Text style={s.nextTxt}>{tr("לתפילת שחרית")}</Text>
+            </TouchableOpacity>
+          )}
+        />
+      ),
+    },
+    {
+      key: 'tefilot', image: require('../../../assets/images/siddur/tefilot.png'), icon: 'book-outline', title: tr("תפילות"), hint: tr("תפילת היום וכל הסידור"),
+      body: () => <TefilaReader nusach={nusach} onNusach={setNusach} shkia={zmanim?.shkia} start={params?.service} />,
+    },
+    {
+      key: 'tanach', image: require('../../../assets/images/siddur/tanach.png'), icon: 'library-outline', title: tr("תנ״ך"), hint: tr("כל המקרא, עם ניקוד וטעמים"),
+      body: () => <TanachReader />,
+    },
+    {
+      key: 'shnayim', image: require('../../../assets/images/siddur/shnayim.png'), icon: 'repeat-outline', title: tr("שניים מקרא"), hint: tr("פרשת השבוע עם אונקלוס ורש״י"),
+      body: () => <ShnayimMikra nusach={nusach} />,
+    },
+    {
+      key: 'birkat', image: require('../../../assets/images/siddur/birkat.png'), icon: 'restaurant-outline', title: tr("ברכת המזון"), hint: tr("עם תוספות היום, ובזימון"),
       body: () => <BirkatHamazon nusach={nusach} today={today} />,
     },
     {
-      key: 'meein', icon: 'wine-outline', title: tr("ברכה מעין שלוש"), hint: tr("על המחיה, על הגפן ועל העץ"),
+      key: 'meein', image: require('../../../assets/images/siddur/meein.png'), icon: 'wine-outline', title: tr("ברכה מעין שלוש"), hint: tr("על המחיה, על הגפן ועל העץ"),
       body: () => <MeeinShalosh nusach={nusach} today={today} />,
     },
     {
-      key: 'nefashot', icon: 'leaf-outline', title: tr("בורא נפשות"), hint: tr("ברכה אחרונה על כל השאר"),
+      key: 'nefashot', image: require('../../../assets/images/siddur/nefashot.png'), icon: 'leaf-outline', title: tr("בורא נפשות"), hint: tr("ברכה אחרונה על כל השאר"),
       body: () => <PrayerLines lines={TEXTS.nefashot[nusach]} />,
     },
     {
-      key: 'short', icon: 'sparkles-outline', title: tr("ברכות הנהנין, הריח והראייה"), hint: tr("לפני האכילה, ריח, ברק ורעם, קשת ועוד"),
+      key: 'short', image: require('../../../assets/images/siddur/short.png'), icon: 'sparkles-outline', title: tr("ברכות הנהנין, הריח והראייה"), hint: tr("לפני האכילה, ריח, ברק ורעם, קשת ועוד"),
       body: () => <ShortBlessings nusach={nusach} />,
     },
     {
-      key: 'morning', icon: 'water-outline', title: tr("ברכות השחר"), hint: tr("נטילת ידיים, אשר יצר וברכות התורה"),
-      body: () => <ReadingPage lines={TEXTS.morning[nusach]} />,
-    },
-    {
-      key: 'derech', icon: 'car-outline', title: tr("תפילת הדרך"), hint: tr("ביציאה לדרך מחוץ לעיר"),
+      key: 'derech', image: require('../../../assets/images/siddur/derech.png'), icon: 'car-outline', title: tr("תפילת הדרך"), hint: tr("ביציאה לדרך מחוץ לעיר"),
       body: () => <PrayerLines lines={TEXTS.derech[nusach]} />,
     },
     {
-      key: 'bedtime', icon: 'moon-outline', title: tr("קריאת שמע על המיטה"), hint: tr("לפני השינה"),
-      body: () => <ReadingPage lines={bedtimeLines(nusach, now)} />,
-    },
-    {
-      key: 'maaser', icon: 'nutrition-outline', title: tr("תרומות ומעשרות"), hint: tr("הפרשה, פדיון מעשר שני ונטע רבעי"),
+      key: 'maaser', image: require('../../../assets/images/siddur/maaser.png'), icon: 'nutrition-outline', title: tr("תרומות ומעשרות"), hint: tr("הפרשה, פדיון מעשר שני ונטע רבעי"),
       body: () => (
         <>
           <Text style={[s.note, { marginBottom: 8 }]}>{tr("לפי סידור כוונת הלב")}</Text>
@@ -338,13 +308,17 @@ export default function BrachotScreen() {
       ),
     },
     {
-      key: 'more', icon: 'add-circle-outline', title: tr("ברכות ותפילות נוספות"), hint: tr("טבילת כלים, ברכת החמה ותפילה לנטילת תרופה"),
+      key: 'more', image: require('../../../assets/images/siddur/more.png'), icon: 'add-circle-outline', title: tr("ברכות ותפילות נוספות"), hint: tr("טבילת כלים, ברכת החמה ותפילה לנטילת תרופה"),
       body: () => (
         <>
           <Text style={[s.note, { marginBottom: 8 }]}>{tr("לפי סידור כוונת הלב")}</Text>
           <PrayerLines lines={TEXTS.more} />
         </>
       ),
+    },
+    {
+      key: 'bedtime', image: require('../../../assets/images/siddur/bedtime.png'), icon: 'moon-outline', title: tr("קריאת שמע על המיטה"), hint: tr("לפני השינה"),
+      body: () => <ReadingPage lines={bedtimeLines(nusach, now)} />,
     },
   ];
 
@@ -353,8 +327,8 @@ export default function BrachotScreen() {
     <View style={s.container}>
       <ScreenHeader
         color={ACCENT}
-        title={page ? page.title : tr("ברכות ותפילות")}
-        subtitle={page ? page.hint : tr("ברכת המזון, ברכות הנהנין, תפילת הדרך ועוד")}
+        title={page ? page.title : tr("סידור")}
+        subtitle={page ? page.hint : tr("תפילות, ברכת המזון, ברכות הנהנין ועוד")}
         onBack={() => navigation.goBack()}
       />
       {page && READING.includes(page.key) ? page.body() : (
@@ -372,8 +346,9 @@ export default function BrachotScreen() {
 
             <TileGrid
               color={ACCENT}
-              tiles={SECTIONS.map((p) => ({ key: p.key, icon: p.icon, title: p.title, onPress: () => openSection(p.key) }))}
+              tiles={SECTIONS.map((p) => ({ key: p.key, icon: p.icon, image: p.image, title: p.title, onPress: () => openSection(p.key), onLongPress: () => shortcutMenu(p.key, p.title) }))}
             />
+            <Text style={s.draft}>{tr("לחיצה ארוכה על כרטיס מוסיפה קיצור דרך.")}</Text>
           </>
         )}
 
@@ -404,7 +379,6 @@ const s = StyleSheet.create({
 
   partBody: { ...CardShell, marginBottom: 12 },
 
-  todayLine: { backgroundColor: Colors.gold + '33', borderRadius: 6, paddingHorizontal: 6 },
 
   reminder: {
     backgroundColor: Colors.goldDeep, borderRadius: Radius.lg, padding: 14, marginBottom: 12,
@@ -420,18 +394,6 @@ const s = StyleSheet.create({
   todayBox: { borderWidth: 1, borderColor: ACCENT + '55', borderRadius: Radius.md, padding: 10, marginBottom: 12 },
   todayTxt: { fontSize: 13.5, lineHeight: 21, color: Colors.textSecondary, ...RTL_TEXT },
 
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 12 },
-  column: { flex: 1 },
-  columnHead: { fontSize: 12, color: Colors.textMuted, marginVertical: 2, ...RTL_TEXT },
-  columnText: { color: Colors.text, ...RTL_TEXT },
-  passage: { marginBottom: 12, paddingVertical: 6 },
-  passageText: { color: Colors.text, ...RTL_TEXT },
-  passageDay: { color: Colors.text, fontWeight: '800', textAlign: 'center', marginVertical: 6, writingDirection: 'rtl' },
-  small: { fontSize: 14, color: Colors.textMuted },
-  heading: { fontWeight: '800', color: ACCENT, marginTop: 14, marginBottom: 8, ...RTL_TEXT },
-  offLine: { color: Colors.textMuted, marginBottom: 6 },
-  prayer: { color: Colors.text, marginBottom: 12, ...RTL_TEXT },
-  rubric: { fontSize: 13, lineHeight: 20, color: Colors.textMuted, marginVertical: 4, ...RTL_TEXT },
 
   shortGroup: { marginBottom: 18 },
   shortTitle: { fontSize: 15, fontWeight: '800', color: ACCENT, marginBottom: 10, ...RTL_TEXT },
@@ -440,5 +402,7 @@ const s = StyleSheet.create({
   shortText: { fontSize: 19, lineHeight: 30, color: Colors.text, ...RTL_TEXT },
   note: { fontSize: 12.5, lineHeight: 19, color: Colors.textMuted, marginTop: 4, ...RTL_TEXT },
 
+  next: { backgroundColor: ACCENT, borderRadius: Radius.full, paddingVertical: 13, alignItems: 'center', marginBottom: 16 },
+  nextTxt: { fontSize: 16, fontWeight: '800', color: Colors.white },
   credits: { fontSize: 11.5, color: Colors.textMuted, marginTop: 16, lineHeight: 17, ...RTL_TEXT },
 });

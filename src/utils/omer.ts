@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { JewishCalendar } from 'kosher-zmanim';
 import { tr } from '../i18n/tr';
+import EDOT from '../data/tefilot/omer.json';
 
 /**
  * Which night's count is said TONIGHT, for the civil date given — null when no
@@ -183,8 +184,6 @@ export function omerCountVocalized(n: number): string {
   return `הַיּוֹם ${daysPhrase(n)}${w ? `, שֶׁהֵם ${w}` : ''} לָעֹמֶר.`;
 }
 
-export interface LiturgySection { title: string; text: string }
-
 const BLESSING =
   'בָּרוּךְ אַתָּה יְיָ אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם, אֲשֶׁר קִדְּשָׁנוּ בְּמִצְוֹתָיו וְצִוָּנוּ עַל סְפִירַת הָעֹמֶר.';
 
@@ -198,25 +197,13 @@ const PSALM_67 =
   'יוֹדוּךָ עַמִּים אֱלֹהִים, יוֹדוּךָ עַמִּים כֻּלָּם. אֶרֶץ נָתְנָה יְבוּלָהּ, יְבָרְכֵנוּ אֱלֹהִים אֱלֹהֵינוּ. ' +
   'יְבָרְכֵנוּ אֱלֹהִים, וְיִירְאוּ אוֹתוֹ כָּל אַפְסֵי אָרֶץ.';
 
-const ANA_BEKOACH =
-  'אָנָּא, בְּכֹחַ גְּדֻלַּת יְמִינְךָ תַּתִּיר צְרוּרָה. קַבֵּל רִנַּת עַמְּךָ, שַׂגְּבֵנוּ טַהֲרֵנוּ נוֹרָא. ' +
-  'נָא גִבּוֹר, דּוֹרְשֵׁי יִחוּדְךָ כְּבָבַת שָׁמְרֵם. בָּרְכֵם טַהֲרֵם, רַחֲמֵי צִדְקָתְךָ תָּמִיד גָּמְלֵם. ' +
-  'חֲסִין קָדוֹשׁ, בְּרוֹב טוּבְךָ נַהֵל עֲדָתֶךָ. יָחִיד גֵּאֶה, לְעַמְּךָ פְּנֵה זוֹכְרֵי קְדֻשָּׁתֶךָ. ' +
-  'שַׁוְעָתֵנוּ קַבֵּל וּשְׁמַע צַעֲקָתֵנוּ, יוֹדֵעַ תַּעֲלוּמוֹת. ' +
-  'בָּרוּךְ שֵׁם כְּבוֹד מַלְכוּתוֹ לְעוֹלָם וָעֶד.';
-
 /**
- * The text for tonight. The blessing and the count are the same in every
- * community; what follows varies, so the sections after them are per nusach.
- * The count is said standing, after nightfall, and the blessing comes first.
+ * The text for tonight, as PrayerLines takes it. Ashkenaz has the blessing, the
+ * count and what follows; Edot HaMizrach has its own text (from Sefaria's
+ * siddur, built into omer.json), which opens with LeShem Yichud and ends with
+ * Ana BeKoach. The count is said standing, after nightfall.
  */
-export function omerLiturgy(n: number, nusach: OmerNusach): LiturgySection[] {
-  const sections: LiturgySection[] = [
-    { title: 'הברכה', text: BLESSING },
-    { title: 'הספירה', text: omerCountVocalized(n) },
-    { title: 'הרחמן', text: HARACHAMAN },
-    { title: 'מזמור סז', text: PSALM_67 },
-  ];
-  if (nusach === 'sepharad') sections.push({ title: 'אנא בכח', text: ANA_BEKOACH });
-  return sections;
+export function omerLiturgyLines(n: number, nusach: OmerNusach): string[] {
+  if (nusach === 'ashkenaz') return [BLESSING, omerCountVocalized(n), HARACHAMAN, PSALM_67];
+  return [...EDOT.before, EDOT.blessing, `הַיּוֹם ${EDOT.counts[n - 1]}`, ...EDOT.after, ...EDOT.ana];
 }

@@ -22,6 +22,7 @@ import { SynagogueEventRemindersProvider } from './src/context/SynagogueEventRem
 import { ManagerAlertsProvider } from './src/context/ManagerAlertsContext';
 import RootNavigator from './src/navigation/RootNavigator';
 import { navigationRef, navigateFromNotification } from './src/navigation/navigationRef';
+import { listenToShortcuts, openPendingShortcut, setShortcuts } from './src/utils/quickActions';
 import { AppAlertHost } from './src/components/AppAlert';
 import UpdateGate from './src/components/UpdateGate';
 import { initI18n } from './src/i18n';
@@ -81,6 +82,9 @@ export default function App() {
     return () => sub.remove();
   }, []);
 
+  useEffect(() => listenToShortcuts(), []);
+  useEffect(() => { if (langReady) setShortcuts(); }, [langReady, i18nInstance.language]);
+
   if (!langReady) return <View style={{ flex: 1, backgroundColor: '#1B3A6B' }} />;
 
   return (
@@ -110,11 +114,14 @@ export default function App() {
                             <ManagerAlertsProvider>
                               <NavigationContainer
                                 ref={navigationRef}
+                                // Sign-in adds the screens a waiting shortcut needs.
+                                onStateChange={openPendingShortcut}
                                 onReady={() => {
                                   // Handle tap that launched the app from a closed state
                                   Notifications.getLastNotificationResponseAsync().then(response => {
                                     if (response) handleNotifResponse(response);
                                   });
+                                  openPendingShortcut();
                                 }}
                               >
                                 <StatusBar style="light" />

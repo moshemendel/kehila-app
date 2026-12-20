@@ -22,4 +22,14 @@ config.transformer.babelTransformerPath = require.resolve('react-native-svg-tran
 config.resolver.assetExts = config.resolver.assetExts.filter((ext) => ext !== 'svg');
 config.resolver.sourceExts.push('svg');
 
+// The large Hebrew texts: files of their own, see src/utils/textFile.ts.
+config.resolver.assetExts.push('dat');
+
+// expo-quick-actions names its entry only in `exports`, so it alone needs them.
+config.resolver.resolveRequest = (context, moduleName, platform) => context.resolveRequest(
+  moduleName === 'expo-quick-actions' ? { ...context, unstable_enablePackageExports: true } : context,
+  moduleName,
+  platform,
+);
+
 module.exports = config;

@@ -12,7 +12,7 @@ import { useZmanimSettings } from '../../context/ZmanimSettingsContext';
 import { Colors, Spacing } from '../../utils/theme';
 import { tr } from '../../i18n/tr';
 
-const QUICK_CARDS: QuickCardId[] = ['PrayerTimes', 'Synagogues', 'Shiurim', 'Zmanim'];
+const QUICK_CARDS: QuickCardId[] = ['PrayerTimes', 'Brachot', 'Synagogues', 'Shiurim', 'Zmanim'];
 
 /** A switch, with anything in `children` drawn between the label and it. */
 function ToggleRow({ label, hint, value, onChange, children }: {
@@ -61,7 +61,7 @@ export default function ProfilePreferencesScreen() {
   const { cards, save } = useHomeCards();
   const [arranging, setArranging] = useState(false);
   // A module the city holds back offers no card, here as on the home screen.
-  const offered = QUICK_CARDS.filter((id) => isOffered(modules, id) && !isComingSoon(modules, id));
+  const offered = QUICK_CARDS.filter((id) => id === 'Brachot' || (isOffered(modules, id) && !isComingSoon(modules, id)));
   const available: HomeCardId[] = [...offered, ...(Object.keys(SEASONAL_PREF) as HomeCardId[])];
   // Falls back to the value chosen back when this lived in the zmanim settings.
   const fastDays = prefs.fastDays ?? settings.taanisLookAheadDays ?? 1;

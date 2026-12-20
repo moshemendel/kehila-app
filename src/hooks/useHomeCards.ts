@@ -1,8 +1,11 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DEFAULT_HOME_CARDS, HomeCardId, sanitizeHomeCards } from '../utils/homeCards';
+import { DEFAULT_HOME_CARDS, HomeCardId, addHomeCard, sanitizeHomeCards } from '../utils/homeCards';
 
 const STORAGE_KEY = 'home.cards.v1';
+// Set once the siddur card was put on a list saved before it existed, so that
+// a resident who then removes it does not get it back.
+const SIDDUR_KEY = 'home.cards.siddurOffered';
 
 // One list for the whole app: the home screen stays mounted underneath the
 // preferences screen, and both arrange the same cards.
@@ -23,8 +26,13 @@ function subscribe(listener: () => void) {
 function load() {
   if (current || loading) return;
   loading = true;
-  AsyncStorage.getItem(STORAGE_KEY)
-    .then((raw) => publish(raw === null ? DEFAULT_HOME_CARDS : sanitizeHomeCards(JSON.parse(raw))))
+  Promise.all([AsyncStorage.getItem(STORAGE_KEY), AsyncStorage.getItem(SIDDUR_KEY)])
+    .then(([raw, offered]) => {
+      const saved = raw === null ? DEFAULT_HOME_CARDS : sanitizeHomeCards(JSON.parse(raw));
+      if (offered) return publish(saved);
+      save(addHomeCard(saved, 'Brachot'));
+      AsyncStorage.setItem(SIDDUR_KEY, '1').catch(() => {});
+    })
     .catch(() => publish(DEFAULT_HOME_CARDS))
     .finally(() => { loading = false; });
 }

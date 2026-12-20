@@ -9,7 +9,7 @@ import type { Preferences } from '../types';
  * after the module (and tab) it belongs to, so a city that holds the module
  * back holds the card back with it.
  */
-export type QuickCardId = 'PrayerTimes' | 'Synagogues' | 'Shiurim' | 'Zmanim';
+export type QuickCardId = 'PrayerTimes' | 'Synagogues' | 'Shiurim' | 'Zmanim' | 'Brachot';
 
 /**
  * The calendar's own cards. Each appears only in its season; whether it is
@@ -44,6 +44,7 @@ export const HOME_CARDS: Record<HomeCardId, {
   Synagogues:  { get title() { return i18n.t('zman.card_synagogues'); },  icon: 'business', color: Colors.primary   },
   Shiurim:     { get title() { return i18n.t('zman.card_shiurim'); },   icon: 'book',     color: Colors.events    },
   Zmanim:      { get title() { return i18n.t('zman.card_zmanim'); },       icon: 'sunny',    color: Colors.gold      },
+  Brachot:     { get title() { return tr('סידור'); },       icon: 'reader',   color: Colors.primary   },
   Omer:        { get title() { return tr('ספירת העומר'); }, icon: 'leaf',      color: Colors.gold, get when() { return tr('מפסח עד שבועות'); } },
   Hanukkah:    { get title() { return tr('חנוכה'); },       icon: 'flame',     color: Colors.gold, get when() { return tr('בימי חנוכה'); } },
   Selichot:    { get title() { return tr('סליחות'); },      icon: 'moon',      color: Colors.gold, get when() { return tr('בתקופת הסליחות'); } },
@@ -53,7 +54,7 @@ export const HOME_CARDS: Record<HomeCardId, {
 };
 
 /** What the home screen shows until the resident changes it. */
-export const DEFAULT_HOME_CARDS: HomeCardId[] = [...LEADING, 'PrayerTimes', ...TRAILING];
+export const DEFAULT_HOME_CARDS: HomeCardId[] = [...LEADING, 'PrayerTimes', 'Brachot', ...TRAILING];
 
 export function isHomeCardId(value: unknown): value is HomeCardId {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(HOME_CARDS, value);

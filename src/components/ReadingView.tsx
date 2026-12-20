@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity, StyleProp, ViewStyle,
 } from 'react-native';
@@ -61,10 +61,14 @@ function Stepper({ label, index, count, lessLabel, moreLabel, onChange }: {
   );
 }
 
-export default function ReadingView({ children, accent, contentContainerStyle }: {
+/** Lets the page send the reader to a place in its text. */
+export interface ReadingHandle { jumpTo: (y: number) => void }
+
+export default function ReadingView({ children, accent, contentContainerStyle, handle }: {
   children: React.ReactNode;
   accent: string;
   contentContainerStyle?: StyleProp<ViewStyle>;
+  handle?: React.Ref<ReadingHandle>;
 }) {
   const { bottom } = useSafeAreaInsets();
   const [speedAt, setSpeedAt] = useStoredState('reading.speed', 2);
@@ -116,6 +120,14 @@ export default function ReadingView({ children, accent, contentContainerStyle }:
       deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => {});
     };
   }, [playing]);
+
+  // Automatic scrolling, if on, carries on from the new place.
+  useImperativeHandle(handle, () => ({
+    jumpTo: (y: number) => {
+      position.current = Math.min(end(), Math.max(0, y));
+      scroll.current?.scrollTo({ y: position.current, animated: false });
+    },
+  }), []);
 
   const toggle = () => {
     // Pressing play at the end starts again from the top.

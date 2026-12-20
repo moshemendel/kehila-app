@@ -41,6 +41,7 @@ import NextPrayerCard from '../../components/home/NextPrayerCard';
 import FavoriteSynagoguesCard from '../../components/home/FavoriteSynagoguesCard';
 import ShiurimCard from '../../components/home/ShiurimCard';
 import ZmanimCard from '../../components/home/ZmanimCard';
+import SiddurCard from '../../components/home/SiddurCard';
 import CommunityAdminCard from '../../components/home/CommunityAdminCard';
 import MyCommunitiesCard from '../../components/home/MyCommunitiesCard';
 import HomeCardsSheet, { HomeCardsSheetTarget } from '../../components/home/HomeCardsSheet';
@@ -335,9 +336,9 @@ export default function HomeScreen() {
   const [cardsSheet, setCardsSheet] = useState<HomeCardsSheetTarget | null>(null);
   // A module the city holds back offers no card; the saved choice is kept.
   const cardAvailable = (id: HomeCardId) =>
-    isSeasonalCard(id) || (isOffered(modules, id) && !isComingSoon(modules, id));
+    isSeasonalCard(id) || id === 'Brachot' || (isOffered(modules, id) && !isComingSoon(modules, id));
   const availableCards = [
-    ...(['PrayerTimes', 'Synagogues', 'Shiurim', 'Zmanim'] as HomeCardId[]).filter(cardAvailable),
+    ...(['PrayerTimes', 'Brachot', 'Synagogues', 'Shiurim', 'Zmanim'] as HomeCardId[]).filter(cardAvailable),
     ...(Object.keys(SEASONAL_PREF) as HomeCardId[]),
   ];
   const shownCards = (homeCards ?? []).filter(cardAvailable);
@@ -392,6 +393,7 @@ export default function HomeScreen() {
       case 'Synagogues':  return <FavoriteSynagoguesCard key={id} tick={tick} onLongPress={onLongPress} />;
       case 'Shiurim':     return <ShiurimCard key={id} tick={tick} onLongPress={onLongPress} />;
       case 'Zmanim':      return <ZmanimCard key={id} onLongPress={onLongPress} />;
+      case 'Brachot':     return <SiddurCard key={id} onLongPress={onLongPress} />;
       // These two render nothing outside their season.
       case 'Omer':        return <OmerCard key={id} now={now} />;
       case 'Hanukkah':    return <HanukkahCard key={id} now={now} />;
