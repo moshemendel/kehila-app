@@ -995,6 +995,93 @@ service cloud.firestore {
                     || hasCityRole('eruv_manager', resource.data.cityId);
     }
 
+    // ── Emergency alerts — shown full screen on the city's synagogue screens ──
+    // Sent by the city's security desk from its own page (the screen's /moked),
+    // not from the console.
+    // Public read: the screens sign in to nothing to read. A sent alert's
+    // wording and audience never change and it is never deleted, so the
+    // collection is also the record of who said what and when. The only later
+    // edits are extending it and announcing the all-clear.
+    //
+    // Who may send for a city is set in advance, by e-mail, in emergencyDesks.
+    // The address must be verified: anyone can open an account under an address
+    // they do not own.
+    function deskEmail() {
+      return request.auth.token.email.lower();
+    }
+    function broadcastsIn(cityId) {
+      return isSuperAdminRole() || (isSignedIn()
+        && request.auth.token.get('email_verified', false) == true
+        && exists(/databases/$(database)/documents/emergencyDesks/$(deskEmail()))
+        && get(/databases/$(database)/documents/emergencyDesks/$(deskEmail())).data.cityId == cityId);
+    }
+    function alertEndsInRange(data) {
+      return data.expiresAt is timestamp
+        && data.expiresAt > request.time
+        && data.expiresAt < request.time + duration.value(24, 'h');
+    }
+    match /emergencyAlerts/{alertId} {
+      allow read: if true;
+      allow create: if broadcastsIn(request.resource.data.cityId)
+        && request.resource.data.keys().hasOnly(
+             ['cityId', 'areaIds', 'title', 'text', 'kind', 'siren', 'drill', 'sentAt', 'sentBy', 'expiresAt'])
+        && request.resource.data.keys().hasAll(
+             ['cityId', 'areaIds', 'title', 'text', 'kind', 'siren', 'drill', 'sentAt', 'sentBy', 'expiresAt'])
+        && request.resource.data.kind == 'alert'
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 80
+        && request.resource.data.text is string && request.resource.data.text.size() <= 400
+        && request.resource.data.areaIds is list
+        && request.resource.data.siren is bool && request.resource.data.drill is bool
+        && request.resource.data.sentBy == request.auth.uid
+        && request.resource.data.sentAt == request.time
+        && alertEndsInRange(request.resource.data);
+      allow update: if broadcastsIn(resource.data.cityId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['kind', 'expiresAt', 'updatedAt', 'updatedBy'])
+        && request.resource.data.kind in ['alert', 'clear']
+        && (resource.data.kind == 'alert' || request.resource.data.kind == 'clear')
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && alertEndsInRange(request.resource.data);
+      allow delete: if false;
+    }
+
+    // The security desks, one document per authorised e-mail address. Only the
+    // קהילה team defines them; a desk may read its own to learn its city.
+    match /emergencyDesks/{email} {
+      allow read: if isSuperAdminRole()
+        || (isSignedIn() && request.auth.token.get('email_verified', false) == true && email == deskEmail());
+      allow create, update: if isSuperAdminRole()
+        && email == email.lower()
+        && request.resource.data.keys().hasOnly(['cityId', 'name'])
+        && request.resource.data.cityId is string
+        && request.resource.data.name is string;
+      allow delete: if isSuperAdminRole();
+    }
+
+    // What each wall screen is showing, so the desk can see which synagogues an
+    // alert reached. A screen signs in anonymously and writes only its own
+    // document. It proves nothing about who holds the device: a report here is
+    // a sign of life, not a security fact.
+    match /screenStatus/{uid} {
+      allow read: if isSignedIn() && broadcastsIn(resource.data.cityId);
+      allow create, update: if isSignedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['synId', 'cityId', 'showing', 'seenAt'])
+        && request.resource.data.keys().hasAll(['synId', 'cityId', 'showing', 'seenAt'])
+        && request.resource.data.showing is list && request.resource.data.showing.size() <= 20
+        && request.resource.data.seenAt == request.time
+        && request.resource.data.cityId
+             == get(/databases/$(database)/documents/synagogues/$(request.resource.data.synId)).data.cityId;
+    }
+
+    // The Home Front Command's alerts in force, written only by the
+    // pollOrefAlerts function (Admin SDK); the screens read it signed in to nothing.
+    match /orefAlerts/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // ── Incremental-sync tombstones ──────────────────────────────────────────
     // Written only by the syncStamp trigger (Admin SDK) when a synced document
     // is deleted or leaves a city. Holds ids, never content: the document it

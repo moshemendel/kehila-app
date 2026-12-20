@@ -23,6 +23,10 @@ import { createHash } from 'crypto';
 import { activeKeys, Cert, KASHRUT_PUSH_TITLE, pushBody, transitions, updateText } from './kashrutDetect';
 import { communityMessageFunction } from './community';
 export * from './auditLog';
+// Home Front Command polling is off until the screen alerts launch: it runs
+// almost continuously and is billed for it. To turn on, restore this line and
+// deploy functions:pollOrefAlerts.
+// export * from './orefAlerts';
 import { PUSH_LANGS, PushTemplate, renderPush } from './pushText';
 
 admin.initializeApp();
