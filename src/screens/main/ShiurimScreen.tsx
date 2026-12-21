@@ -199,7 +199,7 @@ export default function ShiurimScreen() {
   // What each tile would open, over every shiur in the city regardless of day or
   // chips. An empty tile is not offered.
   const frameworksCount = useMemo(() => collectCityFrameworks(synagogues, parseTimeToMinutes).length, [synagogues]);
-  const tiles = useMemo(() => (['all', 'women', 'men', 'daf', 'bb', 'frameworks'] as Tile[])
+  const tiles = useMemo(() => (['men', 'women', 'daf', 'bb', 'all', 'frameworks'] as Tile[])
     .map((t) => ({ t, count: t === 'frameworks' ? frameworksCount : all.filter((i) => fitsTile(t, i)).length }))
     .filter(({ t, count }) => t === 'all' ? count > 0 || frameworksCount === 0 : count > 0),
     [all, frameworksCount]);
