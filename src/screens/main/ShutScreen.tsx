@@ -127,7 +127,7 @@ export default function ShutScreen() {
           ? <EmptyNote icon="search-outline" text={searching ? tr('לא נמצאו תשובות. אפשר לשאול את הרב.') : tr('עדיין לא פורסמו שאלות ותשובות.')} />
           : (
             <>
-              {searching && <Text style={ss.p}>{tr('{{n}} תוצאות', { n: results.length })}</Text>}
+              {searching && <Text style={ss.p}>{results.length === 1 ? tr('תוצאה אחת') : tr('{{n}} תוצאות', { n: results.length })}</Text>}
               {results.slice(0, shown).map((e) => (
                 <EntryRow key={e.id} e={e} onPress={() => navigation.navigate('ShutEntry', { entryId: e.id })} />
               ))}

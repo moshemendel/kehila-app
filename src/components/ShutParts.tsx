@@ -89,9 +89,9 @@ export const shutStyles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
   content: { padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xxl },
   card: { backgroundColor: Colors.cardBackground, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm, ...Shadow.card },
-  h2: { fontSize: 17, fontWeight: '800', color: Colors.text, textAlign: 'right' },
-  p: { fontSize: 14, color: Colors.textSecondary, textAlign: 'right', lineHeight: 21 },
-  label: { fontSize: 13, fontWeight: '700', color: Colors.textSecondary, textAlign: 'right' },
+  h2: { fontSize: 17, fontWeight: '800', color: Colors.text, textAlign: 'left' },
+  p: { fontSize: 14, color: Colors.textSecondary, textAlign: 'left', lineHeight: 21 },
+  label: { fontSize: 13, fontWeight: '700', color: Colors.textSecondary, textAlign: 'left' },
   input: {
     borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.sm, backgroundColor: Colors.white,
     paddingHorizontal: Spacing.sm, paddingVertical: 10, fontSize: 15, color: Colors.text,
@@ -119,8 +119,8 @@ const s = StyleSheet.create({
   },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.danger },
   status: { flex: 1, fontSize: 12, fontWeight: '700', textAlign: 'left' },
-  text: { fontSize: 15, color: Colors.text, textAlign: 'right', lineHeight: 21 },
-  who: { fontSize: 12, color: Colors.textMuted, textAlign: 'right' },
+  text: { fontSize: 15, color: Colors.text, textAlign: 'left', lineHeight: 21 },
+  who: { fontSize: 12, color: Colors.textMuted, textAlign: 'left' },
   chip: {
     borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.white,
     borderRadius: Radius.full, paddingHorizontal: 12, paddingVertical: 6,

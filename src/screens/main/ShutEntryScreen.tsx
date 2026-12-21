@@ -58,8 +58,8 @@ const s = StyleSheet.create({
     fontSize: 13, fontWeight: '800', color: Colors.primary, backgroundColor: Colors.primary + '14',
     paddingHorizontal: 10, paddingVertical: 3, borderRadius: Radius.full, overflow: 'hidden',
   },
-  label: { fontSize: 13, fontWeight: '800', color: Colors.textSecondary, textAlign: 'right' },
-  body: { fontSize: 16, color: Colors.text, textAlign: 'right', lineHeight: 26 },
+  label: { fontSize: 13, fontWeight: '800', color: Colors.textSecondary, textAlign: 'left' },
+  body: { fontSize: 16, color: Colors.text, textAlign: 'left', lineHeight: 26 },
   answer: { borderRightWidth: 4, borderRightColor: Colors.primary },
   by: { fontSize: 13, fontWeight: '700', color: Colors.primary, textAlign: 'left', marginTop: Spacing.xs },
 });

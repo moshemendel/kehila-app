@@ -164,7 +164,9 @@ export function describeDue(q: Pick<HalachaQuestion, 'status' | 'dueAt' | 'waitU
   const at = q.status === 'waiting' ? q.waitUntil : q.dueAt;
   if (!at || q.status === 'answered') return null;
   const hm = at.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
-  const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+  // The day in Israel, like the time beside it: a phone set to another zone still reads it right.
+  const ilDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+  const sameDay = (a: Date, b: Date) => ilDay(a) === ilDay(b);
   const tomorrow = new Date(now.getTime() + 86400_000);
   const day = sameDay(at, now) ? '' : sameDay(at, tomorrow) ? 'מחר ' :
     `${at.toLocaleDateString('he-IL', { weekday: 'long', timeZone: 'Asia/Jerusalem' })} `;

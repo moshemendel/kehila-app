@@ -205,6 +205,6 @@ const s = StyleSheet.create({
   asker: { backgroundColor: Colors.cardBackground, alignSelf: 'flex-start', borderWidth: 1, borderColor: Colors.border },
   rabbi: { backgroundColor: Colors.primary + '12', alignSelf: 'flex-end', borderWidth: 1, borderColor: Colors.primary + '33' },
   mine: { borderColor: Colors.primary },
-  who: { fontSize: 12, fontWeight: '700', color: Colors.textSecondary, textAlign: 'right' },
-  body: { fontSize: 15, color: Colors.text, textAlign: 'right', lineHeight: 23 },
+  who: { fontSize: 12, fontWeight: '700', color: Colors.textSecondary, textAlign: 'left' },
+  body: { fontSize: 15, color: Colors.text, textAlign: 'left', lineHeight: 23 },
 });
