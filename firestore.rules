@@ -1229,6 +1229,12 @@ service cloud.firestore {
          && userDoc().homeCityId == resource.data.cityId));
       allow write: if false;
     }
+    // The published archive: public, anonymous by construction (no asker uid,
+    // no link back to the question). Written only by halachaQuestionAction.
+    match /shut/{entryId} {
+      allow read: if true;
+      allow write: if false;
+    }
 
     match /contentReports/{reportId} {
       // Whoever can fix the reported listing can see and close the report.

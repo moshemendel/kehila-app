@@ -29,6 +29,8 @@ type Push = (uids: string[], title: string, body: string, data: Record<string, u
 
 const db = () => admin.firestore();
 const questions = () => db().collection('halachaQuestions');
+/** The published archive: public, and holding nothing that leads to the asker. */
+const published = () => db().collection('shut');
 
 interface QuestionDoc {
   cityId: string;
@@ -44,6 +46,8 @@ interface QuestionDoc {
   waitUntil: Timestamp | null;
   messages: Record<string, unknown>[];
   answeredByRabbiId?: string;
+  publishConsent?: boolean;
+  publishedShutId?: string | null;
 }
 
 interface CityContext {
@@ -238,7 +242,13 @@ export function shutFunctions(push: Push) {
     // ── The asker ──
     if (q.askerUid === uid && ['followUp', 'markRead', 'setConsent'].includes(action)) {
       if (action === 'markRead') { await ref.update({ askerUnread: false }); return { ok: true }; }
-      if (action === 'setConsent') { await ref.update({ publishConsent: d.publishConsent === true }); return { ok: true }; }
+      if (action === 'setConsent') {
+        const consent = d.publishConsent === true;
+        // Taking consent back takes the question out of the archive at once.
+        if (!consent && q.publishedShutId) await published().doc(q.publishedShutId).delete().catch(() => undefined);
+        await ref.update({ publishConsent: consent, ...(consent ? {} : { publishedShutId: null }) });
+        return { ok: true };
+      }
       const body = text(d.text);
       if (body.length < 2) throw new HttpsError('invalid-argument', 'ההודעה ריקה.');
       if (q.messages.length >= MAX_MESSAGES) throw new HttpsError('resource-exhausted', 'השרשור ארוך מדי. אפשר לשלוח שאלה חדשה.');
@@ -316,6 +326,40 @@ export function shutFunctions(push: Push) {
         if (!r.notify && r.fields.status === 'waiting' && !r.fields.waitUntil) r = await route(ctx, q.cityId, topicId, now);
         await ref.update({ topicId, ...r.fields });
         if (r.notify) await notifyRabbi(push, ctx, q.cityId, r.notify, id, topicId);
+        return { ok: true };
+      }
+      case 'publish': {
+        // The rabbi publishes a version he worded himself: never the asker's
+        // text as sent, and only with the asker's consent.
+        if (!myRabbiId) throw new HttpsError('permission-denied', 'החשבון אינו מקושר לרב ברשימה.');
+        if (q.status !== 'answered') throw new HttpsError('failed-precondition', 'אפשר לפרסם רק שאלה שנענתה.');
+        if (!q.publishConsent) throw new HttpsError('failed-precondition', 'השואל לא הסכים לפרסום.');
+        const question = text(d.question, 4000);
+        const answer = text(d.answer, 8000);
+        if (question.length < 5 || answer.length < 2) throw new HttpsError('invalid-argument', 'חסר נוסח לשאלה או לתשובה.');
+        const known = new Set(ctx.settings.topics.map((t) => t.id));
+        const topicIds = (Array.isArray(d.topicIds) ? d.topicIds : [q.topicId])
+          .filter((t): t is string => typeof t === 'string' && known.has(t)).slice(0, 5);
+        const tags = (Array.isArray(d.tags) ? d.tags : [])
+          .map((t) => text(t, 40)).filter(Boolean).slice(0, 12);
+        const answeredBy = q.answeredByRabbiId ?? myRabbiId;
+        const entryRef = q.publishedShutId ? published().doc(q.publishedShutId) : published().doc();
+        const existing = q.publishedShutId ? await entryRef.get() : null;
+        await entryRef.set({
+          cityId: q.cityId, question, answer, topicIds,
+          topicNames: topicIds.map((id) => ctx.settings.topics.find((t) => t.id === id)?.name ?? ''),
+          tags, rabbiId: answeredBy, rabbiName: ctx.names.get(answeredBy) ?? '',
+          publishedBy: myRabbiId,
+          publishedAt: existing?.exists ? existing.data()?.publishedAt ?? at : at,
+          updatedAt: at,
+        });
+        await ref.update({ publishedShutId: entryRef.id });
+        return { ok: true, id: entryRef.id };
+      }
+      case 'unpublish': {
+        if (!q.publishedShutId) return { ok: true };
+        await published().doc(q.publishedShutId).delete();
+        await ref.update({ publishedShutId: null });
         return { ok: true };
       }
       default:

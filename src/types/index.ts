@@ -769,8 +769,26 @@ export interface HalachaQuestion {
   answeredAt?: Date;
   /** An answer the asker has not opened yet. */
   askerUnread: boolean;
+  /** The archive entry the rabbi published from this question, if any. */
+  publishedShutId?: string | null;
   createdAt: Date;
   lastActivityAt: Date;
+}
+
+/** shut/{id} — the public archive. The rabbi's own wording of the question,
+ *  with nothing that leads back to the asker. */
+export interface ShutEntry {
+  id: string;
+  cityId: string;
+  question: string;
+  answer: string;
+  topicIds: string[];
+  /** As the topics were called when published; a topic may be renamed or removed later. */
+  topicNames: string[];
+  tags: string[];
+  rabbiId: string;
+  rabbiName: string;
+  publishedAt: Date;
 }
 
 export type MikvehType = "women" | "men" | "both";

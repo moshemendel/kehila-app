@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { HalachaQuestion, ShutSettings } from '../types';
+import { HalachaQuestion, ShutEntry, ShutSettings } from '../types';
 import { describeDue } from '../services/shut';
 import { Colors, Spacing, Radius, Shadow } from '../utils/theme';
 import { tr } from '../i18n/tr';
@@ -43,6 +43,20 @@ export function QuestionRow({ q, settings, rabbis, onPress, showAssignee, unread
       </View>
       <Text style={s.text} numberOfLines={2}>{first}</Text>
       {!!who && <Text style={s.who}>{tr('אצל: {{name}}', { name: who })}</Text>}
+    </TouchableOpacity>
+  );
+}
+
+/** A published question in the archive list. */
+export function EntryRow({ e, onPress }: { e: ShutEntry; onPress: () => void }) {
+  return (
+    <TouchableOpacity style={s.row} onPress={onPress} activeOpacity={0.8} accessibilityRole="button">
+      <View style={s.rowTop}>
+        {e.topicNames.filter(Boolean).slice(0, 2).map((n) => <Text key={n} style={s.topic}>{n}</Text>)}
+        <Text style={[s.status, { color: Colors.textMuted }]} numberOfLines={1}>{e.rabbiName}</Text>
+      </View>
+      <Text style={[s.text, { fontWeight: '700' }]} numberOfLines={2}>{e.question}</Text>
+      <Text style={s.who} numberOfLines={2}>{e.answer}</Text>
     </TouchableOpacity>
   );
 }

@@ -4,7 +4,7 @@ import {
   KeyboardAvoidingView, Platform, StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { useCity } from '../../hooks/useCity';
 import { subscribeQuestion, questionAction, QuestionAction } from '../../services/shut';
@@ -27,6 +27,7 @@ const MINHAG_LABEL: Record<string, string> = {
 export default function HalachaQuestionScreen() {
   const { questionId } = useRoute().params as { questionId: string };
   const { appUser } = useAuth();
+  const navigation = useNavigation<any>();
   const [q, setQ] = useState<HalachaQuestion | null | undefined>(undefined);
   const { city } = useCity(q?.cityId ?? '');
   const settings = city?.shutSettings;
@@ -116,9 +117,21 @@ export default function HalachaQuestionScreen() {
           </View>
         )}
 
+        {isRabbiSide && answered && !!myRabbiId && (
+          q.publishConsent ? (
+            <TouchableOpacity style={ss.btnGhost} onPress={() => navigation.navigate('PublishShut', { questionId: q.id })}>
+              <Ionicons name={q.publishedShutId ? 'create-outline' : 'globe-outline'} size={16} color={Colors.primary} />
+              <Text style={ss.btnGhostTxt}>{q.publishedShutId ? tr('פורסם במאגר · עריכה') : tr('פרסום במאגר השו"ת')}</Text>
+            </TouchableOpacity>
+          ) : <Text style={ss.p}>{tr('השואל לא הסכים לפרסום.')}</Text>
+        )}
+
         {isAsker && (
           <View style={[ss.card, { flexDirection: 'row', alignItems: 'center' }]}>
-            <Text style={[ss.label, { flex: 1 }]}>{tr('מסכים לפרסום בעילום שם')}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={ss.label}>{tr('מסכים לפרסום בעילום שם')}</Text>
+              {!!q.publishedShutId && <Text style={ss.p}>{tr('פורסם במאגר. כיבוי יסיר את הפרסום.')}</Text>}
+            </View>
             <Switch value={q.publishConsent} disabled={!!busy}
               onValueChange={(v) => run('consent', { action: 'setConsent', publishConsent: v })}
               trackColor={{ true: Colors.primaryLight, false: Colors.border }} />

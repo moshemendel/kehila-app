@@ -3,7 +3,7 @@ import {
 } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import app, { db } from './firebase';
-import { AppUser, HalachaQuestion, ShutMinhag, ShutSettings } from '../types';
+import { AppUser, HalachaQuestion, ShutEntry, ShutMinhag, ShutSettings } from '../types';
 
 /**
  * The שו"ת section. Questions are read here and changed only through the
@@ -34,6 +34,7 @@ function fromDoc(id: string, d: Record<string, any>): HalachaQuestion {
     answeredByRabbiId: d.answeredByRabbiId,
     answeredAt: toDate(d.answeredAt) ?? undefined,
     askerUnread: !!d.askerUnread,
+    publishedShutId: d.publishedShutId ?? null,
     createdAt: toDate(d.createdAt) ?? new Date(0),
     lastActivityAt: toDate(d.lastActivityAt) ?? new Date(0),
   };
@@ -83,10 +84,41 @@ export type QuestionAction =
   | { action: 'claim' }
   | { action: 'answer'; text: string }
   | { action: 'transfer'; rabbiId: string }
-  | { action: 'setTopic'; topicId: string };
+  | { action: 'setTopic'; topicId: string }
+  | { action: 'publish'; question: string; answer: string; topicIds: string[]; tags: string[] }
+  | { action: 'unpublish' };
 
 export async function questionAction(questionId: string, a: QuestionAction): Promise<void> {
   await httpsCallable(fns(), 'halachaQuestionAction')({ questionId, ...a });
+}
+
+// ── The published archive ────────────────────────────────────────────────────
+
+function entryFromDoc(id: string, d: Record<string, any>): ShutEntry {
+  return {
+    id, cityId: d.cityId, question: d.question ?? '', answer: d.answer ?? '',
+    topicIds: d.topicIds ?? [], topicNames: d.topicNames ?? [], tags: d.tags ?? [],
+    rabbiId: d.rabbiId ?? '', rabbiName: d.rabbiName ?? '',
+    publishedAt: toDate(d.publishedAt) ?? new Date(0),
+  };
+}
+
+/**
+ * The city's whole archive, newest first. Loaded whole and searched on the
+ * device (utils/shutSearch): Firestore has no text search, and a city's
+ * archive is hundreds to a few thousand short entries.
+ */
+export function subscribeShutEntries(cityId: string, cb: (es: ShutEntry[]) => void): () => void {
+  return onSnapshot(query(collection(db, 'shut'), where('cityId', '==', cityId)),
+    (s) => cb(s.docs.map((d) => entryFromDoc(d.id, d.data()))
+      .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())),
+    () => cb([]));
+}
+
+export function subscribeShutEntry(id: string, cb: (e: ShutEntry | null) => void): () => void {
+  return onSnapshot(doc(db, 'shut', id),
+    (s) => cb(s.exists() ? entryFromDoc(s.id, s.data()) : null),
+    () => cb(null));
 }
 
 // ── Settings ─────────────────────────────────────────────────────────────────

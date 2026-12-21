@@ -42,6 +42,8 @@ import AskQuestionScreen      from '../screens/main/AskQuestionScreen';
 import HalachaQuestionScreen  from '../screens/main/HalachaQuestionScreen';
 import ShutInboxScreen        from '../screens/admin/ShutInboxScreen';
 import ManageShutScreen       from '../screens/admin/ManageShutScreen';
+import ShutEntryScreen        from '../screens/main/ShutEntryScreen';
+import PublishShutScreen      from '../screens/admin/PublishShutScreen';
 import ManageMikvehScreen     from '../screens/admin/ManageMikvehScreen';
 import ManageEventsScreen     from '../screens/admin/ManageEventsScreen';
 import UserManagementScreen   from '../screens/admin/UserManagementScreen';
@@ -309,6 +311,16 @@ export default function RootNavigator() {
         name="HalachaQuestion"
         component={HalachaQuestionScreen}
         options={{ ...header(Colors.primary), title: tr("שאלה בהלכה"), contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ShutEntry"
+        component={ShutEntryScreen}
+        options={{ ...header(Colors.primary), title: tr("שו\"ת"), contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="PublishShut"
+        component={PublishShutScreen}
+        options={{ ...header(Colors.primary), title: tr("פרסום במאגר השו\"ת"), contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ShutInbox"
