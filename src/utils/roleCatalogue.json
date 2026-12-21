@@ -180,6 +180,19 @@
     "parent": "synagogue_manager"
   },
   {
+    "key": "halacha_rabbi",
+    "label": "רב משיב (שו\"ת)",
+    "color": "primaryLight",
+    "icon": "chatbubble-ellipses-outline",
+    "assignableBy": "city_admin",
+    "scope": "city",
+    "tier": 3,
+    "blanket": false,
+    "authority": false,
+    "content": false,
+    "parent": "rabbis_manager"
+  },
+  {
     "key": "user",
     "label": "משתמש רגיל",
     "color": "slate",

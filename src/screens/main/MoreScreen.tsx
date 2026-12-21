@@ -11,6 +11,9 @@ import { useEventsFeed } from '../../context/EventsContext';
 import { useAuth } from '../../context/AuthContext';
 import { useModules, isOffered, isComingSoon, ModuleKey } from '../../utils/modules';
 import { ComingSoonBadge } from '../../components/ComingSoon';
+import { useCity } from '../../hooks/useCity';
+import { useCityId } from '../../hooks/useCityId';
+import { tr } from '../../i18n/tr';
 
 type Nav = BottomTabNavigationProp<MainTabParamList>;
 
@@ -18,7 +21,8 @@ interface MoreItem {
   icon: string;
   label: string;
   sublabel: string;
-  tab: 'Businesses' | 'Mikveh' | 'Events' | 'Profile';
+  /** A tab, or (Shut) a stack screen the city switches on in its own settings. */
+  tab: 'Businesses' | 'Mikveh' | 'Events' | 'Profile' | 'Shut';
   color: string;
 }
 
@@ -26,6 +30,7 @@ const MORE_ITEMS: MoreItem[] = [
   { icon: 'restaurant-outline', label: 'nav.kashrut', sublabel: 'more.kashrutSub',    tab: 'Businesses', color: Colors.kosher  },
   { icon: 'water-outline',      label: 'nav.mikveh', sublabel: 'more.mikvehSub',       tab: 'Mikveh',      color: Colors.mikveh  },
   { icon: 'calendar-outline',   label: 'nav.events', sublabel: 'more.eventsSub', tab: 'Events',      color: Colors.events  },
+  { icon: 'chatbubbles-outline', label: 'שו"ת', sublabel: 'שאלו את רבני העיר', tab: 'Shut',          color: Colors.primary },
   { icon: 'person-outline',     label: 'nav.profile', sublabel: 'more.profileSub',     tab: 'Profile',     color: Colors.primary },
 ];
 
@@ -36,6 +41,14 @@ export default function MoreScreen() {
   const { events }  = useEventsFeed();
   const { appUser } = useAuth();
   const modules     = useModules();
+  const { city }    = useCity(useCityId());
+  // Not a module: a module absent from the city document is live, and this one
+  // must stay off until the city has rabbis and shifts — so it asks its settings.
+  const shown = (i: MoreItem) => (i.tab === 'Shut'
+    ? !!city?.shutSettings?.enabled
+    : isOffered(modules, i.tab as ModuleKey));
+  // Shut's strings are Hebrew keys for tr(); the others are i18next keys.
+  const say = (i: MoreItem, key: string) => (i.tab === 'Shut' ? tr(key) : t(key));
 
   const alertCount  = events.filter((e) => e.isAlert).length;
 
@@ -55,11 +68,11 @@ export default function MoreScreen() {
 
       {/* Grid */}
       <View style={styles.grid}>
-        {MORE_ITEMS.filter((i) => isOffered(modules, i.tab as ModuleKey)).map((item) => (
+        {MORE_ITEMS.filter(shown).map((item) => (
           <TouchableOpacity
             key={item.tab}
             style={styles.card}
-            onPress={() => navigation.navigate(item.tab)}
+            onPress={() => navigation.navigate(item.tab as never)}
             activeOpacity={0.82}
           >
             <View style={[styles.iconWrap, { backgroundColor: item.color + '1A' }]}>
@@ -70,10 +83,10 @@ export default function MoreScreen() {
                 </View>
               )}
             </View>
-            <Text style={styles.cardLabel}>{t(item.label)}</Text>
-            {isComingSoon(modules, item.tab as ModuleKey)
+            <Text style={styles.cardLabel}>{say(item, item.label)}</Text>
+            {item.tab !== 'Shut' && isComingSoon(modules, item.tab as ModuleKey)
               ? <ComingSoonBadge color={item.color} style={{ marginTop: 4 }} />
-              : <Text style={styles.cardSub}>{t(item.sublabel)}</Text>}
+              : <Text style={styles.cardSub}>{say(item, item.sublabel)}</Text>}
           </TouchableOpacity>
         ))}
       </View>

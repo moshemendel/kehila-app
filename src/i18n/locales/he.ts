@@ -21,6 +21,7 @@ const he = {
     gemach: 'גמ"ח',
     mourning: 'אבלות',
     brachot: 'סידור',
+    shut: 'שו"ת',
     selichot: 'סליחות',
     shiurim: 'שיעורים',
     marriage: 'מעגל החיים',

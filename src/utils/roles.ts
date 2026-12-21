@@ -177,6 +177,31 @@ export function editsHalachaRabbis(user: AppUser | null | undefined, cityId: str
     (rolesOf(user).includes('rabbis_manager') && user?.homeCityId === cityId);
 }
 
+/** A rabbi who answers the שו"ת questions of this city — mirrors
+ *  answersShutIn() in firestore.rules (the halacha_rabbi role there). */
+export function answersShutIn(user: AppUser | null | undefined, cityId: string): boolean {
+  return rolesOf(user).includes('halacha_rabbi') && user?.homeCityId === cityId;
+}
+
+/**
+ * May run the שו"ת section's settings (the shutSettings branch of the cities
+ * rule) and link rabbis to accounts — which is granting halacha_rabbi, so the
+ * same people the users rule lets do that: the city_admin, or the
+ * rabbis_manager by delegation. Not content_admin: they manage no accounts.
+ */
+export function managesShutIn(user: AppUser | null | undefined, cityId: string): boolean {
+  return isSuperAdmin(user) || (user?.homeCityId === cityId
+    && rolesOf(user).some((r) => r === 'city_admin' || r === 'rabbis_manager'));
+}
+
+/** May read every question asked in the city — the halachaQuestions read
+ *  rule. Only the answering rabbis and the rabbis_manager: the questions are
+ *  private (tahara among them), so not the city's other admins. */
+export function readsShutQuestionsIn(user: AppUser | null | undefined, cityId: string): boolean {
+  return user?.homeCityId === cityId
+    && rolesOf(user).some((r) => r === 'halacha_rabbi' || r === 'rabbis_manager');
+}
+
 /** Unscoped — administers every city. */
 export function isSuperAdmin(user: AppUser | null | undefined): boolean {
   return rolesOf(user).some((r) => r === 'super_admin' || r === 'dev');

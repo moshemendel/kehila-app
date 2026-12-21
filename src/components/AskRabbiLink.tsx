@@ -23,16 +23,18 @@ export default function AskRabbiLink({ color = Colors.primary, onBeforeNavigate 
   const { city } = useCity(cityId);
   const { appUser } = useAuth();
   const count = city?.halachaRabbis?.length ?? 0;
-  if (count === 0 && !editsHalachaRabbis(appUser, cityId)) return null;
+  // Where the city runs the שו"ת section, asking goes through it.
+  const shut = !!city?.shutSettings?.enabled;
+  if (count === 0 && !shut && !editsHalachaRabbis(appUser, cityId)) return null;
   return (
     <TouchableOpacity
       style={[s.btn, { borderColor: color }]}
-      onPress={() => { onBeforeNavigate?.(); navigation.navigate('HalachaRabbis'); }}
+      onPress={() => { onBeforeNavigate?.(); navigation.navigate(shut ? 'Shut' : 'HalachaRabbis'); }}
       activeOpacity={0.8}
       accessibilityRole="button"
     >
       <Ionicons name="chatbubbles-outline" size={18} color={color} />
-      <Text style={[s.txt, { color }]}>{tr("שאלה לרב – רבני העיר העונים לשאלות")}</Text>
+      <Text style={[s.txt, { color }]}>{shut ? tr("שאלה לרב – מדור השו\"ת של העיר") : tr("שאלה לרב – רבני העיר העונים לשאלות")}</Text>
       <Ionicons name="chevron-back" size={16} color={color} />
     </TouchableOpacity>
   );
