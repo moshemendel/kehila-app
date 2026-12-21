@@ -8,6 +8,7 @@ import { AppAlert as Alert } from '../../components/AppAlert';
 
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import { mikvehImage } from '../../utils/mikvehImages';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
@@ -198,7 +199,7 @@ export default function MikvehDetailScreen() {
               <MoodImage uri={moodImage} crop={mikveh.imageCrop} />
             ) : (
               <View style={styles.moodPlaceholder}>
-                <Ionicons name={mikvehIcon(mikveh)} size={64} color={Colors.mikveh} />
+                <Image source={mikvehImage(mikveh)} style={styles.moodIcon} resizeMode="contain" />
                 <Text style={styles.moodTypeLabel}>
                   {tr("מקווה")}{' '}{mikvehTypeLabel(mikveh)}
                 </Text>
@@ -499,6 +500,7 @@ const styles = StyleSheet.create({
     overflow:             'hidden',
     backgroundColor:      Colors.mikveh + '20',
   },
+  moodIcon: { width: 96, height: 96 },
   moodPlaceholder: {
     ...StyleSheet.absoluteFillObject,
     alignItems:     'center',
