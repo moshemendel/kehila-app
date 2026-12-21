@@ -22,6 +22,7 @@ import { DECEASED_SOURCES, syncDeceasedSource } from './deceasedSync';
 import { createHash } from 'crypto';
 import { activeKeys, Cert, KASHRUT_PUSH_TITLE, pushBody, transitions, updateText } from './kashrutDetect';
 import { communityMessageFunction } from './community';
+import { shutFunctions } from './shut';
 export * from './auditLog';
 // Home Front Command polling is off until the screen alerts launch: it runs
 // almost continuously and is billed for it. To turn on, restore this line and
@@ -204,6 +205,11 @@ async function sendExpoPush(
 
 export const sendCommunityMessage = communityMessageFunction(async (uids, title, body, data) =>
   (await sendExpoPush(await tokensForUids(uids), title, body, data)).ok);
+
+// The שו"ת section: asking, answering, routing by topic and shift (shut.ts).
+const shut = shutFunctions(async (uids, title, body, data) =>
+  (await sendExpoPush(await tokensForUids(uids), title, body, data)).ok);
+export const { askHalachaQuestion, halachaQuestionAction, shutTick } = shut;
 
 export const onCommunityJoinRequest = onDocumentCreated(
   { document: 'synagogues/{synId}/members/{memberId}', region: FIRESTORE_REGION },
@@ -539,6 +545,10 @@ export const deleteMyAccount = onCall({ region: REGION, timeoutSeconds: 300 }, a
       db.collection('shabbatGoys').where('createdBy', '==', uid), { createdBy: DELETED, createdByName: null });
     removed.pendingEvents = await deleteAll(
       db.collection('pending_events').where('submittedBy', '==', uid));
+    // Questions of halacha are private to the asker; what a rabbi published
+    // from one is a separate, anonymous document and stays.
+    removed.halachaQuestions = await deleteAll(
+      db.collection('halachaQuestions').where('askerUid', '==', uid));
 
     kept.gemachs = await anonymiseAll(
       db.collection('gemachs').where('createdBy', '==', uid), { createdBy: DELETED });

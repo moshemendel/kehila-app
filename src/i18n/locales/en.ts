@@ -23,6 +23,7 @@ const en: Translations = {
     gemach: 'Gemach',
     mourning: 'Mourning',
     brachot: 'Siddur',
+    shut: 'Q&A',
     selichot: 'Selichot',
     shiurim: 'Torah classes',
     marriage: 'Life cycle',

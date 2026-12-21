@@ -87,6 +87,8 @@ const QUICK_LINKS = [
   { icon: 'moon-outline',          label: 'nav.selichot',      tab: 'Selichot'    as const, color: Colors.gold     },
   // Not a city section: a screen of the root stack, offered everywhere.
   { icon: 'reader-outline',        label: 'nav.brachot',        tab: 'Brachot'     as const, color: Colors.primary   },
+  // A root-stack screen too, shown where the city switched the שו"ת section on.
+  { icon: 'chatbubbles-outline',   label: 'nav.shut',           tab: 'Shut'        as const, color: Colors.primary   },
 ];
 
 // ── Live countdown helpers ────────────────────────────────────────────────────
@@ -751,7 +753,10 @@ export default function HomeScreen() {
   type QuickButton = 'search' | (typeof QUICK_LINKS)[number];
   const quickButtons: QuickButton[] = [
     'search',
-    ...QUICK_LINKS.filter(({ tab }) => isOffered(modules, tab as ModuleKey)
+    ...QUICK_LINKS.filter(({ tab }) => (tab === 'Shut'
+      // Not a module (an absent module is live); the city's own settings say.
+      ? !!city?.shutSettings?.enabled
+      : isOffered(modules, tab as ModuleKey))
       && (tab !== 'Selichot' || isSelichotWindowOpen())),
   ];
   const gridAvail = Math.max(0, quickWidth - Spacing.md * 2);

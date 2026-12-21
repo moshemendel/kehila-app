@@ -337,7 +337,12 @@ service cloud.firestore {
         // The rabbis who answer questions of halacha: content managers, and
         // whoever the city_admin made responsible for the list.
         ((managesContentIn(cityId) || hasCityRole('rabbis_manager', cityId)) &&
-         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['halachaRabbis']));
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['halachaRabbis'])) ||
+        // The שו"ת section's shifts and topics: the rabbis_manager (the
+        // city_admin is covered above). Not content_admin — the section is run
+        // by whoever links rabbis to accounts, which a content_admin cannot.
+        (hasCityRole('rabbis_manager', cityId) &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['halachaRabbis', 'shutSettings']));
     }
 
     // ── Areas — a regional council's settlements, or a plain city's own one ──
@@ -360,7 +365,7 @@ service cloud.firestore {
     // city_admin already trusted each of them with a domain.
     function isDomainManagerIn(cityId) {
       return isSignedIn()
-        && userRoles().hasAny(['synagogue_manager', 'mikveh_manager', 'kosher_manager'])
+        && userRoles().hasAny(['synagogue_manager', 'mikveh_manager', 'kosher_manager', 'rabbis_manager'])
         && userDoc().homeCityId == cityId;
     }
     match /users/{userId} {
@@ -389,7 +394,8 @@ service cloud.firestore {
         && (!('managedSynagogueIds' in request.resource.data) || request.resource.data.managedSynagogueIds.size() == 0)
         && (!('managedRestaurantIds' in request.resource.data) || request.resource.data.managedRestaurantIds.size() == 0)
         && (!('managedMikvehIds' in request.resource.data) || request.resource.data.managedMikvehIds.size() == 0)
-        && (!('supervisedBusinessIds' in request.resource.data) || request.resource.data.supervisedBusinessIds.size() == 0);
+        && (!('supervisedBusinessIds' in request.resource.data) || request.resource.data.supervisedBusinessIds.size() == 0)
+        && (!('halachaRabbiIds' in request.resource.data) || request.resource.data.halachaRabbiIds.size() == 0);
       // NOBODY EDITS THEIR OWN PRIVILEGES. Both management branches below
       // exclude the caller's own document, which is what the third branch is
       // for: it lets anyone maintain their own profile while forbidding role,
@@ -440,6 +446,7 @@ service cloud.firestore {
         delegates('gabbai',           'managedSynagogueIds',   'synagogue_manager') ||
         delegates('mikveh_attendant', 'managedMikvehIds',      'mikveh_manager') ||
         delegates('mashgiach',        'supervisedBusinessIds', 'kosher_manager') ||
+        delegates('halacha_rabbi',    'halachaRabbiIds',       'rabbis_manager') ||
         (isCityAdminOf(resource.data.homeCityId) &&
          request.auth.uid != userId &&
          // Neither the account as it stands nor as it would be may hold
@@ -458,6 +465,8 @@ service cloud.firestore {
          !('managedRestaurantIds' in request.resource.data.diff(resource.data).affectedKeys()) &&
          !('managedMikvehIds' in request.resource.data.diff(resource.data).affectedKeys()) &&
          !('supervisedBusinessIds' in request.resource.data.diff(resource.data).affectedKeys()) &&
+         // Which rabbi an account answers as is what routes questions to it.
+         !('halachaRabbiIds' in request.resource.data.diff(resource.data).affectedKeys()) &&
          // isTestAccount decides who sees the account in the console; an account
          // must not be able to hide itself from its city's admins.
          !('isTestAccount' in request.resource.data.diff(resource.data).affectedKeys()) &&
@@ -1207,6 +1216,26 @@ service cloud.firestore {
     // attributable and a client can't forge another user's. Reading and
     // resolving is admin-only: reports can name a specific place and person,
     // so they are not public the way the listings themselves are.
+    // ── שו"ת — questions of halacha ─────────────────────────────────────────
+    // Private: the asker, the city's answering rabbis (halacha_rabbi) and the
+    // rabbis_manager who runs the section. Deliberately not the city's other
+    // admins, nor super_admin — the questions include tahara. Every write
+    // goes through functions/src/shut.ts, which routes, notifies and keeps the
+    // asker's uid out of anything published.
+    match /halachaQuestions/{questionId} {
+      allow read: if isSignedIn() && (
+        resource.data.askerUid == request.auth.uid ||
+        (userRoles().hasAny(['halacha_rabbi', 'rabbis_manager'])
+         && userDoc().homeCityId == resource.data.cityId));
+      allow write: if false;
+    }
+    // The published archive: public, anonymous by construction (no asker uid,
+    // no link back to the question). Written only by halachaQuestionAction.
+    match /shut/{entryId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     match /contentReports/{reportId} {
       // Whoever can fix the reported listing can see and close the report.
       // managesSynagogue/managesBusiness already fold in isAdminOf, so city and

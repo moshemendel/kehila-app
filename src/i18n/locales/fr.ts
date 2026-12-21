@@ -23,6 +23,7 @@ const fr: Translations = {
     gemach: 'Guemah',
     mourning: 'Deuil',
     brachot: 'Sidour',
+    shut: 'Questions',
     selichot: 'Sélihot',
     shiurim: 'Cours de Torah',
     marriage: 'Cycle de la vie',

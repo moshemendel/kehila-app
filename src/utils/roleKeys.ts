@@ -19,4 +19,5 @@ export type UserRole =
   | 'business_manager'
   | 'mikveh_attendant'
   | 'gabbai'
+  | 'halacha_rabbi'
   | 'user';
