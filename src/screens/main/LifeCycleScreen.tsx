@@ -90,7 +90,7 @@ export function LifeCycleTopicScreen() {
 }
 
 function TopicCards({ topic }: { topic: LifeCycleTopic }) {
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
   const cityId = useCityId();
   const { city, refetch } = useCity(cityId);
   const { bottom } = useSafeAreaInsets();
@@ -108,6 +108,13 @@ function TopicCards({ topic }: { topic: LifeCycleTopic }) {
       title: readingTitle(topic, key),
       onPress: () => setReading(key),
     }));
+  // The night before the brit has a screen of its own, to share out the study.
+  if (topic === 'brit') {
+    tiles.push({
+      key: 'yitzchak', icon: 'people-outline',
+      title: tr("ליל ברית יצחק"), onPress: () => navigation.navigate('BritYitzchak'),
+    });
+  }
 
   return (
     <View style={s.container}>

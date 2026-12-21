@@ -55,6 +55,7 @@ import BrachotScreen          from '../screens/main/BrachotScreen';
 import { MourningSectionScreen } from '../screens/main/MourningScreen';
 import { MarriageSectionScreen } from '../screens/main/MarriageScreen';
 import { LifeCycleTopicScreen } from '../screens/main/LifeCycleScreen';
+import BritYitzchakScreen from '../screens/main/BritYitzchakScreen';
 import EruvScreen             from '../screens/main/EruvScreen';
 import ShabbatGoyScreen, { ShabbatGoySubmitScreen } from '../screens/main/ShabbatGoyScreen';
 import ManageShabbatGoyScreen from '../screens/admin/ManageShabbatGoyScreen';
@@ -460,6 +461,7 @@ export default function RootNavigator() {
         options={{ headerShown: false }}
       />
       <Root.Screen name="LifeCycleTopic" component={LifeCycleTopicScreen} options={{ headerShown: false }} />
+      <Root.Screen name="BritYitzchak" component={BritYitzchakScreen} options={{ headerShown: false }} />
 
       {/* Behind the Shabbat grid: the eruv, and the list of Shabbat helpers */}
       <Root.Screen name="EruvMap" component={EruvScreen} options={{ headerShown: false }} />
