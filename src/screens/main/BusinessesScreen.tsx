@@ -44,6 +44,9 @@ const NO_FILTERS: Record<string, string[]> = { foodType: [], category: [], diet:
 const SECTION_IMAGE: Partial<Record<string, ImageSourcePropType>> = {
   eat: require('../../../assets/images/kosher/eat.png'),
   shop: require('../../../assets/images/kosher/shop.png'),
+  catering: require('../../assets/icons/YomTov.png'),
+  hall: require('../../assets/icons/Events.png'),
+  synhall: require('../../assets/icons/Synagogues.png'),
 };
 
 const DEFAULT_REGION: Region = {

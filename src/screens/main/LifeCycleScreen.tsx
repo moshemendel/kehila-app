@@ -62,6 +62,12 @@ const readingTitle = (topic: LifeCycleTopic, key: ReadingKey) =>
 const ofTopic = (services: MourningService[], topic: LifeCycleTopic) =>
   services.filter((sv) => sv.id.startsWith(`${topic}-`));
 
+// Drawn icons shared with other sections: scales over a book for halacha,
+// the siddur for an order of service, a scroll for a study.
+const HALACHOT_IMAGE = require('../../../assets/images/mourning/tziduk.png');
+const ORDER_IMAGE = require('../../assets/icons/Siddur.png');
+const STUDY_IMAGE = require('../../assets/icons/TorahClasses.png');
+
 /** What there is to open on a topic, besides the council's own cards. */
 function readingTiles(topic: LifeCycleTopic, onRead: (key: ReadingKey) => void, navigation: any): Tile[] {
   const texts = READINGS[topic] ?? {};
@@ -69,14 +75,14 @@ function readingTiles(topic: LifeCycleTopic, onRead: (key: ReadingKey) => void, 
     .filter((key) => !!texts[key])
     .map((key) => ({
       key,
-      icon: (key === 'halachot' ? 'list-outline' : 'reader-outline') as Tile['icon'],
+      image: key === 'halachot' ? HALACHOT_IMAGE : ORDER_IMAGE,
       title: readingTitle(topic, key),
       onPress: () => onRead(key),
     }));
   // The night before the brit has a screen of its own, to share out the study.
   if (topic === 'brit') {
     tiles.push({
-      key: 'yitzchak', icon: 'people-outline',
+      key: 'yitzchak', image: STUDY_IMAGE,
       title: tr("ליל ברית יצחק"), onPress: () => navigation.navigate('BritYitzchak'),
     });
   }

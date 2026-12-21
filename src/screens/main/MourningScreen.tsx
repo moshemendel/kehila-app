@@ -624,7 +624,7 @@ export default function MourningScreen() {
       onPress: () => navigation.navigate('MourningSection', { section: key }),
     }));
   tiles.push({
-    key: 'study', icon: 'book-outline', title: tr("לימוד לעילוי נשמה"),
+    key: 'study', image: require('../../assets/icons/TorahClasses.png'), title: tr("לימוד לעילוי נשמה"),
     onPress: () => navigation.navigate('MourningStudy'),
   });
 

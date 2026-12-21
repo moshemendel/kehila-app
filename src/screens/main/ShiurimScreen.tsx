@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   View, Text, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, BackHandler,
+  Image, ImageSourcePropType,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -33,6 +34,10 @@ type Tile = 'all' | 'women' | 'men' | 'daf' | 'bb' | 'frameworks';
 const DAF_YOMI = 'דף יומי';
 const TILE_ICON: Record<Tile, keyof typeof Ionicons.glyphMap> = {
   all: 'library-outline', women: 'woman-outline', men: 'man-outline', daf: 'book-outline', bb: 'home-outline', frameworks: 'school-outline',
+};
+/** Drawn icons where one fits; the rest keep their Ionicons for now. */
+const TILE_IMAGE: Partial<Record<Tile, ImageSourcePropType>> = {
+  all: require('../../../assets/images/siddur/tanach.png'),
 };
 function tileLabel(t: Tile): string {
   switch (t) {
@@ -243,7 +248,9 @@ export default function ShiurimScreen() {
             <View style={s.grid}>
               {tiles.map(({ t, count }) => (
                 <TouchableOpacity key={t} style={s.bigBtn} onPress={() => setTile(t)} activeOpacity={0.8} accessibilityRole="button">
-                  <Ionicons name={TILE_ICON[t]} size={34} color={Colors.events} />
+                  {TILE_IMAGE[t]
+                    ? <Image source={TILE_IMAGE[t]!} style={s.bigBtnImage} resizeMode="contain" />
+                    : <Ionicons name={TILE_ICON[t]} size={34} color={Colors.events} />}
                   <Text style={s.bigBtnTxt}>{tileLabel(t)}</Text>
                   <Text style={s.bigBtnCount}>{count}</Text>
                 </TouchableOpacity>
@@ -336,6 +343,7 @@ const s = StyleSheet.create({
 
   grid:        { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   bigBtn:      { flexBasis: '47%', flexGrow: 1, minHeight: 128, alignItems: 'center', justifyContent: 'center', gap: 8, padding: Spacing.sm, backgroundColor: Colors.cardBackground, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
+  bigBtnImage: { width: 64, height: 64 },
   bigBtnTxt:   { fontSize: 15, fontWeight: '800', color: Colors.text, textAlign: 'center' },
   bigBtnCount: { fontSize: 12, color: Colors.textMuted },
 
