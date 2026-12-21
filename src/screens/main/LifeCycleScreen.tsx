@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, ImageSourcePropType } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from '../../components/ScreenHeader';
@@ -20,17 +20,17 @@ import { MourningService } from '../../types';
 export type LifeCycleTopic =
   | 'brit' | 'pidyon' | 'zeved' | 'barmitzvah' | 'marriage' | 'house' | 'torah';
 
-interface TopicInfo { icon: Tile['icon']; title: string }
+interface TopicInfo { image: ImageSourcePropType; title: string }
 
 function topicInfo(): Record<LifeCycleTopic, TopicInfo> {
   return {
-    brit:       { icon: 'happy-outline',   title: tr("ברית מילה") },
-    pidyon:     { icon: 'cash-outline',    title: tr("פדיון הבן") },
-    zeved:      { icon: 'flower-outline',  title: tr("זבד הבת") },
-    barmitzvah: { icon: 'book-outline',    title: tr("בר מצווה") },
-    marriage:   { icon: 'heart-outline',   title: tr("נישואין") },
-    house:      { icon: 'home-outline',    title: tr("חנוכת בית") },
-    torah:      { icon: 'library-outline', title: tr("הכנסת ספר תורה") },
+    brit:       { image: require('../../../assets/images/lifecycle/brit.png'),       title: tr("ברית מילה") },
+    pidyon:     { image: require('../../../assets/images/lifecycle/pidyon.png'),     title: tr("פדיון הבן") },
+    zeved:      { image: require('../../../assets/images/lifecycle/zeved.png'),      title: tr("זבד הבת") },
+    barmitzvah: { image: require('../../../assets/images/lifecycle/barmitzvah.png'), title: tr("בר מצווה") },
+    marriage:   { image: require('../../assets/icons/Marriage.png'),                 title: tr("נישואין") },
+    house:      { image: require('../../../assets/images/lifecycle/house.png'),      title: tr("חנוכת בית") },
+    torah:      { image: require('../../../assets/images/lifecycle/torah.png'),      title: tr("הכנסת ספר תורה") },
   };
 }
 
@@ -68,7 +68,7 @@ export default function LifeCycleScreen() {
   const info = topicInfo();
 
   const tiles: Tile[] = (Object.keys(info) as LifeCycleTopic[]).map((key) => ({
-    key, icon: info[key].icon, title: info[key].title,
+    key, image: info[key].image, title: info[key].title,
     onPress: () => navigation.navigate('LifeCycleTopic', { topic: key }),
   }));
 

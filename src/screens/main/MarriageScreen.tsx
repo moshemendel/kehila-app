@@ -48,11 +48,13 @@ export default function MarriageScreen() {
       .filter((key) => inSection(services, key).length > 0)
       .map((key) => ({
         key,
-        icon: (key === 'registration' ? 'document-text-outline' : 'people-outline') as Tile['icon'],
+        image: key === 'registration'
+          ? require('../../../assets/images/marriage/registration.png')
+          : require('../../../assets/images/marriage/guides.png'),
         title: sectionTitle(key),
         onPress: () => navigation.navigate('MarriageSection', { section: key }),
       })),
-    { key: 'order', icon: 'wine-outline', title: readingTitle('order'), onPress: () => setReading('order') },
+    { key: 'order', image: require('../../../assets/images/marriage/order.png'), title: readingTitle('order'), onPress: () => setReading('order') },
     { key: 'ketubah', icon: 'reader-outline', title: readingTitle('ketubah'), onPress: () => setReading('ketubah') },
   ];
 
