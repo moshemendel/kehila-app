@@ -1575,5 +1575,6 @@ const dict: Record<string, string> = {
   "שאלות בהלכה": "Questions of halacha",
   "רבנים העונים לשאלות בהלכה, לפי רשימת המועצה הדתית. מומלץ לתאם טלפונית.": "Rabbis who answer questions of halacha, as listed by the religious council. It is best to call ahead.",
   "המועצה עדיין לא פרסמה את הרשימה.": "The council has not published the list yet.",
+  "רבנים לשאלות בהלכה": "Rabbis for questions of halacha",
 };
 export default dict;

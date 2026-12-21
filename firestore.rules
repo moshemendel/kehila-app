@@ -334,8 +334,9 @@ service cloud.firestore {
         // manages those may change this one field, and nothing else here.
         ((managesContentIn(cityId) || hasCityRole('mikveh_manager', cityId)) &&
          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['taharaRabbis'])) ||
-        // The rabbis who answer questions of halacha are council content too.
-        (managesContentIn(cityId) &&
+        // The rabbis who answer questions of halacha: content managers, and
+        // whoever the city_admin made responsible for the list.
+        ((managesContentIn(cityId) || hasCityRole('rabbis_manager', cityId)) &&
          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['halachaRabbis']));
     }
 

@@ -14,6 +14,7 @@ export type UserRole =
   | 'kosher_manager'
   | 'mikveh_manager'
   | 'eruv_manager'
+  | 'rabbis_manager'
   | 'mashgiach'
   | 'business_manager'
   | 'mikveh_attendant'

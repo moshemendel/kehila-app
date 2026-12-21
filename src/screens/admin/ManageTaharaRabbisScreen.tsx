@@ -43,7 +43,7 @@ export default function ManageTaharaRabbisScreen() {
   const { appUser } = useAuth();
   const { city, refetch } = useCity(cityId);
   const roles = appUser?.roles ?? (appUser?.role ? [appUser.role] : []);
-  const allowed = managesContent(appUser) || (!halacha && roles.includes('mikveh_manager'));
+  const allowed = managesContent(appUser) || roles.includes(halacha ? 'rabbis_manager' : 'mikveh_manager');
 
   const [items, setItems] = useState<TaharaRabbi[] | null>(null);
   const [synagogues, setSynagogues] = useState<Synagogue[]>([]);

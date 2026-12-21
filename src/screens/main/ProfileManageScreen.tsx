@@ -81,6 +81,10 @@ export default function ProfileManageScreen() {
             badge={alerts.pendingShiva > 0 ? String(alerts.pendingShiva) : undefined}
             onPress={() => openManage('ManageShiva')} />
         )}
+        {(roles.includes('rabbis_manager') || canManageContent) && (
+          <MenuRow icon="chatbubbles-outline" label={tr("רבנים לשאלות בהלכה")} color={Colors.primary}
+            onPress={() => openManage('ManageHalachaRabbis')} />
+        )}
         {(roles.includes('eruv_manager') || canManageContent) && (
           <MenuRow icon="shield-outline" label={tr("ניהול עירוב")} color={Colors.goldDeep}
             badge={alerts.eruvReports > 0 ? String(alerts.eruvReports) : undefined}

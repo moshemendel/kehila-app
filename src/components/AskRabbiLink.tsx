@@ -5,14 +5,14 @@ import { useNavigation } from '@react-navigation/native';
 import { useCity } from '../hooks/useCity';
 import { useCityId } from '../hooks/useCityId';
 import { useAuth } from '../context/AuthContext';
-import { managesContentIn } from '../utils/roles';
+import { editsHalachaRabbis } from '../utils/roles';
 import { Colors, Radius, Spacing } from '../utils/theme';
 import { tr } from '../i18n/tr';
 
 /**
  * Wherever the app says to ask a rabbi: a way to the rabbis the council lists
  * for questions of halacha (City.halachaRabbis). Residents see it once the
- * list has someone on it; a content manager always does, to fill it in.
+ * list has someone on it; whoever edits the list always does, to fill it in.
  * Inside a modal, pass `onBeforeNavigate` to close it first.
  */
 export default function AskRabbiLink({ color = Colors.primary, onBeforeNavigate }: {
@@ -23,7 +23,7 @@ export default function AskRabbiLink({ color = Colors.primary, onBeforeNavigate 
   const { city } = useCity(cityId);
   const { appUser } = useAuth();
   const count = city?.halachaRabbis?.length ?? 0;
-  if (count === 0 && !managesContentIn(appUser, cityId)) return null;
+  if (count === 0 && !editsHalachaRabbis(appUser, cityId)) return null;
   return (
     <TouchableOpacity
       style={[s.btn, { borderColor: color }]}
