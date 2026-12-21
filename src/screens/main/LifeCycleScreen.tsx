@@ -51,6 +51,7 @@ const READINGS = TEXTS as Record<string, TopicTexts>;
 
 const ORDER_TITLE: Partial<Record<LifeCycleTopic, string>> = {
   brit: 'סדר ברית מילה',
+  pidyon: 'סדר פדיון הבן',
   zeved: 'סדר זבד הבת',
 };
 const readingTitle = (topic: LifeCycleTopic, key: ReadingKey) =>

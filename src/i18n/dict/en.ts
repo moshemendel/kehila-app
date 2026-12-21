@@ -1545,5 +1545,8 @@ const dict: Record<string, string> = {
   "עיקרי ההלכות": "Main halachot",
   "סדר ברית מילה": "Order of the brit milah",
   "סדר זבד הבת": "Order of Zeved habat",
+  "הצג את כל הכפתורים": "Show all buttons",
+  "הסתר את כל הכפתורים": "Hide all buttons",
+  "סדר פדיון הבן": "Order of Pidyon haben",
 };
 export default dict;
