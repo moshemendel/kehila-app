@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   fill:    { flex: 1 },
   center:  { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.xl },
 
-  candle:  { width: 130, height: 130, marginBottom: Spacing.md },
+  candle:  { height: 220, aspectRatio: 374 / 640, marginBottom: Spacing.lg },
   title:   { fontSize: 34, fontWeight: '800', color: Colors.white, textAlign: 'center', letterSpacing: 1 },
   parasha: { fontSize: 16, color: 'rgba(255,255,255,0.8)', marginTop: 6, textAlign: 'center' },
 
