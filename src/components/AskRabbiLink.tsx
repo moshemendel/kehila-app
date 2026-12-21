@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useCity } from '../hooks/useCity';
 import { useCityId } from '../hooks/useCityId';
 import { useAuth } from '../context/AuthContext';
-import { managesContent } from '../utils/roles';
+import { managesContentIn } from '../utils/roles';
 import { Colors, Radius, Spacing } from '../utils/theme';
 import { tr } from '../i18n/tr';
 
@@ -19,10 +19,11 @@ export default function AskRabbiLink({ color = Colors.primary, onBeforeNavigate 
   color?: string; onBeforeNavigate?: () => void;
 }) {
   const navigation = useNavigation<any>();
-  const { city } = useCity(useCityId());
+  const cityId = useCityId();
+  const { city } = useCity(cityId);
   const { appUser } = useAuth();
   const count = city?.halachaRabbis?.length ?? 0;
-  if (count === 0 && !managesContent(appUser)) return null;
+  if (count === 0 && !managesContentIn(appUser, cityId)) return null;
   return (
     <TouchableOpacity
       style={[s.btn, { borderColor: color }]}

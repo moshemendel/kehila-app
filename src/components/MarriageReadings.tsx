@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import ReadingModal from './ReadingModal';
 import { useReadingScale } from './ReadingView';
 import { useStoredState } from '../hooks/useStoredState';
-import { usePrayerFont } from '../utils/prayerFont';
+import { usePrayerFont, fontFor } from '../utils/prayerFont';
 import { Colors, Radius } from '../utils/theme';
 import { tr } from '../i18n/tr';
 import TEXTS from '../data/marriage.json';
@@ -31,7 +31,7 @@ export function Blocks({ blocks }: { blocks: string[][] }) {
             ? <Text key={i} style={[s.note, { fontSize: 13 * scale, lineHeight: 20 * scale }]}>{text}</Text>
           : kind === 'p'
             ? <Text key={i} style={[s.para, { fontSize: 16 * scale, lineHeight: 25 * scale }]}>{text}</Text>
-            : <Text key={i} style={[s.text, font, { fontSize: 20 * scale, lineHeight: 33 * scale }]}>{text}</Text>
+            : <Text key={i} style={[s.text, fontFor(text, font), { fontSize: 20 * scale, lineHeight: 33 * scale }]}>{text}</Text>
       ))}
     </>
   );

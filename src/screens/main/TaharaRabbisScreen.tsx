@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
-import { managesContent } from '../../utils/roles';
+import { managesContentIn } from '../../utils/roles';
 import { useCity } from '../../hooks/useCity';
 import { useCityId } from '../../hooks/useCityId';
 import { useNavigateTo } from '../../hooks/useNavigateTo';
@@ -136,7 +136,7 @@ export default function TaharaRabbisScreen() {
           </Text>
           {rabbis.map((r) => renderCard(r))}
           {halacha && rabbis.length === 0 && <Text style={s.intro}>{tr("המועצה עדיין לא פרסמה את הרשימה.")}</Text>}
-          {halacha && managesContent(appUser) && (
+          {halacha && managesContentIn(appUser, cityId) && (
             <TouchableOpacity style={s.editBtn} onPress={() => navigation.navigate('ManageHalachaRabbis')} activeOpacity={0.8}>
               <Ionicons name="create-outline" size={16} color={accent} />
               <Text style={[s.navTxt, { color: accent }]}>עריכת הרשימה</Text>
