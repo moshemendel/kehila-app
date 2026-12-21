@@ -18,7 +18,7 @@ import { useStoredState } from '../../hooks/useStoredState';
 import { useCityId } from '../../hooks/useCityId';
 import { useTodayZmanim } from '../../hooks/useTodayZmanim';
 import { useAnalyticsTrack } from '../../services/analytics';
-import { usePrayerFont } from '../../utils/prayerFont';
+import { usePrayerFont, fontFor } from '../../utils/prayerFont';
 import { halachicDay } from '../../utils/birkatAdditions';
 import { formatHebrewDate } from '../../utils/hebrewDate';
 import {
@@ -179,7 +179,7 @@ function ShortBlessings({ nusach }: { nusach: Nusach }) {
             return (
               <View key={it.label} style={s.shortItem}>
                 <Text style={s.shortLabel}>{tr(it.label)}</Text>
-                <Text style={[s.shortText, font]}>{`${OPENING} ${ending}:`}</Text>
+                <Text style={[s.shortText, fontFor(ending, font)]}>{`${OPENING} ${ending}:`}</Text>
               </View>
             );
           })}

@@ -6,6 +6,7 @@ import {
   View, Text, Image, ScrollView, StyleSheet,
   TouchableOpacity, RefreshControl, TextInput, Animated, Easing, Keyboard, I18nManager,
 } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -45,6 +46,8 @@ import SiddurCard from '../../components/home/SiddurCard';
 import CommunityAdminCard from '../../components/home/CommunityAdminCard';
 import MyCommunitiesCard from '../../components/home/MyCommunitiesCard';
 import HomeCardsSheet, { HomeCardsSheetTarget } from '../../components/home/HomeCardsSheet';
+import TilePopup from '../../components/TilePopup';
+import { shabbatTiles } from './ShabbatScreen';
 import { formatHebrewDate }  from '../../utils/hebrewDate';
 import { getJewishDayInfo, getUpcomingFast, getUpcomingYomTov } from '../../utils/jewishCalendar';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
@@ -119,6 +122,15 @@ export default function HomeScreen() {
   // 0 = the buttons row, 1 = the search field. Width cannot run on the native driver.
   const searchAnim = useRef(new Animated.Value(0)).current;
   const [quickWidth, setQuickWidth] = useState(0);
+  // 0 = the one scrolling row, 1 = every button laid out at once. Pulled down
+  // by the handle under the row; the height cannot run on the native driver.
+  const gridAnim = useRef(new Animated.Value(0)).current;
+  const [gridOpen, setGridOpen] = useState(false);
+  const [rowH, setRowH] = useState(0);
+  const [gridH, setGridH] = useState(0);
+  // A finger on the row: Android's pull-to-refresh is a native layer around the
+  // page and would take the pull before the row's pan, so it is off meanwhile.
+  const [rowTouched, setRowTouched] = useState(false);
   useAnalyticsTrack('home');
   const { appUser, isGuest, refreshUser, switchCity }  = useAuth();
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
@@ -334,6 +346,8 @@ export default function HomeScreen() {
   // ── Quick-access cards ───────────────────────────────────────────
   const { cards: homeCards, save: saveHomeCards } = useHomeCards();
   const [cardsSheet, setCardsSheet] = useState<HomeCardsSheetTarget | null>(null);
+  // Shabbat has only two buttons: they open over home rather than on a screen.
+  const [shabbatOpen, setShabbatOpen] = useState(false);
   // A module the city holds back offers no card; the saved choice is kept.
   const cardAvailable = (id: HomeCardId) =>
     isSeasonalCard(id) || id === 'Brachot' || (isOffered(modules, id) && !isComingSoon(modules, id));
@@ -376,6 +390,59 @@ export default function HomeScreen() {
     setSearchText(null);
     // `at` makes the same words searched twice count as a new request.
     navigation.navigate('Search', { q, at: Date.now() });
+  }
+
+  // ── Pull-down grid of every quick button ─────────────────────────
+  // Read by the pan's callbacks, which outlive a render.
+  const gridRef = useRef({ open: false, from: 0, travel: 1 });
+  gridRef.current.travel = Math.max(1, gridH - rowH);
+
+  function settleGrid(open: boolean, velocity = 0) {
+    gridRef.current.open = open;
+    if (open) setGridOpen(true);
+    Haptics.selectionAsync().catch(() => {});
+    Animated.spring(gridAnim, {
+      toValue: open ? 1 : 0, velocity, useNativeDriver: false,
+      damping: 20, stiffness: 190, mass: 0.9,
+    }).start(({ finished }) => { if (finished && !open) setGridOpen(false); });
+  }
+
+  // Gesture handler, not PanResponder: on Android the page's ScrollView took
+  // every vertical drag before a JS responder could claim it. Here the page
+  // waits for this pan to fail, and it fails at once on the wrong direction
+  // or on a sideways move, which leaves the row's own scrolling alone.
+  const pageScroll = useMemo(() => Gesture.Native(), []);
+  const gridPan = useMemo(() => {
+    const open = gridOpen;
+    return Gesture.Pan()
+      .runOnJS(true)
+      .enabled(!searchOpen)
+      .activeOffsetY(open ? -10 : 10)
+      .failOffsetY(open ? 10 : -10)
+      .failOffsetX([-14, 14])
+      .blocksExternalGesture(pageScroll)
+      .onStart(() => {
+        gridAnim.stopAnimation(v => { gridRef.current.from = v; });
+      })
+      .onUpdate(g => {
+        const v = gridRef.current.from + g.translationY / gridRef.current.travel;
+        gridAnim.setValue(Math.min(1, Math.max(0, v)));
+      })
+      .onEnd(g => {
+        const v = gridRef.current.from + g.translationY / gridRef.current.travel;
+        const toOpen = Math.abs(g.velocityY) > 400 ? g.velocityY > 0 : v > 0.5;
+        settleGrid(toOpen, g.velocityY / 1000 / gridRef.current.travel);
+      });
+  }, [gridOpen, searchOpen, pageScroll]);
+
+  function openSearchFromAnywhere() {
+    if (gridRef.current.open || gridOpen) {
+      gridAnim.stopAnimation();
+      gridAnim.setValue(0);
+      gridRef.current.open = false;
+      setGridOpen(false);
+    }
+    openSearch();
   }
 
   function openCardMenu(id: HomeCardId) {
@@ -680,6 +747,109 @@ export default function HomeScreen() {
     </TouchableOpacity>
   );
 
+  // ── Quick buttons: one list, drawn in the row and in the pulled-down grid ──
+  type QuickButton = 'search' | (typeof QUICK_LINKS)[number];
+  const quickButtons: QuickButton[] = [
+    'search',
+    ...QUICK_LINKS.filter(({ tab }) => isOffered(modules, tab as ModuleKey)
+      && (tab !== 'Selichot' || isSelichotWindowOpen())),
+  ];
+  const gridAvail = Math.max(0, quickWidth - Spacing.md * 2);
+  const gridCols = Math.max(4, Math.floor(gridAvail / 78));
+  const gridItemW = gridAvail > 0 ? gridAvail / gridCols : 70;
+
+  function renderQuickButton(b: QuickButton, i: number, inGrid: boolean) {
+    // In the grid each row of buttons drops in a beat after the one above it.
+    const row = Math.floor(i / gridCols);
+    const start = Math.min(0.45, 0.15 + row * 0.1);
+    const enter = (from: number, to: number) => gridAnim.interpolate({
+      inputRange: [start, start + 0.45], outputRange: [from, to], extrapolate: 'clamp',
+    });
+    const Wrap: any = inGrid ? Animated.View : View;
+    const wrapStyle = inGrid ? {
+      width: gridItemW, alignItems: 'center' as const,
+      opacity: enter(0, 1),
+      transform: [{ translateY: enter(-14, 0) }, { scale: enter(0.8, 1) }],
+    } : undefined;
+
+    if (b === 'search') {
+      return (
+        <Wrap key="search" style={wrapStyle}>
+          {/* Hidden while open: the field below starts as this circle and is the same button. */}
+          <TouchableOpacity
+            style={[styles.quickItem, !inGrid && searchOpen && { opacity: 0 }]}
+            onPress={inGrid ? openSearchFromAnywhere : openSearch}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+          >
+            <View style={[styles.quickItemIcon, { backgroundColor: Colors.primary + '1C' }]}>
+              <Image source={MODULE_ICONS.Search!} style={{ width: 36, height: 36 }} resizeMode="contain" />
+            </View>
+            <Text style={styles.quickItemLabel} numberOfLines={2}>{t('nav.search')}</Text>
+          </TouchableOpacity>
+        </Wrap>
+      );
+    }
+
+    const { icon, label, tab, color } = b;
+    const customIcon = tab === 'Selichot' ? SEASONAL_ICONS.selichot : MODULE_ICONS[tab];
+    const soon = isComingSoon(modules, tab as ModuleKey);
+    const badgeCount =
+      tab === 'Events'      ? unreadCount  :
+      tab === 'Businesses' ? (soon ? 0 : kashrutCount) : 0;
+    const badgeRed =
+      (tab === 'Events'     && unreadAlerts.length > 0) ||
+      (tab === 'Businesses' && hasDowngrade);
+    const cardId = isQuickCardId(tab) && cardAvailable(tab) ? tab : null;
+    return (
+      <Wrap key={tab} style={wrapStyle}>
+        <TouchableOpacity
+          style={styles.quickItem}
+          onPress={() => {
+            if (tab === 'Eruv' && !soon) setShabbatOpen(true);
+            else (navigation as any).navigate(tab);
+            // Back on home, the row is as it was left before the pull.
+            if (inGrid) {
+              gridAnim.setValue(0);
+              gridRef.current.open = false;
+              setGridOpen(false);
+            }
+          }}
+          onLongPress={cardId ? () => openCardMenu(cardId) : undefined}
+          activeOpacity={0.75}
+        >
+          <View style={[styles.quickItemIcon, { backgroundColor: color + '1C' }]}>
+            {customIcon ? (
+              <Image source={customIcon} style={{ width: 40, height: 40 }} resizeMode="contain" />
+            ) : (
+              <Ionicons name={icon as any} size={24} color={color} />
+            )}
+            {badgeCount > 0 && (
+              <View style={[styles.quickBadge, badgeRed && { backgroundColor: Colors.danger }]}>
+                <Text style={styles.quickBadgeTxt}>{badgeCount}</Text>
+              </View>
+            )}
+            {/* Marks a button whose card is on this screen. */}
+            {cardId && shownCards.includes(cardId) && (
+              <View style={[styles.quickPinned, { backgroundColor: color }]}>
+                <Ionicons name="checkmark" size={10} color={Colors.white} />
+              </View>
+            )}
+            {/* Straddles the bottom edge of the icon so it costs the row no
+                height — the outlined pill under the label made every tile
+                taller, for one item out of nine. */}
+            {soon && (
+              <View style={styles.quickSoonWrap} pointerEvents="none">
+                <ComingSoonBadge color={color} filled />
+              </View>
+            )}
+          </View>
+          <Text style={styles.quickItemLabel} numberOfLines={2}>{t(label)}</Text>
+        </TouchableOpacity>
+      </Wrap>
+    );
+  }
+
   return (
     <View style={styles.container}>
       {/* Fixed colour cap: same shade as the gradient start.
@@ -687,6 +857,7 @@ export default function HomeScreen() {
           so the white icons stay visible at all times. */}
       <View style={{ height: top, backgroundColor: headerColors.top }} />
 
+      <GestureDetector gesture={pageScroll}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         // Or the first tap on the search field's X only closes the keyboard.
@@ -696,6 +867,7 @@ export default function HomeScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
+            enabled={!rowTouched}
             colors={[Colors.primary]}
             tintColor={Colors.primary}
           />
@@ -769,7 +941,30 @@ export default function HomeScreen() {
       </LinearGradient>
 
       {/* ── Quick actions row — right below gradient header ──────── */}
-      <View style={styles.quickRowWrap} onLayout={e => setQuickWidth(e.nativeEvent.layout.width)}>
+      <GestureDetector gesture={gridPan}>
+      <View
+        style={styles.quickRowWrap}
+        onLayout={e => setQuickWidth(e.nativeEvent.layout.width)}
+        onTouchStart={() => setRowTouched(true)}
+        onTouchEnd={() => setRowTouched(false)}
+        onTouchCancel={() => setRowTouched(false)}
+      >
+      {/* Grows from the row's height to the grid's as the handle is pulled. */}
+      <Animated.View
+        style={rowH > 0 && gridH > 0 ? {
+          overflow: 'hidden',
+          height: gridAnim.interpolate({ inputRange: [0, 1], outputRange: [rowH, gridH] }),
+        } : undefined}
+      >
+      {/* The row sinks and fades as the grid comes in over it. */}
+      <Animated.View
+        onLayout={e => setRowH(e.nativeEvent.layout.height)}
+        pointerEvents={gridOpen ? 'none' : 'auto'}
+        style={{
+          opacity: gridAnim.interpolate({ inputRange: [0, 0.35], outputRange: [1, 0], extrapolate: 'clamp' }),
+          transform: [{ translateY: gridAnim.interpolate({ inputRange: [0, 0.35], outputRange: [0, 10], extrapolate: 'clamp' }) }],
+        }}
+      >
       {/* The buttons slide out ahead of the growing field and back behind it. */}
       <Animated.View
         pointerEvents={searchText !== null ? 'none' : 'auto'}
@@ -787,65 +982,41 @@ export default function HomeScreen() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.quickRow}
       >
-        {/* Hidden while open: the field below starts as this circle and is the same button. */}
-        <TouchableOpacity style={[styles.quickItem, searchOpen && { opacity: 0 }]} onPress={openSearch} activeOpacity={0.75} accessibilityRole="button">
-          <View style={[styles.quickItemIcon, { backgroundColor: Colors.primary + '1C' }]}>
-            <Image source={MODULE_ICONS.Search!} style={{ width: 36, height: 36 }} resizeMode="contain" />
-          </View>
-          <Text style={styles.quickItemLabel} numberOfLines={2}>{t('nav.search')}</Text>
-        </TouchableOpacity>
-        {QUICK_LINKS.filter(({ tab }) => isOffered(modules, tab as ModuleKey)
-          && (tab !== 'Selichot' || isSelichotWindowOpen()))
-          .map(({ icon, label, tab, color }) => {
-            const customIcon = tab === 'Selichot' ? SEASONAL_ICONS.selichot : MODULE_ICONS[tab];
-          const soon = isComingSoon(modules, tab as ModuleKey);
-          const badgeCount =
-            tab === 'Events'      ? unreadCount  :
-            tab === 'Businesses' ? (soon ? 0 : kashrutCount) : 0;
-          const badgeRed =
-            (tab === 'Events'     && unreadAlerts.length > 0) ||
-            (tab === 'Businesses' && hasDowngrade);
-          const cardId = isQuickCardId(tab) && cardAvailable(tab) ? tab : null;
-          return (
-            <TouchableOpacity
-              key={tab}
-              style={styles.quickItem}
-              onPress={() => (navigation as any).navigate(tab)}
-              onLongPress={cardId ? () => openCardMenu(cardId) : undefined}
-              activeOpacity={0.75}
-            >
-              <View style={[styles.quickItemIcon, { backgroundColor: color + '1C' }]}>
-                {customIcon ? (
-                  <Image source={customIcon} style={{ width: 40, height: 40 }} resizeMode="contain" />
-                ) : (
-                  <Ionicons name={icon as any} size={24} color={color} />
-                )}
-                {badgeCount > 0 && (
-                  <View style={[styles.quickBadge, badgeRed && { backgroundColor: Colors.danger }]}>
-                    <Text style={styles.quickBadgeTxt}>{badgeCount}</Text>
-                  </View>
-                )}
-                {/* Marks a button whose card is on this screen. */}
-                {cardId && shownCards.includes(cardId) && (
-                  <View style={[styles.quickPinned, { backgroundColor: color }]}>
-                    <Ionicons name="checkmark" size={10} color={Colors.white} />
-                  </View>
-                )}
-                {/* Straddles the bottom edge of the icon so it costs the row no
-                    height — the outlined pill under the label made every tile
-                    taller, for one item out of nine. */}
-                {soon && (
-                  <View style={styles.quickSoonWrap} pointerEvents="none">
-                    <ComingSoonBadge color={color} filled />
-                  </View>
-                )}
-              </View>
-              <Text style={styles.quickItemLabel} numberOfLines={2}>{t(label)}</Text>
-            </TouchableOpacity>
-          );
-        })}
+        {quickButtons.map((b, i) => renderQuickButton(b, i, false))}
       </ScrollView>
       </Animated.View>
+      </Animated.View>
+      {/* Always laid out, so its height is known before the first pull. */}
+      <View
+        style={[styles.quickGrid, { position: 'absolute', top: 0, start: 0, end: 0 }]}
+        onLayout={e => setGridH(e.nativeEvent.layout.height)}
+        pointerEvents={gridOpen ? 'box-none' : 'none'}
+        importantForAccessibility={gridOpen ? 'auto' : 'no-hide-descendants'}
+        accessibilityElementsHidden={!gridOpen}
+      >
+        {quickButtons.map((b, i) => renderQuickButton(b, i, true))}
+      </View>
+      </Animated.View>
+      {!searchOpen && (
+        <TouchableOpacity
+          style={styles.quickHandle}
+          onPress={() => settleGrid(!gridRef.current.open)}
+          activeOpacity={0.6}
+          hitSlop={{ top: 6, bottom: 6 }}
+          accessibilityRole="button"
+          accessibilityLabel={gridOpen ? tr("הסתר את כל הכפתורים") : tr("הצג את כל הכפתורים")}
+        >
+          {/* Two halves of a chevron: a down-pointing hint while closed, up once open. */}
+          <View style={styles.quickHandleBars}>
+            <Animated.View style={[styles.quickHandleBar, { transform: [{ rotate: gridAnim.interpolate({
+              inputRange: [0, 1], outputRange: ['14deg', '-14deg'], extrapolate: 'clamp',
+            }) }] }]} />
+            <Animated.View style={[styles.quickHandleBar, { transform: [{ rotate: gridAnim.interpolate({
+              inputRange: [0, 1], outputRange: ['-14deg', '14deg'], extrapolate: 'clamp',
+            }) }] }]} />
+          </View>
+        </TouchableOpacity>
+      )}
       {searchText !== null && (
         <Animated.View
           // Starts exactly over the button's circle, with the logo at the same
@@ -889,6 +1060,7 @@ export default function HomeScreen() {
         </Animated.View>
       )}
       </View>
+      </GestureDetector>
 
       {/* ── Main content ─────────────────────────────────────────── */}
       <View style={styles.content}>
@@ -917,7 +1089,7 @@ export default function HomeScreen() {
               eruvStatus.status === 'invalid' && styles.eruvBannerWarn,
               eruvStatus.status === 'valid'   && styles.eruvBannerOk,
             ]}
-            onPress={() => navigation.navigate('Eruv')}
+            onPress={() => (navigation as any).navigate('EruvMap')}
             activeOpacity={0.85}
           >
             <Ionicons
@@ -998,6 +1170,16 @@ export default function HomeScreen() {
 
       </View>
       </ScrollView>
+      </GestureDetector>
+
+      {shabbatOpen && (
+        <TilePopup
+          title={tr("שבת")}
+          color={Colors.goldDeep}
+          tiles={shabbatTiles(navigation)}
+          onClose={() => setShabbatOpen(false)}
+        />
+      )}
 
       <HomeCardsSheet
         target={cardsSheet}
@@ -1293,6 +1475,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical: 14,
     gap: 0,
+  },
+  quickGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: Spacing.md,
+    paddingTop: 14,
+    paddingBottom: 4,
+    rowGap: 16,
+  },
+  quickHandle: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 16,
+    marginTop: -6,
+  },
+  // Fixed left-to-right: the chevron's halves must not swap sides in RTL.
+  quickHandleBars: { flexDirection: 'row', direction: 'ltr' },
+  quickHandleBar: {
+    width: 14, height: 4, borderRadius: 2,
+    marginHorizontal: -1,
+    backgroundColor: Colors.textMuted, opacity: 0.45,
   },
   searchBox: {
     position: 'absolute', overflow: 'hidden',

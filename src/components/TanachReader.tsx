@@ -8,11 +8,10 @@ import { TANACH } from '../utils/tanach';
 import { hebrewLetters } from '../utils/hebrewLetters';
 import { Colors, Spacing, Radius, CardShell } from '../utils/theme';
 import { tr } from '../i18n/tr';
+import { TAAMIM_FONT } from '../utils/prayerFont';
 
 const RTL_TEXT = { writingDirection: 'rtl' as const };
 const BOOKS = TANACH.flatMap((g) => g.books);
-// The prayer font has no cantillation marks; the device's Hebrew serif has.
-const TAAMIM_FONT = Platform.select({ android: { fontFamily: 'serif' }, default: {} });
 
 /** A book and a chapter in it; chapter 0 is the book's list of chapters. */
 type Place = { book: string; chapter: number } | null;

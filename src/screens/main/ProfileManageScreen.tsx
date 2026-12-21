@@ -72,9 +72,18 @@ export default function ProfileManageScreen() {
               alerts.pendingGemachs > 0 ? { initialTab: 'pending' } : undefined)} />
         )}
         {canManageContent && (
+          <MenuRow icon="hand-left-outline" label={tr("ניהול גוי של שבת")} color={Colors.goldDeep}
+            badge={alerts.pendingShabbatGoys > 0 ? String(alerts.pendingShabbatGoys) : undefined}
+            onPress={() => openManage('ManageShabbatGoy')} />
+        )}
+        {canManageContent && (
           <MenuRow icon="flower-outline" label={tr("מודעות אבל")} color={Colors.textSecondary}
             badge={alerts.pendingShiva > 0 ? String(alerts.pendingShiva) : undefined}
             onPress={() => openManage('ManageShiva')} />
+        )}
+        {(roles.includes('rabbis_manager') || canManageContent) && (
+          <MenuRow icon="chatbubbles-outline" label={tr("רבנים לשאלות בהלכה")} color={Colors.primary}
+            onPress={() => openManage('ManageHalachaRabbis')} />
         )}
         {(roles.includes('eruv_manager') || canManageContent) && (
           <MenuRow icon="shield-outline" label={tr("ניהול עירוב")} color={Colors.goldDeep}

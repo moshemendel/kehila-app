@@ -70,11 +70,13 @@ export async function updateCityZmanim(
 }
 
 /** Replaces the whole list; empty removes the field. Empty values are dropped. */
-export async function updateTaharaRabbis(cityId: string, list: TaharaRabbi[]): Promise<void> {
+export type RabbiListField = 'taharaRabbis' | 'halachaRabbis';
+
+export async function updateTaharaRabbis(cityId: string, list: TaharaRabbi[], field: RabbiListField = 'taharaRabbis'): Promise<void> {
   const clean = list.map((r) => Object.fromEntries(
     Object.entries(r)
       .map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])
       .filter(([, v]) => v !== undefined && v !== null && v !== ''),
   ));
-  await updateDoc(doc(db, COL, cityId), { taharaRabbis: clean.length ? clean : deleteField() });
+  await updateDoc(doc(db, COL, cityId), { [field]: clean.length ? clean : deleteField() });
 }

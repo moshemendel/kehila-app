@@ -11,6 +11,7 @@ import { useCityId } from '../../hooks/useCityId';
 import { useCity } from '../../hooks/useCity';
 import { Colors, Spacing } from '../../utils/theme';
 import { tr } from '../../i18n/tr';
+import AskRabbiLink from '../../components/AskRabbiLink';
 import { MourningService } from '../../types';
 
 /** Bride instructors are the records whose id starts so; the rest is registration. */
@@ -48,17 +49,19 @@ export default function MarriageScreen() {
       .filter((key) => inSection(services, key).length > 0)
       .map((key) => ({
         key,
-        icon: (key === 'registration' ? 'document-text-outline' : 'people-outline') as Tile['icon'],
+        image: key === 'registration'
+          ? require('../../../assets/images/marriage/registration.png')
+          : require('../../../assets/images/marriage/guides.png'),
         title: sectionTitle(key),
         onPress: () => navigation.navigate('MarriageSection', { section: key }),
       })),
-    { key: 'order', icon: 'wine-outline', title: readingTitle('order'), onPress: () => setReading('order') },
-    { key: 'ketubah', icon: 'reader-outline', title: readingTitle('ketubah'), onPress: () => setReading('ketubah') },
+    { key: 'order', image: require('../../../assets/images/marriage/order.png'), title: readingTitle('order'), onPress: () => setReading('order') },
+    { key: 'ketubah', image: require('../../../assets/images/marriage/ketubah.png'), title: readingTitle('ketubah'), onPress: () => setReading('ketubah') },
   ];
 
   return (
     <View style={s.container}>
-      <ScreenHeader color={Colors.marriage} title={tr("נישואין")} />
+      <ScreenHeader color={Colors.marriage} title={tr("נישואין")} onBack={() => navigation.goBack()} />
       {loading && !city ? (
         <ActivityIndicator color={Colors.marriage} style={{ marginTop: 60 }} size="large" />
       ) : (
@@ -67,6 +70,7 @@ export default function MarriageScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[Colors.marriage]} />}
         >
           <TileGrid tiles={tiles} color={Colors.marriage} />
+          <AskRabbiLink color={Colors.marriage} />
           {services.length === 0 && (
             <Text style={s.emptyText}>{tr("אין עדיין פרטים על רישום נישואין בעיר הזו.")}</Text>
           )}

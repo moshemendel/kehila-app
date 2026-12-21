@@ -1,0 +1,14 @@
+{
+ "voice": "Nimrod",
+ "voice_id": "ZiofZHcEBTn5sRySe5h8",
+ "model": "eleven_v3",
+ "durations": {
+  "cover": 5.04,
+  "minyan": 8.8,
+  "pocket": 8.8,
+  "mourning": 9.44,
+  "community": 6.96,
+  "once": 9.04,
+  "ask": 8.0
+ }
+}

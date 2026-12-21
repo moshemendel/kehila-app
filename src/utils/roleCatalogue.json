@@ -109,6 +109,18 @@
     "content": false
   },
   {
+    "key": "rabbis_manager",
+    "label": "ממונה על רשימת הרבנים",
+    "color": "primaryLight",
+    "icon": "chatbubbles-outline",
+    "assignableBy": "city_admin",
+    "scope": "city",
+    "tier": 2,
+    "blanket": false,
+    "authority": false,
+    "content": false
+  },
+  {
     "key": "mashgiach",
     "label": "משגיח כשרות",
     "color": "success",

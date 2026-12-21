@@ -35,6 +35,25 @@ export interface PendingGemach {
   status: 'pending' | 'approved' | 'rejected';
 }
 
+/**
+ * A non-Jew who has agreed to be called on Shabbat where halacha allows it.
+ * Residents suggest one; it is public only once a content manager approves.
+ */
+export interface ShabbatGoy {
+  id: string;
+  cityId: string;
+  name: string;
+  phone: string;
+  /** Where in the city they are, as free text. */
+  area?: string;
+  /** Languages, when they can be reached, anything else worth knowing. */
+  notes?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: any;
+  createdBy: string;
+  createdByName?: string;
+}
+
 // The roles an account can hold are declared in src/utils/roleCatalogue.json
 // and the union is generated from it — see scripts/sync-catalogue.mjs. That
 // same file is published to Firestore, which is where the admin console reads
@@ -164,9 +183,17 @@ export interface City {
    * section. Absent or empty = none.
    */
   marriageServices?: MourningService[];
+  /** The council's cards for the other occasions of the life cycle. A card's
+   *  id starts with its topic: "brit-", "pidyon-", "zeved-", "barmitzvah-",
+   *  "house-" or "torah-" (see LifeCycleScreen). */
+  lifecycleServices?: MourningService[];
   /** Rabbis who check stains (מראות), as the council publishes them: a button
    *  at the top of the mikveh tab. Absent or empty = no button. */
   taharaRabbis?: TaharaRabbi[];
+  /** Rabbis who answer questions of halacha — the city's rabbi and the other
+   *  morei horaah the council lists. Wherever the app says to ask a rabbi it
+   *  links here (AskRabbiLink). Absent or empty = no link for residents. */
+  halachaRabbis?: TaharaRabbi[];
   /** Prayer texts the religious council approved for the mourning study, by
    *  part and nusach — {kaddish: {sefard: ['…']}}. Each is a list of
    *  paragraphs. Overrides the app's built-in text; see utils/soulLetters. */
@@ -650,6 +677,8 @@ export interface TaharaRabbi {
   phone?: string;
   /** A title shown when there is no synagogue, e.g. "רב העיר". */
   role?: string;
+  /** When the rabbi takes questions, as the council words it. */
+  hours?: string;
   /** The synagogue the council lists the rabbi under; the location is its own. */
   synagogue?: string;
   address?: string;

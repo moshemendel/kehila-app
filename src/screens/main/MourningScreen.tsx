@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, Modal,
-  TouchableOpacity, ActivityIndicator, Linking,
+  TouchableOpacity, ActivityIndicator, Linking, ImageSourcePropType,
 } from 'react-native';
 import ScreenHeader from '../../components/ScreenHeader';
 import { Ionicons } from '@expo/vector-icons';
@@ -39,6 +39,7 @@ import NoticeCreator from '../../components/NoticeCreator';
 import { currentLang } from '../../i18n';
 import { transliterate } from '../../i18n/translit';
 import { tr } from '../../i18n/tr';
+import AskRabbiLink from '../../components/AskRabbiLink';
 
 const ACCENT = Colors.cemetery;
 
@@ -579,6 +580,17 @@ type SectionKey = 'cemeteries' | 'search' | 'calculator' | 'yahrzeit' | 'blessin
 
 interface SectionInfo { icon: Tile['icon']; title: string; hint: string }
 
+/** The drawn icons on the grid's tiles. */
+const SECTION_IMAGE: Record<SectionKey, ImageSourcePropType> = {
+  cemeteries: require('../../../assets/images/mourning/cemeteries.png'),
+  search: require('../../../assets/images/mourning/search.png'),
+  calculator: require('../../../assets/images/mourning/calculator.png'),
+  yahrzeit: require('../../../assets/images/mourning/yahrzeit.png'),
+  blessing: require('../../../assets/images/mourning/blessing.png'),
+  tziduk: require('../../../assets/images/mourning/tziduk.png'),
+  birkat: require('../../../assets/images/mourning/birkat.png'),
+};
+
 /** The screens behind the grid, in its order. */
 function sectionInfo(): Record<SectionKey, SectionInfo> {
   return {
@@ -608,11 +620,11 @@ export default function MourningScreen() {
   const tiles: Tile[] = (Object.keys(info) as SectionKey[])
     .filter((key) => key !== 'search' || !!city?.deceasedSearch)
     .map((key) => ({
-      key, icon: info[key].icon, title: info[key].title,
+      key, icon: info[key].icon, image: SECTION_IMAGE[key], title: info[key].title,
       onPress: () => navigation.navigate('MourningSection', { section: key }),
     }));
   tiles.push({
-    key: 'study', icon: 'book-outline', title: tr("לימוד לעילוי נשמה"),
+    key: 'study', image: require('../../assets/icons/TorahClasses.png'), title: tr("לימוד לעילוי נשמה"),
     onPress: () => navigation.navigate('MourningStudy'),
   });
 
@@ -643,6 +655,7 @@ export default function MourningScreen() {
         <View style={{ height: Spacing.md }} />
 
         <TileGrid tiles={tiles} color={ACCENT} />
+        <AskRabbiLink color={ACCENT} />
         <View style={{ height: Spacing.md }} />
 
         {services.map((sv) => <ServiceCard key={sv.id} item={sv} />)}

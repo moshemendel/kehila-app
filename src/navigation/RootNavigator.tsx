@@ -54,6 +54,11 @@ import OmerScreen             from '../screens/main/OmerScreen';
 import BrachotScreen          from '../screens/main/BrachotScreen';
 import { MourningSectionScreen } from '../screens/main/MourningScreen';
 import { MarriageSectionScreen } from '../screens/main/MarriageScreen';
+import { LifeCycleTopicScreen } from '../screens/main/LifeCycleScreen';
+import BritYitzchakScreen from '../screens/main/BritYitzchakScreen';
+import EruvScreen             from '../screens/main/EruvScreen';
+import ShabbatGoyScreen, { ShabbatGoySubmitScreen } from '../screens/main/ShabbatGoyScreen';
+import ManageShabbatGoyScreen from '../screens/admin/ManageShabbatGoyScreen';
 import DeleteAccountScreen   from '../screens/main/DeleteAccountScreen';
 import ProfileAccountScreen       from '../screens/main/ProfileAccountScreen';
 import ProfileNotificationsScreen from '../screens/main/ProfileNotificationsScreen';
@@ -279,6 +284,12 @@ export default function RootNavigator() {
         component={TaharaRabbisScreen}
         options={{ ...header(Colors.mikveh), title: tr("מורי הוראה"), contentStyle: stackContentStyle }}
       />
+      <Root.Screen
+        name="HalachaRabbis"
+        component={TaharaRabbisScreen}
+        initialParams={{ list: 'halacha' }}
+        options={{ ...header(Colors.primary), title: tr("שאלות בהלכה"), contentStyle: stackContentStyle }}
+      />
 
       {/* Appointment booking — user-facing slot picker */}
       <Root.Screen
@@ -364,6 +375,12 @@ export default function RootNavigator() {
         name="ManageTaharaRabbis"
         component={ManageTaharaRabbisScreen}
         options={{ ...header(Colors.mikveh), title: 'מורי הוראה', contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ManageHalachaRabbis"
+        component={ManageTaharaRabbisScreen}
+        initialParams={{ list: 'halacha' }}
+        options={{ ...header(Colors.primary), title: 'רבנים לשאלות בהלכה', contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageAppointments"
@@ -454,6 +471,18 @@ export default function RootNavigator() {
         name="MarriageSection"
         component={MarriageSectionScreen}
         options={{ headerShown: false }}
+      />
+      <Root.Screen name="LifeCycleTopic" component={LifeCycleTopicScreen} options={{ headerShown: false }} />
+      <Root.Screen name="BritYitzchak" component={BritYitzchakScreen} options={{ headerShown: false }} />
+
+      {/* Behind the Shabbat grid: the eruv, and the list of Shabbat helpers */}
+      <Root.Screen name="EruvMap" component={EruvScreen} options={{ headerShown: false }} />
+      <Root.Screen name="ShabbatGoy" component={ShabbatGoyScreen} options={{ headerShown: false }} />
+      <Root.Screen name="ShabbatGoySubmit" component={ShabbatGoySubmitScreen} options={{ headerShown: false }} />
+      <Root.Screen
+        name="ManageShabbatGoy"
+        component={ManageShabbatGoyScreen}
+        options={{ ...header(Colors.goldDeep), title: tr("ניהול גוי של שבת"), contentStyle: stackContentStyle }}
       />
 
       <Root.Screen name="Omer" component={OmerScreen} options={{ headerShown: false }} />

@@ -56,11 +56,11 @@
   {
     "key": "Eruv",
     "kind": "section",
-    "label": "עירוב",
-    "hint": "מפת העירוב ועדכוני תקינות",
+    "label": "שבת",
+    "hint": "עירוב, גוי של שבת",
     "icon": "shield-outline",
     "color": "gold",
-    "soonText": "מפת העירוב ועדכוני התקינות ייפתחו בקרוב."
+    "soonText": "מדור השבת, ובו העירוב, ייפתח בקרוב."
   },
   {
     "key": "Gemach",
@@ -101,11 +101,11 @@
   {
     "key": "Marriage",
     "kind": "section",
-    "label": "נישואין",
-    "hint": "רישום נישואין והכנה לחתונה",
+    "label": "מעגל החיים",
+    "hint": "ברית, בר מצווה, נישואין ועוד",
     "icon": "heart-outline",
     "color": "marriage",
-    "soonText": "פרטי רישום הנישואין וההכנה לחתונה ייפתחו בקרוב."
+    "soonText": "מדור מעגל החיים ייפתח בקרוב."
   },
   {
     "key": "mikvehBooking",

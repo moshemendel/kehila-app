@@ -12,13 +12,13 @@ import BusinessesScreen from '../screens/main/BusinessesScreen';
 import MikvehScreen      from '../screens/main/MikvehScreen';
 import EventsScreen      from '../screens/main/EventsScreen';
 import ProfileScreen     from '../screens/main/ProfileScreen';
-import EruvScreen        from '../screens/main/EruvScreen';
+import ShabbatScreen     from '../screens/main/ShabbatScreen';
 import GemachScreen      from '../screens/main/GemachScreen';
 import MourningScreen    from '../screens/main/MourningScreen';
 import SearchScreen      from '../screens/main/SearchScreen';
 import SelichotScreen    from '../screens/main/SelichotScreen';
 import ShiurimScreen     from '../screens/main/ShiurimScreen';
-import MarriageScreen    from '../screens/main/MarriageScreen';
+import LifeCycleScreen   from '../screens/main/LifeCycleScreen';
 
 import { MainTabParamList }                 from '../types';
 import { Colors }                           from '../utils/theme';
@@ -56,12 +56,14 @@ const SECTION_TABS: { name: ModuleKey; screen: React.ComponentType<any> }[] = [
   { name: 'Businesses',  screen: BusinessesScreen },
   { name: 'Mikveh',      screen: MikvehScreen },
   { name: 'Events',      screen: EventsScreen },
-  { name: 'Eruv',        screen: EruvScreen },
+  // The keys are older than the sections: Eruv is now all of Shabbat, and
+  // Marriage the whole life cycle. Cities are configured by these keys.
+  { name: 'Eruv',        screen: ShabbatScreen },
   { name: 'Gemach',      screen: GemachScreen },
   { name: 'Cemeteries',  screen: MourningScreen },
   { name: 'Selichot',    screen: SelichotScreen },
   { name: 'Shiurim',     screen: ShiurimScreen },
-  { name: 'Marriage',    screen: MarriageScreen },
+  { name: 'Marriage',    screen: LifeCycleScreen },
 ];
 
 const Tab = createBottomTabNavigator<MainTabParamList>();

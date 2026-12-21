@@ -16,7 +16,7 @@ import React, { createContext, useContext, ReactNode } from 'react';
 import { useManagerAlerts, ManagerAlerts } from '../hooks/useManagerAlerts';
 
 const EMPTY: ManagerAlerts = {
-  reports: 0, pendingGemachs: 0, pendingEvents: 0, eruvReports: 0, pendingShiva: 0, total: 0,
+  reports: 0, pendingGemachs: 0, pendingShabbatGoys: 0, pendingEvents: 0, eruvReports: 0, pendingShiva: 0, total: 0,
 };
 
 const ManagerAlertsContext = createContext<ManagerAlerts>(EMPTY);

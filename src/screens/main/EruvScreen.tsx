@@ -16,7 +16,7 @@ import { useCityId } from '../../hooks/useCityId';
 import { useCity } from '../../hooks/useCity';
 import { useAreas } from '../../hooks/useAreas';
 import { useAuth } from '../../context/AuthContext';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { submitEruvReport, getEruvPolygons, findEruvForArea } from '../../services/eruv';
 import { useAnalyticsTrack } from '../../services/analytics';
 import SelectSheet from '../../components/SelectSheet';
@@ -42,6 +42,7 @@ export default function EruvScreen() {
   const cityId  = useCityId();
   const { city }    = useCity(cityId);
   const { appUser } = useAuth();
+  const navigation = useNavigation();
   const [focused, setFocused] = useState(false);
   useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
 
@@ -293,6 +294,7 @@ export default function EruvScreen() {
       <ScreenHeader
         color={statusColor}
         title={tr("עירוב")}
+        onBack={() => navigation.goBack()}
         actions={!loading && status?.updatedAt ? <Text style={s.updatedText}>{tr("עודכן לאחרונה")}</Text> : undefined}
       >
         {!loading && (

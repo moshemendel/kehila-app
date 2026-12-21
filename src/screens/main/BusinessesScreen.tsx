@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet,
+  View, Text, ScrollView, StyleSheet, Image, ImageSourcePropType,
   TextInput, TouchableOpacity, ActivityIndicator, Animated, BackHandler,
 } from 'react-native';
 import { AppAlert as Alert } from '../../components/AppAlert';
@@ -39,6 +39,16 @@ const categoryOptions = (keys: string[], present: Set<string>, selected: string[
   .map((c) => ({ key: c.key, label: `${c.icon} ${c.label}` }));
 
 const NO_FILTERS: Record<string, string[]> = { foodType: [], category: [], diet: [], neighborhood: [], kashrut: [] };
+
+/** Drawn icons for the hub's sections; any without one keeps its Ionicon. */
+const SECTION_IMAGE: Partial<Record<string, ImageSourcePropType>> = {
+  eat: require('../../../assets/images/kosher/eat.png'),
+  shop: require('../../../assets/images/kosher/shop.png'),
+  catering: require('../../../assets/images/kosher/catering.png'),
+  factory: require('../../../assets/images/kosher/factory.png'),
+  hall: require('../../assets/icons/Events.png'),
+  synhall: require('../../assets/icons/Synagogues.png'),
+};
 
 const DEFAULT_REGION: Region = {
   latitude: 31.7767, longitude: 35.2988, latitudeDelta: 0.018, longitudeDelta: 0.018,
@@ -403,7 +413,9 @@ export default function BusinessesScreen() {
             <View style={s.grid}>
               {sections.map((sec) => (
                 <TouchableOpacity key={sec.key} style={s.bigBtn} onPress={() => openSection(sec.key)} activeOpacity={0.8} accessibilityRole="button">
-                  <Ionicons name={sec.icon as keyof typeof Ionicons.glyphMap} size={34} color={Colors.kosher} />
+                  {SECTION_IMAGE[sec.key]
+                    ? <Image source={SECTION_IMAGE[sec.key]} style={s.bigBtnImage} resizeMode="contain" />
+                    : <Ionicons name={sec.icon as keyof typeof Ionicons.glyphMap} size={34} color={Colors.kosher} />}
                   <Text style={s.bigBtnTxt}>{sec.title}</Text>
                   <Text style={s.bigBtnCount}>{countIn(sec)}</Text>
                 </TouchableOpacity>
@@ -523,6 +535,7 @@ const s = StyleSheet.create({
   grid:        { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   // flexGrow lets an odd last button take the whole row.
   bigBtn:      { flexBasis: '47%', flexGrow: 1, minHeight: 128, alignItems: 'center', justifyContent: 'center', gap: 8, padding: Spacing.sm, backgroundColor: Colors.cardBackground, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
+  bigBtnImage: { width: 64, height: 64 },
   bigBtnTxt:   { fontSize: 15, fontWeight: '800', color: Colors.text, textAlign: 'center' },
   bigBtnCount: { fontSize: 12, color: Colors.textMuted },
 

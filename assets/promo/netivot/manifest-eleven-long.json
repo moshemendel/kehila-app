@@ -1,0 +1,8 @@
+{
+ "voice": "Nimrod",
+ "voice_id": "ZiofZHcEBTn5sRySe5h8",
+ "model": "eleven_v3",
+ "durations": {
+  "wall2": 14.48
+ }
+}

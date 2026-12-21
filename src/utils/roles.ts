@@ -170,6 +170,13 @@ export function managesContentIn(user: AppUser | null | undefined, cityId: strin
   return isSuperAdmin(user) || (managesContent(user) && user?.homeCityId === cityId);
 }
 
+/** May edit the city's rabbis for questions of halacha (City.halachaRabbis) —
+ *  mirrors the halachaRabbis branch of the cities update rule. */
+export function editsHalachaRabbis(user: AppUser | null | undefined, cityId: string): boolean {
+  return managesContentIn(user, cityId) ||
+    (rolesOf(user).includes('rabbis_manager') && user?.homeCityId === cityId);
+}
+
 /** Unscoped — administers every city. */
 export function isSuperAdmin(user: AppUser | null | undefined): boolean {
   return rolesOf(user).some((r) => r === 'super_admin' || r === 'dev');

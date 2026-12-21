@@ -5,7 +5,8 @@ import { Colors, Spacing, Radius } from '../utils/theme';
 
 export interface Tile {
   key: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  /** Needed unless the tile has an `image`. */
+  icon?: keyof typeof Ionicons.glyphMap;
   /** A drawn icon of its own, shown in place of `icon`. */
   image?: ImageSourcePropType;
   title: string;
@@ -21,7 +22,7 @@ export default function TileGrid({ tiles, color }: { tiles: Tile[]; color: strin
         <TouchableOpacity key={t.key} style={s.tile} onPress={t.onPress} onLongPress={t.onLongPress} activeOpacity={0.8} accessibilityRole="button">
           {t.image
             ? <Image source={t.image} style={s.image} resizeMode="contain" />
-            : <Ionicons name={t.icon} size={34} color={color} />}
+            : <Ionicons name={t.icon ?? 'ellipse-outline'} size={34} color={color} />}
           <Text style={s.title}>{t.title}</Text>
         </TouchableOpacity>
       ))}

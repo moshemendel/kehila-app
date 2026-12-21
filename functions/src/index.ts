@@ -533,6 +533,10 @@ export const deleteMyAccount = onCall({ region: REGION, timeoutSeconds: 300 }, a
     removed.analytics = await deleteAll(db.collection('analyticsEvents').where('uid', '==', uid));
     removed.pendingGemachs = await deleteAll(
       db.collection('pending_gemachs').where('submittedBy', '==', uid));
+    removed.pendingShabbatGoys = await deleteAll(
+      db.collection('shabbatGoys').where('createdBy', '==', uid).where('status', '==', 'pending'));
+    kept.shabbatGoys = await anonymiseAll(
+      db.collection('shabbatGoys').where('createdBy', '==', uid), { createdBy: DELETED, createdByName: null });
     removed.pendingEvents = await deleteAll(
       db.collection('pending_events').where('submittedBy', '==', uid));
 
