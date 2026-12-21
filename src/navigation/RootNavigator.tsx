@@ -37,6 +37,11 @@ import ManageBusinessScreen from '../screens/admin/ManageBusinessScreen';
 import ManageKosherScreen     from '../screens/admin/ManageKosherScreen';
 import TaharaRabbisScreen     from '../screens/main/TaharaRabbisScreen';
 import ManageTaharaRabbisScreen from '../screens/admin/ManageTaharaRabbisScreen';
+import ShutScreen             from '../screens/main/ShutScreen';
+import AskQuestionScreen      from '../screens/main/AskQuestionScreen';
+import HalachaQuestionScreen  from '../screens/main/HalachaQuestionScreen';
+import ShutInboxScreen        from '../screens/admin/ShutInboxScreen';
+import ManageShutScreen       from '../screens/admin/ManageShutScreen';
 import ManageMikvehScreen     from '../screens/admin/ManageMikvehScreen';
 import ManageEventsScreen     from '../screens/admin/ManageEventsScreen';
 import UserManagementScreen   from '../screens/admin/UserManagementScreen';
@@ -289,6 +294,31 @@ export default function RootNavigator() {
         component={TaharaRabbisScreen}
         initialParams={{ list: 'halacha' }}
         options={{ ...header(Colors.primary), title: tr("שאלות בהלכה"), contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="Shut"
+        component={ShutScreen}
+        options={{ ...header(Colors.primary), title: tr("שו\"ת – שאלות ותשובות"), contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="AskQuestion"
+        component={AskQuestionScreen}
+        options={{ ...header(Colors.primary), title: tr("שאלה לרב"), contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="HalachaQuestion"
+        component={HalachaQuestionScreen}
+        options={{ ...header(Colors.primary), title: tr("שאלה בהלכה"), contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ShutInbox"
+        component={ShutInboxScreen}
+        options={{ ...header(Colors.primary), title: tr("תיבת השאלות"), contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ManageShut"
+        component={ManageShutScreen}
+        options={{ ...header(Colors.primary), title: tr("הגדרות מדור השו\"ת"), contentStyle: stackContentStyle }}
       />
 
       {/* Appointment booking — user-facing slot picker */}

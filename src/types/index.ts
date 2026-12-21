@@ -113,6 +113,9 @@ export interface AppUser {
   // because one account can be both, over different shops.
   managedMikvehIds?: string[];      // mikveh_attendant
   supervisedBusinessIds?: string[]; // mashgiach
+  /** halacha_rabbi: which entry of City.halachaRabbis this account is. One
+   *  entry in practice; an array so the users rule's delegates() fits it. */
+  halachaRabbiIds?: string[];
   createdAt: Date;
   /** Stamped about once a day by touchLastActive(); the console counts MAU and retention from it. */
   lastActiveAt?: Date;
@@ -194,6 +197,9 @@ export interface City {
    *  morei horaah the council lists. Wherever the app says to ask a rabbi it
    *  links here (AskRabbiLink). Absent or empty = no link for residents. */
   halachaRabbis?: TaharaRabbi[];
+  /** The שו"ת section: who answers which topics, and when. Absent or
+   *  enabled false = the section is not offered. See docs/shut-plan.md. */
+  shutSettings?: ShutSettings;
   /** Prayer texts the religious council approved for the mourning study, by
    *  part and nusach — {kaddish: {sefard: ['…']}}. Each is a list of
    *  paragraphs. Overrides the app's built-in text; see utils/soulLetters. */
@@ -685,6 +691,86 @@ export interface TaharaRabbi {
   neighborhood?: string;
   latitude?: number;
   longitude?: number;
+}
+
+// ── שו"ת — questions of halacha ──────────────────────────────────────────────
+
+export interface ShutTopic {
+  id: string;
+  name: string;
+  /** The topic is not named in the rabbi's notification (e.g. tahara). */
+  sensitive?: boolean;
+}
+
+/** Which topics a rabbi on City.halachaRabbis answers. */
+export interface ShutRabbi {
+  rabbiId: string;
+  /** 'all' = every topic, and the catch-all for topics nobody else covers. */
+  topicIds: string[] | 'all';
+}
+
+/** One weekly shift. Times are Israel local, "HH:mm", from < to. */
+export interface ShutShift {
+  id: string;
+  /** 0 = Sunday. */
+  day: number;
+  from: string;
+  to: string;
+  rabbiId: string;
+  /** Who gets the question when the target time passes unanswered. */
+  backupRabbiId?: string;
+  /** Narrows the shift to some of the rabbi's topics; absent = all of them. */
+  topicIds?: string[];
+}
+
+export interface ShutSettings {
+  enabled: boolean;
+  /** How long a rabbi has to answer before the question moves on. */
+  targetMinutes: number;
+  topics: ShutTopic[];
+  rabbis: ShutRabbi[];
+  /** Empty = every rabbi with an account is on duty at all hours but Shabbat. */
+  schedule: ShutShift[];
+  /** The city's rabbi: last in the escalation chain. */
+  fallbackRabbiId?: string;
+}
+
+export type ShutMinhag = 'sefaradi' | 'ashkenazi' | 'teimani' | 'chabad' | 'any';
+
+export interface ShutMessage {
+  from: 'asker' | 'rabbi';
+  text: string;
+  at: Date;
+  rabbiId?: string;
+  rabbiName?: string;
+}
+
+export type HalachaQuestionStatus = 'waiting' | 'assigned' | 'answered';
+
+/** halachaQuestions/{id} — private to the asker and the city's rabbis.
+ *  Written only by the server (functions/src/shut.ts). */
+export interface HalachaQuestion {
+  id: string;
+  cityId: string;
+  askerUid: string;
+  topicId: string;
+  minhag?: ShutMinhag;
+  publishConsent: boolean;
+  status: HalachaQuestionStatus;
+  assignedRabbiId: string | null;
+  /** A rabbi said "I'll take it": the question stops moving on. */
+  claimedAt: Date | null;
+  /** When the question is expected to be answered; null once nothing is pending. */
+  dueAt: Date | null;
+  /** Out of hours: when the next shift for its topic starts. */
+  waitUntil: Date | null;
+  messages: ShutMessage[];
+  answeredByRabbiId?: string;
+  answeredAt?: Date;
+  /** An answer the asker has not opened yet. */
+  askerUnread: boolean;
+  createdAt: Date;
+  lastActivityAt: Date;
 }
 
 export type MikvehType = "women" | "men" | "both";
