@@ -1,0 +1,14 @@
+{
+ "voice": "Nimrod",
+ "voice_id": "ZiofZHcEBTn5sRySe5h8",
+ "model": "eleven_v3",
+ "durations": {
+  "cover": 11.6,
+  "phones": 14.4,
+  "three": 13.84,
+  "wall": 14.48,
+  "extras": 16.88,
+  "netivot": 12.32,
+  "ask": 13.52
+ }
+}

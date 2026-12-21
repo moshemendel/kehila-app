@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>קהילה · נתיבות</title>
+<style>
+@font-face{font-family:Rubik;font-weight:400;src:url(fonts/rubik-hebrew-400-normal.woff2);unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F}
+@font-face{font-family:Rubik;font-weight:500;src:url(fonts/rubik-hebrew-500-normal.woff2);unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F}
+@font-face{font-family:Rubik;font-weight:700;src:url(fonts/rubik-hebrew-700-normal.woff2);unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F}
+@font-face{font-family:Rubik;font-weight:800;src:url(fonts/rubik-hebrew-800-normal.woff2);unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F}
+@font-face{font-family:Rubik;font-weight:400;src:url(fonts/rubik-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+2013-2026}
+@font-face{font-family:Rubik;font-weight:500;src:url(fonts/rubik-latin-500-normal.woff2);unicode-range:U+0000-00FF,U+2013-2026}
+@font-face{font-family:Rubik;font-weight:700;src:url(fonts/rubik-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2013-2026}
+@font-face{font-family:Rubik;font-weight:800;src:url(fonts/rubik-latin-800-normal.woff2);unicode-range:U+0000-00FF,U+2013-2026}
+@font-face{font-family:Frank;font-weight:500;src:url(fonts/frank-ruhl-libre-hebrew-500-normal.woff2);unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F}
+@font-face{font-family:Frank;font-weight:700;src:url(fonts/frank-ruhl-libre-hebrew-700-normal.woff2);unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F}
+@font-face{font-family:Frank;font-weight:900;src:url(fonts/frank-ruhl-libre-hebrew-900-normal.woff2);unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F}
+@font-face{font-family:Frank;font-weight:500;src:url(fonts/frank-ruhl-libre-latin-500-normal.woff2);unicode-range:U+0000-00FF,U+2013-2026}
+@font-face{font-family:Frank;font-weight:700;src:url(fonts/frank-ruhl-libre-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2013-2026}
+@font-face{font-family:Frank;font-weight:900;src:url(fonts/frank-ruhl-libre-latin-900-normal.woff2);unicode-range:U+0000-00FF,U+2013-2026}
+:root{--blue:#1B4E8A;--blue2:#2E6DB4;--gold:#B8922A;--gold2:#F0C84C;--dark:#0F2447;--light:#F4F7FC;--ink:#14233F;--mute:#5B6B86}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#081730;font-family:Rubik,sans-serif;color:var(--ink)}
+.scene{position:absolute;inset:0;overflow:hidden;opacity:0}
+.dark{background:radial-gradient(1400px 900px at 70% 20%,#1c3c72 0%,#0F2447 55%,#0a1a36 100%);color:#fff}
+.lightbg{background:radial-gradient(1500px 900px at 30% 0%,#ffffff 0%,#F4F7FC 55%,#e6edf8 100%)}
+.abs{position:absolute}
+.h{font-family:Frank,serif;font-weight:700;line-height:1.1}
+.title{position:absolute;right:110px;top:64px;font-family:Frank,serif;font-weight:700;font-size:68px;line-height:1.1;white-space:nowrap}
+.title .bar{position:absolute;right:0;bottom:-18px;height:6px;width:150px;background:var(--gold2);border-radius:3px;transform-origin:right}
+.lightbg .title{color:var(--blue)}.lightbg .title .bar{background:var(--gold)}
+.gold{color:var(--gold2)}
+.num{font-feature-settings:"tnum";direction:ltr;unicode-bidi:isolate}
+svg{display:block}
+
+/* ---------- scene 1 ---------- */
+#s1 .logo{left:810px;top:118px;width:300px;height:300px;border-radius:66px;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 2px rgba(240,200,76,.35)}
+#s1 .name{left:0;width:1920px;top:430px;text-align:center;font-family:Frank,serif;font-weight:900;font-size:230px;line-height:1.05;color:var(--gold2);text-shadow:0 8px 40px rgba(0,0,0,.35)}
+#s1 .line{left:660px;top:706px;width:600px;height:7px;border-radius:4px;background:linear-gradient(90deg,transparent,var(--gold2) 20%,var(--gold2) 80%,transparent);transform-origin:right}
+#s1 .tag{left:0;width:1920px;top:738px;text-align:center;font-size:62px;font-weight:500;color:#fff}
+#s1 .council{left:0;width:1920px;top:856px;display:flex;justify-content:center}
+.councilpill{display:flex;align-items:center;gap:20px;background:#fff;color:var(--blue);border-radius:60px;padding:10px 40px 10px 14px;font-size:38px;font-weight:700;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+.councilpill img{width:84px;height:84px;border-radius:50%;object-fit:cover}
+#s1 .chips{left:0;width:1920px;top:986px;display:flex;justify-content:center;gap:28px}
+.chip{display:flex;align-items:center;gap:14px;border:2px solid rgba(240,200,76,.6);background:rgba(255,255,255,.07);border-radius:44px;padding:10px 30px;font-size:34px;font-weight:500;color:#fff;white-space:nowrap}
+.chip svg{width:38px;height:38px;stroke:var(--gold2);fill:none;stroke-width:2}
+
+/* ---------- phones ---------- */
+.phone{position:absolute;width:372px;height:760px;border-radius:52px;background:#0b1730;padding:12px;box-shadow:0 30px 70px rgba(15,36,71,.28),0 0 0 2px #24365a}
+.phone .scr{color:var(--ink);position:relative;width:100%;height:100%;border-radius:41px;overflow:hidden;background:#F4F7FC}
+.phone .ring{position:absolute;inset:-10px;border-radius:60px;border:6px solid var(--gold2);box-shadow:0 0 40px rgba(240,200,76,.7);opacity:0}
+.ph-h{background:linear-gradient(180deg,#2E6DB4,#1B4E8A);color:#fff;padding:44px 22px 18px;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+.ph-h small{font-size:18px;font-weight:400;opacity:.85;display:block;margin-top:2px}
+.ph-h .ic{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}
+.ph-h .ic svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2.2}
+.ph-b{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.pc{background:#fff;border-radius:16px;padding:11px 15px;box-shadow:0 3px 10px rgba(20,35,63,.08);position:relative}
+.pc b{display:block;font-size:22px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc span.a{display:block;font-size:17px;color:var(--mute);margin-top:1px;white-space:nowrap}
+.pc .row{display:flex;gap:7px;margin-top:6px;align-items:center;flex-wrap:nowrap}
+.tg{font-size:15px;font-weight:500;border-radius:20px;padding:3px 11px;background:#E3ECF9;color:var(--blue);white-space:nowrap}
+.tg.g{background:#DDF3E4;color:#1d7a3e}.tg.y{background:#FBF1D2;color:#8a6a12}
+.sortbar{display:flex;gap:8px;padding:10px 14px 0}
+.sortbar .tg{font-size:19px;padding:6px 18px;font-weight:700;background:#fff;border:1.5px solid #c9d6ee}
+.sortbar .tg.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.zrow{display:flex;justify-content:space-between;font-size:20px;padding:5px 0;border-bottom:1px solid #edf1f8}
+.zrow:last-child{border:0}.zrow span:last-child{font-weight:700;color:var(--blue)}
+.pc h4{font-size:20px;color:var(--blue);font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.pc h4 svg{width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:2}
+.hl{position:absolute;inset:-5px;border-radius:20px;border:4px solid var(--gold2);box-shadow:0 0 24px rgba(240,200,76,.8);opacity:0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+.tile{background:#fff;border-radius:14px;padding:19px 0 15px;text-align:center;font-size:16px;font-weight:500;color:var(--ink);box-shadow:0 3px 10px rgba(20,35,63,.08)}
+.tile svg{width:30px;height:30px;margin:0 auto 4px;stroke:var(--blue2);fill:none;stroke-width:1.8}
+.plabel{position:absolute;text-align:center;font-size:34px;font-weight:700;color:var(--blue);width:372px;white-space:nowrap}
+.nopill{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid #d6dff0;border-radius:50px;padding:12px 34px;font-size:34px;font-weight:500;color:var(--ink);white-space:nowrap;box-shadow:0 8px 24px rgba(20,35,63,.08)}
+.nopill svg{width:36px;height:36px;stroke:#c0392b;fill:none;stroke-width:2.4}
+
+/* ---------- scene 3 ---------- */
+.dev{position:absolute}
+.devlab{position:absolute;width:100%;text-align:center;font-size:36px;font-weight:700;color:#fff;white-space:nowrap}
+.devlab small{display:block;font-size:24px;font-weight:400;color:#b9c8e6;margin-top:2px}
+.win{width:640px;height:440px;border-radius:18px;background:#F4F7FC;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.45);display:flex;color:var(--ink)}
+.win .side{width:150px;background:#12305e;color:#fff;padding:22px 16px;font-size:18px}
+.win .side b{font-family:Frank,serif;font-size:26px;display:block;margin-bottom:22px}
+.win .side div{padding:9px 12px;border-radius:10px;margin-bottom:6px;white-space:nowrap}
+.win .side div.on{background:rgba(255,255,255,.16)}
+.win .main{flex:1;padding:22px 26px}
+.win .main h3{font-size:28px;font-weight:700}
+.win .main p{font-size:18px;color:var(--mute);margin:2px 0 14px}
+.prow{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:12px;padding:12px 18px;margin-bottom:10px;font-size:24px;font-weight:500;border:2px solid transparent;position:relative}
+.prow.or{background:#FFF6EC;border-color:#F6D9B5}
+.tbox{position:relative;width:104px;height:44px;border-radius:9px;background:#fff;border:2px solid #cdd8ec;overflow:hidden;font-weight:700;font-size:26px;color:var(--blue)}
+.tbox span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;direction:ltr}
+.savebtn{display:inline-block;background:var(--blue);color:#fff;border-radius:10px;padding:9px 26px;font-size:20px;font-weight:700;margin-top:4px}
+.pulse{position:absolute;border-radius:24px;border:5px solid var(--gold2);opacity:0;pointer-events:none}
+.tv{background:#060d1c;border-radius:14px;padding:12px;box-shadow:0 30px 70px rgba(0,0,0,.5),0 0 0 2px #2b3c60}
+.tv .in{position:relative;width:100%;height:100%;border-radius:5px;overflow:hidden;background:linear-gradient(180deg,#132a52,#0b1a36)}
+.role{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.08);border:2px solid rgba(240,200,76,.5);border-radius:20px;padding:14px 30px;font-size:32px;color:#fff;white-space:nowrap}
+.role b{color:var(--gold2);font-weight:700}
+.role svg{width:34px;height:34px;stroke:var(--gold2);fill:none;stroke-width:2}
+
+/* ---------- scene 4 ---------- */
+.wall{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;border-radius:10px;overflow:hidden;box-shadow:0 0 0 14px #050b18,0 0 0 17px #2b3c60,0 50px 120px rgba(0,0,0,.6)}
+.wall img{width:1920px;height:1080px;display:block}
+.wall .namefix{position:absolute;left:655px;top:24px;width:1241px;height:110px;background:#10254a;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:Frank,serif;font-weight:700;font-size:92px;color:#F0C84C}
+.focus{position:absolute;border:8px solid var(--gold2);border-radius:18px;box-shadow:0 0 0 4000px rgba(4,10,24,.6),0 0 50px rgba(240,200,76,.6);opacity:0}
+.alert{position:absolute;inset:0;background:linear-gradient(180deg,#b3261e,#7c1410);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0}
+.alert .ai{width:210px;height:210px;margin-bottom:30px}
+.alert .ai svg{width:100%;height:100%;stroke:#fff;fill:none;stroke-width:1.6}
+.alert h2{font-family:Frank,serif;font-size:170px;font-weight:900;line-height:1.1}
+.alert p{font-size:80px;font-weight:500;margin-top:24px;opacity:.95}
+.demo{position:absolute;left:60px;bottom:40px;font-size:28px;color:#b9c8e6;border:1.5px solid #5d6f94;border-radius:30px;padding:6px 22px}
+
+/* ---------- scene 5 ---------- */
+.card{position:absolute;top:210px;width:540px;height:770px;border-radius:34px;background:#fff;box-shadow:0 30px 70px rgba(20,35,63,.14);padding:34px 34px 30px;overflow:hidden}
+.slot{position:absolute;top:210px;width:540px;height:770px;border-radius:34px;border:3px dashed #c3d0e8}
+.card .ch{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.card .ch .ci{width:64px;height:64px;border-radius:18px;background:#E3ECF9;display:flex;align-items:center;justify-content:center;flex:none}
+.card .ch .ci svg{width:36px;height:36px;stroke:var(--blue);fill:none;stroke-width:2}
+.card .ch h3{font-family:Frank,serif;font-size:44px;font-weight:700;color:var(--blue);white-space:nowrap}
+.notice{border:5px solid #111;padding:22px 14px 26px;text-align:center;background:#fff;color:#111;margin:0 6px}
+.notice img{width:170px;height:170px;display:block;margin:0 auto}
+.notice .bd{font-size:28px;font-weight:500;margin-top:4px}
+.notice .nm{font-family:Frank,serif;font-size:66px;font-weight:900;line-height:1.1;margin:16px 0 10px;white-space:nowrap}
+.notice p{font-size:27px;line-height:1.4}
+.notice hr{border:0;border-top:2px solid #111;margin:14px 30px}
+.badge{position:absolute;bottom:30px;right:34px;left:34px;display:flex;align-items:center;justify-content:center;gap:12px;background:#1d7a3e;color:#fff;border-radius:18px;padding:14px;font-size:30px;font-weight:700;white-space:nowrap}
+.badge svg{width:34px;height:34px;stroke:#fff;fill:none;stroke-width:2.6}
+.sub{font-size:26px;font-weight:700;color:var(--mute);margin:6px 0 10px}
+.req{display:flex;align-items:center;gap:14px;background:#F4F7FC;border-radius:18px;padding:19px 16px;margin-bottom:14px;font-size:30px;font-weight:500;white-space:nowrap}
+.req .av{width:54px;height:54px;border-radius:50%;background:var(--blue2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:26px;flex:none}
+.req .ok{margin-inline-start:auto;position:relative;width:132px;height:50px;font-size:24px;font-weight:700}
+.req .ok span{position:absolute;inset:0;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.req .ok .b1{background:var(--blue);color:#fff}.req .ok .b2{background:#DDF3E4;color:#1d7a3e;opacity:0}
+.msg{background:var(--blue);color:#fff;border-radius:24px 24px 6px 24px;padding:22px 24px;font-size:31px;line-height:1.35;margin-top:10px;transform-origin:100% 100%}
+.msg small{display:block;font-size:23px;opacity:.8;margin-bottom:4px}
+.miniph{position:absolute;left:75px;top:136px;width:390px;height:760px;border-radius:46px;background:#0b1730;padding:11px;box-shadow:0 20px 50px rgba(20,35,63,.25)}
+.miniph .scr{width:100%;height:100%;border-radius:36px;background:linear-gradient(180deg,#234f8f,#0F2447);position:relative;overflow:hidden;color:#fff;text-align:center}
+.miniph .clock{font-size:84px;font-weight:500;margin-top:74px;direction:ltr}
+.miniph .dt{font-size:22px;opacity:.85}
+.push{position:absolute;left:12px;right:12px;top:262px;background:rgba(255,255,255,.96);color:var(--ink);border-radius:22px;padding:14px 16px;text-align:right;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.push .ph{display:flex;align-items:center;gap:8px;font-size:20px;color:var(--mute);margin-bottom:4px}
+.push .ph img{width:26px;height:26px;border-radius:7px}
+.push b{font-size:27px;display:block}.push p{font-size:23px;line-height:1.3;color:#33415c}
+.bell{position:absolute;left:24px;top:150px;width:92px;height:92px;border-radius:50%;background:var(--gold2);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(184,146,42,.5);transform-origin:50% 20%}
+.bell svg{width:50px;height:50px;stroke:#3a2c05;fill:none;stroke-width:2.2}
+
+/* ---------- scene 6 ---------- */
+.mapbox{position:absolute;left:90px;top:170px;width:860px;height:690px;border-radius:30px;background:rgba(255,255,255,.05);border:2px solid rgba(240,200,76,.35);overflow:hidden}
+.mapbox .cap{position:absolute;right:28px;top:20px;font-size:28px;color:#b9c8e6}
+.dot{position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(0)}
+.dot.s{width:17px;height:17px;background:var(--gold2);box-shadow:0 0 12px rgba(240,200,76,.8)}
+.dot.b{width:11px;height:11px;background:#7fb2ee}
+.dot.m{width:26px;height:26px;background:transparent;border:5px solid #fff;box-shadow:0 0 14px rgba(255,255,255,.7)}
+.legend{position:absolute;left:28px;bottom:66px;display:flex;flex-direction:column;gap:6px;font-size:22px;color:#dbe5f7}
+.legend div{display:flex;align-items:center;gap:10px}
+.legend i{display:inline-block;border-radius:50%}
+.ticker{position:absolute;left:0;right:0;bottom:0;height:52px;background:rgba(8,20,44,.75);overflow:hidden;direction:ltr}
+.ticker div{position:absolute;top:8px;left:0;white-space:nowrap;font-size:26px;color:#dbe5f7;direction:rtl}
+.ticker b{color:var(--gold2);font-weight:400;margin:0 14px}
+.stat{position:absolute;right:110px;width:800px;display:flex;align-items:center;gap:36px}
+.stat .n{font-family:Rubik;font-weight:800;font-size:170px;line-height:1;color:var(--gold2);width:330px;text-align:center;direction:ltr;font-feature-settings:"tnum"}
+.stat .l{font-size:58px;font-weight:700;line-height:1.1;white-space:nowrap}
+.stat .l small{display:block;font-size:30px;font-weight:400;color:#b9c8e6;margin-top:8px}
+.missing{position:absolute;left:90px;right:110px;top:902px;height:120px;border-radius:26px;background:linear-gradient(90deg,#F0C84C,#e0b23a);color:#1c1503;display:flex;align-items:center;justify-content:center;gap:22px;font-size:46px;font-weight:700;white-space:nowrap}
+.missing svg{width:54px;height:54px;stroke:#1c1503;fill:none;stroke-width:2.2}
+.missing span{font-weight:400}
+
+/* ---------- scene 7 ---------- */
+.step{position:absolute;top:360px;width:500px;height:380px;border-radius:32px;background:rgba(255,255,255,.07);border:2px solid rgba(240,200,76,.45);padding:34px 30px;text-align:center}
+.step .no{width:84px;height:84px;border-radius:50%;background:var(--gold2);color:#1c1503;font-weight:800;font-size:48px;display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+.step svg{width:76px;height:76px;stroke:#fff;fill:none;stroke-width:1.6;margin:0 auto 14px}
+.step h3{font-size:44px;font-weight:700;line-height:1.15}
+.conn{position:absolute;top:546px;height:6px;background:var(--gold2);border-radius:3px;transform-origin:right}
+.res{position:absolute;top:840px;display:flex;align-items:center;gap:18px;background:#fff;color:var(--blue);border-radius:60px;padding:16px 40px;font-size:42px;font-weight:700;white-space:nowrap;box-shadow:0 16px 40px rgba(0,0,0,.3)}
+.res svg{width:46px;height:46px;stroke:var(--gold);fill:none;stroke-width:2.2}
+#as .end{position:absolute;inset:0;opacity:0}
+#as .end .logo{position:absolute;left:830px;top:150px;width:260px;height:260px;border-radius:58px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+#as .end .name{position:absolute;left:0;width:1920px;top:430px;text-align:center;font-family:Frank,serif;font-weight:900;font-size:210px;line-height:1.05;color:var(--gold2)}
+#as .end .tag{position:absolute;left:0;width:1920px;top:690px;text-align:center;font-size:72px;font-weight:500}
+#as .end .council{position:absolute;left:0;width:1920px;top:850px;display:flex;justify-content:center}
+#as .end .url{position:absolute;left:0;width:1920px;top:985px;text-align:center;font-size:34px;color:#b9c8e6;direction:ltr}
+#black{position:absolute;inset:0;background:#050d1d;opacity:0;pointer-events:none}
+
+.big4{position:absolute;top:290px;width:392px;height:420px;background:#fff;border-radius:34px;box-shadow:0 14px 40px rgba(20,35,63,.12);text-align:center;padding-top:48px}
+.big4 .ci{width:150px;height:150px;border-radius:50%;background:#E3ECF9;margin:0 auto 26px;display:flex;align-items:center;justify-content:center}
+.big4 .ci svg{width:80px;height:80px;stroke:var(--blue);fill:none;stroke-width:1.600}
+.big4 b{display:block;font-size:50px;font-weight:800;color:var(--ink)}
+.big4 span{display:block;font-size:27px;color:var(--mute);margin-top:8px}
+.lang{display:inline-block;background:var(--blue);color:#fff;border-radius:40px;padding:14px 44px;font-size:40px;font-weight:700;margin:0 14px}
+.shv{background:#F4F7FC;border-radius:16px;padding:15px 18px;margin-bottom:13px}
+.shv b{display:block;font-size:29px;color:var(--ink)}.shv span{display:block;font-size:22px;color:var(--mute);margin-top:2px}
+.shv i{font-style:normal;display:inline-block;margin-top:8px;font-size:20px;font-weight:700;background:#FBF1D2;color:#8a6a12;border-radius:10px;padding:3px 12px}
+.sbox{background:#F4F7FC;border:2px solid #c9d6ee;border-radius:16px;padding:14px 18px;font-size:27px;color:var(--mute);display:flex;align-items:center;gap:12px}
+.sbox svg{width:30px;height:30px;stroke:var(--blue);fill:none;stroke-width:2}
+.prow2{display:flex;align-items:center;justify-content:space-between;background:#F4F7FC;border-radius:16px;padding:19px 18px;margin-bottom:13px;font-size:29px;font-weight:700;color:var(--ink)}
+.prow2 small{font-size:20px;font-weight:400;color:var(--mute)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8M12 17v3.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="i-shul" viewBox="0 0 24 24"><path d="M4 21V10l8-6 8 6v11z"/><path d="M10 21v-5a2 2 0 014 0v5"/><circle cx="12" cy="10.5" r="1.4"/></symbol>
+  <symbol id="i-kosher" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5.5-6.5"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5c3 4 6 7 6 10.5a6 6 0 01-12 0c0-3.500 3-6.500 6-10.500z"/></symbol>
+  <symbol id="i-phoneoff" viewBox="0 0 24 24"><path d="M6 3.500h3l1.500 4.500-2 1.500a12 12 0 006 6l1.500-2 4.500 1.500v3a2 2 0 01-2 2A16.500 16.500 0 014 5.500a2 2 0 012-2z"/><path d="M3 3l18 18"/></symbol>
+  <symbol id="i-chatoff" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M3 3l18 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.500 12.500l5 5 10-11"/></symbol>
+  <symbol id="i-candle" viewBox="0 0 24 24"><rect x="8.500" y="10" width="7" height="11" rx="1"/><path d="M12 10V8M12 2.500c1.500 1.500 2 2.500 2 3.500a2 2 0 01-4 0c0-1 .5-2 2-3.500z"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0113 0"/><circle cx="17.500" cy="9" r="2.500"/><path d="M17 14.500a5 5 0 014.500 5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4z"/><path d="M10 21.500h4"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.500"/><path d="M11.500 12L20 3.500M16 7.500l3 3"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19.500 8.500l-4-4L4 16z"/><path d="M13.500 6.500l4 4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.500"/><circle cx="5" cy="18" r="2.500"/><circle cx="19" cy="18" r="2.500"/><path d="M12 7.500V12M12 12l-5.500 4M12 12l5.500 4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3L2.500 20h19z"/><path d="M12 9.500v5M12 17v.6"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16v.6"/></symbol>
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.5-6 0-8 1.500z"/><path d="M12 6v13"/></symbol>
+  <symbol id="i-link2" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.500.3l3-3a4 4 0 00-5.600-5.600l-1.200 1.200"/><path d="M14 10a4 4 0 00-5.500-.3l-3 3a4 4 0 005.600 5.600l1.200-1.200"/></symbol>
+ <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.400-7-9.600A4 4 0 0112 8a4 4 0 017 2.400C19 15.600 12 20 12 20z"/></symbol>
+  <symbol id="i-hands" viewBox="0 0 24 24"><path d="M4 13l4-4 4 3 4-3 4 4M8 9V5M16 9V5M4 13v5h16v-5"/></symbol>
+ </defs>
+</svg>
+<style>
+/* ---- short version additions ---- */
+.note{position:absolute;left:14px;right:14px;top:150px;background:rgba(255,255,255,.98);color:var(--ink);border-radius:20px;padding:13px 15px;text-align:right;box-shadow:0 14px 34px rgba(0,0,0,.4);border:2px solid var(--gold2);z-index:5}
+.note .nh{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--mute);margin-bottom:3px}
+.note .nh img{width:24px;height:24px;border-radius:6px}
+.note b{font-size:21px;display:block}.note p{font-size:17px;line-height:1.3;color:#33415c}
+/* scene 2 */
+#m-map{position:absolute;left:100px;top:190px;width:900px;height:800px;border-radius:30px;background:#12305e;border:2px solid rgba(240,200,76,.35);overflow:hidden}
+#m-map .cap{position:absolute;right:26px;top:18px;font-size:28px;color:#b9c8e6}
+.mdot{position:absolute;width:13px;height:13px;border-radius:50%;background:#6d8fc7;transform:translate(-50%,-50%)}
+.mdot.t{width:26px;height:26px;background:var(--gold2);box-shadow:0 0 22px rgba(240,200,76,.9)}
+#you{position:absolute;width:34px;height:34px;border-radius:50%;background:#fff;border:9px solid #2E9BFF;box-shadow:0 0 0 0 rgba(46,155,255,.5);transform:translate(-50%,-50%)}
+#you-ring{position:absolute;width:34px;height:34px;border-radius:50%;border:4px solid #2E9BFF;transform:translate(-50%,-50%)}
+.mlab{position:absolute;white-space:nowrap;font-size:26px;font-weight:700;color:#fff;background:rgba(8,20,44,.85);border-radius:12px;padding:5px 14px}
+.mlab small{display:block;font-size:19px;font-weight:400;color:#b9c8e6}
+.near{background:#fff;border-radius:22px;padding:18px 18px 16px;box-shadow:0 6px 18px rgba(20,35,63,.12);position:relative}
+.near h4{font-size:19px;color:var(--gold);font-weight:700;margin-bottom:4px}
+.near b{display:block;font-size:34px;font-weight:800;color:var(--ink)}
+.near .ad{font-size:19px;color:var(--mute)}
+.near .tf{display:flex;justify-content:space-between;align-items:center;margin-top:12px;background:#EEF3FB;border-radius:14px;padding:10px 14px;font-size:24px;font-weight:700;color:var(--blue)}
+.near .tf span:last-child{font-size:34px;direction:ltr}
+.drive{display:flex;gap:10px;margin-top:12px}
+.drive div{flex:1;border-radius:14px;padding:9px 6px;text-align:center;font-size:18px;font-weight:500;background:#FBF1D2;color:#6b5210;position:relative}
+.drive div b{font-size:27px;color:#3a2c05;display:block}
+.navbtn{margin-top:12px;background:var(--blue);color:#fff;border-radius:14px;text-align:center;padding:11px;font-size:22px;font-weight:700}
+/* scene 3 */
+.p5{position:absolute;top:196px;width:372px;height:760px;transform-origin:0 0}
+.sid{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:16px;padding:14px 16px;font-size:23px;font-weight:700;color:var(--ink);box-shadow:0 3px 10px rgba(20,35,63,.08)}
+.sid small{font-size:16px;font-weight:400;color:var(--mute)}
+.eruvmap{height:250px;border-radius:16px;background:#dfe9f8;position:relative;overflow:hidden}
+/* scene 4 */
+.calc .in{background:#F4F7FC;border:2px solid #c9d6ee;border-radius:16px;padding:14px 18px;font-size:27px;font-weight:700;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+.calc .in small{font-size:20px;font-weight:400;color:var(--mute)}
+.drow{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #edf1f8;padding:17px 4px}
+.drow span{font-size:27px;color:var(--mute)}
+.drow b{font-size:31px;color:var(--blue);font-weight:700;text-align:left}
+.drow b small{display:block;font-size:20px;font-weight:400;color:var(--mute)}
+.namein{background:#F4F7FC;border:3px solid var(--blue2);border-radius:16px;padding:14px 18px;font-size:36px;font-weight:700;color:var(--ink);height:76px;display:flex;align-items:center}
+.caret{display:inline-block;width:3px;height:40px;background:var(--blue);margin-inline-start:4px}
+.letters{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px;justify-content:flex-start}
+.lt{width:46px;height:54px;border-radius:12px;background:var(--blue);color:#fff;font-family:Frank,serif;font-weight:700;font-size:34px;display:flex;align-items:center;justify-content:center}
+.lt.n{background:var(--gold);}
+.lt.sp{width:10px;background:transparent}
+.verse{background:#FBF6E6;border:2px solid #ead9a6;border-radius:18px;padding:14px 18px;margin-top:12px}
+.verse small{font-size:21px;font-weight:700;color:var(--gold);display:block;margin-bottom:4px}
+.verse p{font-family:Frank,serif;font-size:31px;line-height:1.45;color:#231a05}
+.kzsearch{display:flex;align-items:center;gap:12px;background:#F4F7FC;border:2px solid #d5deee;border-radius:18px;padding:14px 18px;font-size:25px;color:var(--mute);margin-bottom:18px}
+.kzsearch svg{width:28px;height:28px;stroke:var(--mute);fill:none;stroke-width:2}
+.kzgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kzt{background:#F4F7FC;border-radius:22px;height:232px;text-align:center;padding:20px 10px 0}
+.kzt img{width:104px;height:104px;display:block;margin:0 auto 10px}
+.kzt .e{font-size:76px;line-height:104px;height:104px;margin-bottom:10px}
+.kzt b{display:block;font-size:25px;line-height:1.2;color:var(--ink)}
+.kzchips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.kzchips span{font-size:23px;font-weight:600;background:#fff;border:2px solid #c9d6ee;border-radius:24px;padding:6px 15px;color:var(--ink);white-space:nowrap}
+.srow{display:flex;align-items:center;gap:12px;font-size:25px;font-weight:500;color:var(--ink);padding:12px 4px;border-bottom:2px solid #edf1f8}
+.srow svg{width:28px;height:28px;stroke:var(--blue);fill:none;stroke-width:2}
+/* scene 5 */
+.bigbtn{border-radius:18px;text-align:center;padding:16px;font-size:28px;font-weight:700;position:relative;height:66px}
+.bigbtn span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:18px;gap:10px}
+.mem{display:flex;align-items:center;gap:14px;background:#F4F7FC;border-radius:16px;padding:21px 16px;margin-bottom:14px;font-size:29px;font-weight:500;white-space:nowrap}
+.mem .av{width:50px;height:50px;border-radius:50%;background:var(--blue2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:24px;flex:none}
+.mem .st{margin-inline-start:auto;font-size:21px;font-weight:700;border-radius:12px;padding:5px 14px}
+.st.ok{background:#DDF3E4;color:#1d7a3e}.st.due{background:#FBF1D2;color:#8a6a12}
+.bill{display:flex;justify-content:space-between;font-size:31px;padding:26px 4px;border-bottom:2px solid #edf1f8;color:var(--ink)}
+.bill b{font-weight:700}
+.total{display:flex;justify-content:space-between;align-items:center;font-size:34px;font-weight:800;color:var(--blue);padding:34px 4px}
+.total b{font-size:50px;color:#8a6a12}
+/* scene 7 */
+.s7n{position:absolute;top:270px;width:480px;text-align:center}
+.s7n .n{font-family:Rubik;font-weight:800;font-size:190px;line-height:1;color:var(--gold2);direction:ltr;font-feature-settings:"tnum"}
+.s7n .l{font-size:50px;font-weight:700;margin-top:6px}
+.todo{position:absolute;top:700px;height:150px;border-radius:30px;background:rgba(255,255,255,.08);border:2px solid rgba(240,200,76,.5);display:flex;align-items:center;gap:24px;padding:0 40px;font-size:54px;font-weight:700;white-space:nowrap}
+.todo .no{width:84px;height:84px;border-radius:50%;background:var(--gold2);color:#1c1503;font-weight:800;font-size:48px;display:flex;align-items:center;justify-content:center;flex:none}
+</style>
+
+<div class="scene dark" id="s1">
+  <div class="abs" id="c-council" style="left:810px;top:150px;width:300px;height:300px;border-radius:66px;background:#fff;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 2px rgba(240,200,76,.35);display:flex;align-items:center;justify-content:center;opacity:0"><img src="assets/council.png" style="width:262px;height:262px"></div>
+  <img class="abs logo" id="c-logo" src="assets/icon.png" style="top:150px">
+  <div class="abs name" id="c-name" style="top:462px">קהילה</div>
+  <div class="abs line" id="c-line" style="top:738px"></div>
+  <div class="abs tag" style="top:772px" data-a="up@0.8:0.5">כל שירותי הדת שבעיר, בכף היד</div>
+  <div class="abs council" style="top:900px" data-a="up@4.2:0.5"><div class="councilpill" style="padding:10px 44px">המועצה הדתית נתיבות</div></div>
+</div>
+<div class="scene dark" id="s2">
+  <div class="title" data-a="right@0.1:0.5">המניין הקרוב, <span class="gold">בכל מקום</span><div class="bar" data-bar="0.3"></div></div>
+  <div id="m-map" data-a="fade@0.1:0.4">
+    <div class="cap">נתיבות</div>
+    <div id="m-dots"></div>
+    <svg class="abs" style="left:0;top:0" width="900" height="800" fill="none"><path id="m-path" stroke="#F0C84C" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 16"/></svg>
+    <div id="you-ring"></div><div id="you"></div>
+    <div class="mlab" id="you-lab">אתה כאן<small>אזור התעשייה</small></div>
+    <div class="mlab" id="syn-lab" style="border:2px solid #F0C84C">משכן שלמה<small>המניין הקרוב אליך</small></div>
+  </div>
+  <div class="phone" id="m-phone" style="left:1250px;top:190px;width:430px;height:800px">
+    <div class="scr">
+      <div class="ph-h"><div>המניין הקרוב<small>לפי המיקום שלך</small></div><div class="ic"><svg><use href="#i-map"/></svg></div></div>
+      <div class="ph-b" style="padding:16px">
+        <div class="near">
+          <h4>הכי קרוב אליך עכשיו</h4>
+          <b>משכן שלמה</b><div class="ad">החיד״א 73 · מרכז העיר</div>
+          <div class="tf"><span>התפילה הבאה: שחרית</span><span>07:00</span></div>
+          <div class="drive"><div><b><span class="num">1.1</span> ק״מ</b>ממך</div><div id="m-drive"><b>כ־<span class="num">4</span> דק׳</b>נסיעה<div class="hl" id="m-hl" style="border-radius:16px"></div></div></div>
+          <div class="navbtn">ניווט</div>
+        </div>
+        <div class="pc" style="margin-top:4px"><b>תקות אהרון בנימין</b><span class="a">אור לציון 6 · <span class="num">1.4</span> ק״מ</span></div>
+        <div class="pc"><b>בית משה וגבריאל</b><span class="a">נצר חזני 30 · <span class="num">2.5</span> ק״מ</span></div>
+      </div>
+      <div class="note" id="m-note" style="top:16px"><div class="nh"><img src="assets/icon.png">קהילה · תזכורת תפילה</div><b>שחרית בעוד 15 דקות</b><p>משכן שלמה · כ־4 דקות נסיעה ממך</p></div>
+    </div>
+  </div>
+</div>
+<div class="scene lightbg" id="s3">
+  <div class="title" data-a="right@0.1:0.5">הכול בכיס<div class="bar" data-bar="0.3"></div></div>
+  <div id="p5"></div>
+</div>
+<div class="scene lightbg" id="kz">
+  <div class="title" data-a="right@0.1:0.5">מערך הכשרות<div class="bar" data-bar="0.3"></div></div>
+  <div class="slot" style="left:690px" data-a="fade@0.4:0.4" data-out="1.7"></div>
+  <div class="slot" style="left:110px" data-a="fade@0.5:0.4" data-out="3.9"></div>
+  <div class="card" style="left:1270px" data-a="up@0.25:0.6">
+    <div class="ch"><div class="ci"><svg><use href="#i-kosher"/></svg></div><h3>מדור הכשרות</h3></div>
+    <div class="kzsearch"><svg><use href="#i-search"/></svg>חיפוש בכל בתי העסק</div>
+    <div class="kzgrid">
+      <div class="kzt" data-a="pop@0.7:0.4"><img src="assets/kz-eat.png"><b>מסעדות ובתי קפה</b></div>
+      <div class="kzt" data-a="pop@0.85:0.4"><img src="assets/kz-shop.png"><b>סופרים, איטליזים ומאפיות</b></div>
+      <div class="kzt" data-a="pop@1.0:0.4"><div class="e">🍱</div><b>קייטרינג ומגשי אירוח</b></div>
+      <div class="kzt" data-a="pop@1.15:0.4"><div class="e">🥂</div><b>אולמות אירועים</b></div>
+    </div>
+  </div>
+  <div class="card" style="left:690px" data-a="up@1.7:0.6">
+    <div class="ch"><div class="ci"><svg><use href="#i-search"/></svg></div><h3>חיפוש לפי סוג</h3></div>
+    <div class="kzchips" id="kz-chips"><span>🍕 פיצה</span><span>🥐 מאפייה</span><span>☕ קפה</span><span>🍖 אטליז</span><span>🍦 גלידה</span><span>🥩 בשרי</span><span>🧀 חלבי</span><span>🌿 פרווה</span></div>
+    <div id="kz-list"></div>
+  </div>
+  <div class="card" style="left:110px" data-a="up@3.9:0.6">
+    <div class="ch"><div class="ci"><svg><use href="#i-bell"/></svg></div><h3>עדכוני כשרות</h3></div>
+    <div data-a="pop@4.4:0.5" style="background:#fff;border:3px solid var(--gold2);border-radius:22px;padding:18px 20px;box-shadow:0 14px 34px rgba(20,35,63,.18)">
+      <div style="display:flex;align-items:center;gap:10px;font-size:22px;color:var(--mute);margin-bottom:6px"><img src="assets/icon.png" style="width:34px;height:34px;border-radius:8px">קהילה · עכשיו</div>
+      <b style="font-size:32px;display:block;color:var(--ink)">עדכון כשרות</b>
+      <p style="font-size:25px;line-height:1.35;color:#33415c">המועצה הדתית נתיבות פרסמה שינוי בכשרות</p>
+    </div>
+    <div class="srow" style="margin-top:26px"><svg><use href="#i-bell"/></svg>התראה לכל התושבים, מיד</div>
+    <div class="srow" style="border:0"><svg><use href="#i-kosher"/></svg>מחלקת הכשרות מעדכנת בקונסולה</div>
+    <div class="badge" style="background:var(--blue)" data-a="pop@5.7:0.5">כל שינוי מגיע מיד</div>
+  </div>
+</div>
+<div class="scene lightbg" id="ma">
+  <div class="title" data-a="right@0.1:0.5">בשעה קשה, הכול במקום אחד<div class="bar" data-bar="0.3"></div></div>
+  <div class="slot" style="left:1270px" data-a="fade@0.3:0.4" data-out="3.4"></div>
+  <div class="slot" style="left:690px" data-a="fade@0.4:0.4" data-out="4.6"></div>
+  <div class="slot" style="left:110px" data-a="fade@0.5:0.4" data-out="6.2"></div>
+  <div class="card" style="left:1270px" data-a="up@3.4:0.6">
+    <div class="ch"><div class="ci"><svg><use href="#i-candle"/></svg></div><h3>יצירת מודעת אבל</h3></div>
+    <div class="sub" style="margin-top:0">שם הנפטר/ת</div>
+    <div class="namein" style="margin-bottom:18px">יעקב בן לאה</div>
+    <div class="notice" style="padding:16px 14px 18px">
+      <div class="bd">ברוך דיין האמת</div>
+      <div class="nm">יעקב בן לאה<span style="font-size:36px"> ז״ל</span></div>
+      <hr>
+      <p>ההלוויה תצא מבית העלמין בנתיבות<br>יושבים שבעה בבית המשפחה</p>
+    </div>
+    <div class="badge" data-a="pop@3.9:0.5"><svg><use href="#i-check"/></svg>מתפרסמת ישר באפליקציה</div>
+  </div>
+  <div class="card" style="left:690px" data-a="up@4.6:0.6">
+    <div class="ch"><div class="ci"><svg><use href="#i-people"/></svg></div><h3>יושבים שבעה</h3></div>
+    <div class="shv" data-a="right@4.9:0.4"><b>משפחת כהן</b><span>הרב צבאן 12 · נתיבות</span><i>עד יום שני בבוקר</i></div>
+    <div class="shv" data-a="right@5.2:0.4"><b>משפחת לוי</b><span>ירושלים 40 · נתיבות</span><i>עד יום רביעי בבוקר</i></div>
+    <div class="shv" data-a="right@5.5:0.4"><b>משפחת מזרחי</b><span>הרצל 7 · נתיבות</span><i>עד יום חמישי בבוקר</i></div>
+    <div style="text-align:center;font-size:23px;color:var(--mute);margin-top:10px">מי יושב, היכן ועד מתי</div>
+  </div>
+  <div class="card calc" style="left:110px" data-a="up@6.2:0.6">
+    <div class="ch"><div class="ci"><svg><use href="#i-clock"/></svg></div><h3>מחשבון אבלות</h3></div>
+    <div class="in"><small>יום הקבורה</small>י״ב בטבת תשפ״ז</div>
+    <div style="margin-top:14px">
+      <div class="drow" data-a="right@6.7:0.5"><span>סיום השבעה</span><b>י״ח בטבת<small>יום שני בבוקר</small></b></div>
+      <div class="drow" data-a="right@7.5:0.5"><span>סיום השלושים</span><b>י״ב בשבט<small>יום רביעי בבוקר</small></b></div>
+      <div class="drow" data-a="right@8.1:0.5" style="border:0"><span>יום השנה</span><b>י״ב בטבת<small>תשפ״ח</small></b></div>
+    </div>
+    <div class="badge" style="background:var(--blue)" data-a="pop@8.4:0.5">שבעה · שלושים · יום השנה</div>
+  </div>
+</div>
+<div class="scene lightbg" id="mb">
+  <div class="title" data-a="right@0.1:0.5">לימוד לעילוי נשמה, <span style="color:var(--gold)">לפי השם</span><div class="bar" data-bar="0.3"></div></div>
+  <div class="slot" style="left:690px" data-a="fade@0.4:0.4" data-out="8.0"></div>
+  <div class="slot" style="left:110px" data-a="fade@0.5:0.4" data-out="10.0"></div>
+  <div class="card" style="left:1270px" data-a="up@0.25:0.6">
+    <div class="ch"><div class="ci"><svg><use href="#i-book"/></svg></div><h3>לימוד לעילוי נשמה</h3></div>
+    <div class="sub" style="margin-top:0">שם הנפטר/ת</div>
+    <div class="namein"><span id="typed"></span><span class="caret" id="caret"></span></div>
+    <div class="letters" id="letters"></div>
+    <div class="verse" id="verse"><small>תהילים קי״ט · אות י׳</small><p>יָדֶיךָ עָשׂוּנִי וַיְכוֹנְנוּנִי, הֲבִינֵנִי וְאֶלְמְדָה מִצְוֺתֶיךָ</p></div>
+    <div id="srows">
+      <div class="srow"><svg><use href="#i-book"/></svg>פרקי משנה לפי אותיות השם</div>
+      <div class="srow" style="border:0"><svg><use href="#i-people"/></svg>קדיש והשכבה</div>
+    </div>
+  </div>
+  <div class="card" style="left:690px" data-a="up@8.0:0.6">
+    <div class="ch"><div class="ci"><svg><use href="#i-map"/></svg></div><h3>בתי עלמין ואיתור</h3></div>
+    <div class="shv"><b>בית העלמין נתיבות</b><span>אנשי קשר, כתובת וניווט</span><i style="background:#E3ECF9;color:var(--blue)">ניווט</i></div>
+    <div class="sub">איתור נפטרים</div>
+    <div class="sbox" data-a="right@9.2:0.4"><svg><use href="#i-search"/></svg>חיפוש לפי שם</div>
+    <div style="text-align:center;font-size:23px;color:var(--mute);margin-top:22px">מוצאים את מקום הקבר</div>
+  </div>
+  <div class="card" style="left:110px" data-a="up@10.0:0.6">
+    <div class="ch"><div class="ci"><svg><use href="#i-book"/></svg></div><h3>תפילות לאבלים</h3></div>
+    <div class="prow2">צידוק הדין<small>נוסח עדות המזרח</small></div>
+    <div class="prow2">ברכת המזון לאבלים</div>
+    <div class="prow2">ברכת בית העלמין</div>
+    <div class="prow2">יום השנה<small>יארצייט</small></div>
+  </div>
+</div>
+<div class="scene lightbg" id="mo">
+  <div class="title" data-a="right@0.1:0.5">ויש עוד הרבה<div class="bar" data-bar="0.3"></div></div>
+  <div class="big4" style="left:1418px" data-a="up@1.2:0.6"><div class="ci"><svg><use href="#i-book"/></svg></div><b>שיעורי תורה</b><span>לפי יום, רב ובית כנסת</span></div>
+  <div class="big4" style="left:982px" data-a="up@2.2:0.6"><div class="ci"><svg><use href="#i-cal"/></svg></div><b>אירועים</b><span>מה קורה בעיר</span></div>
+  <div class="big4" style="left:546px" data-a="up@3.3:0.6"><div class="ci"><svg><use href="#i-hands"/></svg></div><b>גמ״חים</b><span>השאלות ועזרה הדדית</span></div>
+  <div class="big4" style="left:110px" data-a="up@4.6:0.6"><div class="ci"><svg><use href="#i-heart"/></svg></div><b>מעגל החיים</b><span>מברית ועד חתונה</span></div>
+  <div class="abs" style="left:0;width:1920px;top:800px;text-align:center"><span class="lang" data-a="pop@6.5:0.4">עברית</span><span class="lang" data-a="pop@6.9:0.4">English</span><span class="lang" data-a="pop@7.3:0.4">Français</span></div>
+</div>
+<div class="scene lightbg" id="ho">
+  <div class="title" data-a="right@0.1:0.5">ובמועדים<div class="bar" data-bar="0.3"></div></div>
+  <div class="big4" style="left:1418px" data-a="up@1.05:0.6"><div class="ci"><svg><use href="#i-candle"/></svg></div><b>חנוכה</b><span>סדר הדלקת הנרות</span></div>
+  <div class="big4" style="left:982px" data-a="up@2.75:0.6"><div class="ci"><svg><use href="#i-bell"/></svg></div><b>ספירת העומר</b><span>תזכורת יומית</span></div>
+  <div class="big4" style="left:546px" data-a="up@4.8:0.6"><div class="ci"><svg><use href="#i-shul"/></svg></div><b>סליחות</b><span>מניינים מעודכנים</span></div>
+  <div class="big4" style="left:110px" data-a="up@6.6:0.6"><div class="ci"><svg><use href="#i-clock"/></svg></div><b>שבת וחג</b><span>זמני כניסה ויציאה</span></div>
+  <div class="abs" style="left:0;width:1920px;top:800px;text-align:center"><span class="lang" data-a="pop@6.9:0.4">כניסת שבת</span><span class="lang" data-a="pop@7.9:0.4">ימים טובים</span><span class="lang" data-a="pop@8.7:0.4">תעניות</span></div>
+</div>
+<div class="scene lightbg" id="co">
+  <div class="title" data-a="right@0.1:0.5">קהילת בית הכנסת<div class="bar" data-bar="0.3"></div></div>
+  <div class="card" style="left:1270px" data-a="up@0.25:0.6">
+    <div class="ch"><div class="ci"><svg><use href="#i-shul"/></svg></div><h3>המתפלל מצטרף</h3></div>
+    <div style="text-align:center;padding:60px 0 20px">
+      <div style="width:150px;height:150px;border-radius:50%;background:#E3ECF9;margin:0 auto 18px;display:flex;align-items:center;justify-content:center"><svg style="width:84px;height:84px;stroke:var(--blue);fill:none;stroke-width:1.6"><use href="#i-shul"/></svg></div>
+      <div style="font-family:Frank,serif;font-size:54px;font-weight:700;color:var(--ink)">משכן שלמה</div>
+      <div style="font-size:26px;color:var(--mute);margin-top:4px">החיד״א 73 · נתיבות</div>
+    </div>
+    <div class="bigbtn" id="joinbtn" style="margin-top:60px"><span class="b1" style="background:var(--blue);color:#fff">הצטרפות לקהילה</span><span class="b2" style="background:#DDF3E4;color:#1d7a3e;opacity:0">✓ הצטרפת לקהילה</span></div>
+    <div style="text-align:center;font-size:24px;color:var(--mute);margin-top:22px">כל מתפלל, בבית הכנסת שלו</div>
+  </div>
+  <div class="card" style="left:690px" data-a="up@2.4:0.6">
+    <div class="ch"><div class="ci"><svg><use href="#i-people"/></svg></div><h3>הגבאי רואה הכול</h3></div>
+    <div class="sub" style="margin-top:0">חברי הקהילה</div>
+    <div class="mem" data-a="right@2.8:0.4"><div class="av">י</div>ישראל ישראלי<span class="st ok">שולם</span></div>
+    <div class="mem" data-a="right@3.0:0.4"><div class="av" style="background:#B8922A">מ</div>משה כהן<span class="st due">יתרה</span></div>
+    <div class="mem" data-a="right@3.2:0.4"><div class="av" style="background:#1d7a3e">ד</div>דוד לוי<span class="st ok">שולם</span></div>
+    <div class="mem" data-a="right@3.4:0.4"><div class="av" style="background:#7a4fb5">א</div>אברהם מזרחי<span class="st ok">שולם</span></div>
+    <div class="mem" data-a="right@3.6:0.4"><div class="av" style="background:#c0563b">ש</div>שמעון פרץ<span class="st due">יתרה</span></div>
+    <div style="text-align:center;font-size:24px;color:var(--mute);margin-top:14px">חברים, נדרים ותשלומים במקום אחד</div>
+  </div>
+  <div class="card" style="left:110px" data-a="up@4.1:0.6">
+    <div class="ch"><div class="ci"><svg><use href="#i-phone"/></svg></div><h3>החשבון של המתפלל</h3></div>
+    <div class="bill"><span>עלייה לתורה</span><b>₪ <span class="num">180</span></b></div>
+    <div class="bill"><span>נדר לבית הכנסת</span><b>₪ <span class="num">100</span></b></div>
+    <div class="total"><span>יתרה לתשלום</span><b>₪ <span class="num">280</span></b></div>
+    <div class="bigbtn" id="paybtn" style="margin-top:44px;background:var(--gold2);color:#1c1503;box-shadow:0 0 0 3px #B8922A">
+      <span><svg style="width:34px;height:34px;stroke:#1c1503;fill:none;stroke-width:2.2"><use href="#i-link2"/></svg>תשלום בקישור</span></div>
+    <div style="text-align:center;font-size:24px;color:var(--mute);margin-top:24px">רואים את החובות ומשלמים מהטלפון</div>
+  </div>
+</div>
+<div class="scene dark" id="th">
+  <div class="title" data-a="right@0.1:0.5">מעדכנים <span class="gold">פעם אחת</span><div class="bar" data-bar="0.3"></div></div>
+  <svg class="abs" style="left:0;top:0" width="1920" height="1080" fill="none">
+    <path id="ar1" d="M1250 300 C1150 215 1040 215 960 285" stroke="#F0C84C" stroke-width="7" stroke-linecap="round"/>
+    <path id="ar1h" d="M984 252 L958 288 L1001 292" stroke="#F0C84C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="ar2" d="M760 285 C680 215 560 215 470 300" stroke="#F0C84C" stroke-width="7" stroke-linecap="round"/>
+    <path id="ar2h" d="M496 262 L468 302 L512 302" stroke="#F0C84C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <!-- console -->
+  <div class="dev" id="d-con" style="left:1180px;top:330px;width:640px" data-a="up@0.15:0.5">
+    <div class="win">
+      <div class="side"><b>קהילה</b><div class="on">בית הכנסת</div><div>שיעורים</div><div>אירועים</div><div>הודעות</div></div>
+      <div class="main">
+        <h3>תפילות שבועיות</h3><p>הגבאי מעדכן את בית הכנסת שלו</p>
+        <div class="prow or" id="con-row"><span>שחרית</span><div class="tbox" id="con-t"><span class="o">06:30</span><span class="n">06:15</span></div><div class="pulse" id="con-p" style="inset:-8px"></div></div>
+        <div class="prow"><span>מנחה</span><div class="tbox"><span>16:25</span></div></div>
+        <div class="prow"><span>ערבית</span><div class="tbox"><span>17:10</span></div></div>
+        <div class="savebtn" id="con-save">שמירה</div>
+      </div>
+    </div>
+    <div class="devlab" style="top:462px">הקונסולה<small>הגבאי משנה זמן תפילה</small></div>
+  </div>
+  <!-- phone -->
+  <div class="dev" id="d-ph" style="left:724px;top:300px;width:270px" data-a="up@0.25:0.5">
+    <div class="phone" style="position:relative;width:270px;height:480px;border-radius:40px;padding:9px">
+      <div class="scr" style="border-radius:32px">
+        <div class="ph-h" style="padding:30px 16px 12px;font-size:22px"><div>בית הכנסת<small style="font-size:14px">תפילות היום</small></div></div>
+        <div class="ph-b" style="padding:10px">
+          <div class="pc" id="ph-row" style="padding:10px 12px"><div class="zrow" style="border:0;font-size:22px;align-items:center"><span>שחרית</span><div class="tbox" id="ph-t" style="border:0;background:transparent;width:90px;height:34px"><span class="o">06:30</span><span class="n">06:15</span></div></div><div class="pulse" id="ph-p" style="inset:-6px;border-radius:20px"></div></div>
+          <div class="pc" style="padding:10px 12px"><div class="zrow" style="border:0;font-size:22px"><span>מנחה</span><span class="num">16:25</span></div></div>
+          <div class="pc" style="padding:10px 12px"><div class="zrow" style="border:0;font-size:22px"><span>ערבית</span><span class="num">17:10</span></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="devlab" style="top:492px;left:-80px;width:430px">האפליקציה<small>מתעדכנת מיד</small></div>
+  </div>
+  <!-- tv -->
+  <div class="dev" id="d-tv" style="left:100px;top:345px;width:540px" data-a="up@0.35:0.5">
+    <div class="tv" style="width:540px;height:324px">
+      <div class="in" style="color:#fff;padding:16px 22px">
+        <div style="border:2px solid #b8922a;border-radius:10px;text-align:center;font-family:Frank,serif;font-size:34px;font-weight:700;color:#F0C84C;padding:4px 0 6px">בית הכנסת</div>
+        <div style="font-family:Frank,serif;font-size:26px;font-weight:700;margin:12px 0 6px;border-bottom:2px solid #b8922a;padding-bottom:4px">תפילות היום</div>
+        <div id="tv-row" style="position:relative;display:flex;justify-content:space-between;align-items:center;font-size:28px;font-weight:700;padding:5px 8px">
+          <span>שחרית</span><div class="tbox" id="tv-t" style="border:0;background:transparent;color:#fff;width:110px;height:40px;font-size:34px"><span class="o">06:30</span><span class="n" style="color:#F0C84C">06:15</span></div><div class="pulse" id="tv-p" style="inset:-4px;border-radius:14px"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:26px;padding:5px 8px;color:#dbe5f7"><span>מנחה</span><span class="num" style="font-weight:700;width:110px;text-align:center">16:25</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:26px;padding:5px 8px;color:#dbe5f7"><span>ערבית</span><span class="num" style="font-weight:700;width:110px;text-align:center">17:10</span></div>
+      </div>
+    </div>
+    <div class="devlab" style="top:447px">המסך בבית הכנסת<small>מתעדכן לבד</small></div>
+  </div>
+</div>
+<div class="scene dark" id="wa">
+  <div class="title" id="w-title" style="top:26px;font-size:56px">המסך בבית הכנסת<span style="font-family:Rubik;font-weight:400;font-size:34px;color:#b9c8e6;margin-inline-start:26px">מחשב קטן וטלוויזיה</span></div>
+  <div id="minis"></div>
+  <div class="wall" id="w-main">
+    <img src="assets/wall.png">
+    <div class="focus" id="w-focus"></div>
+    <div class="alert" id="w-alert"><div class="ai"><svg><use href="#i-alert"/></svg></div><h2>הודעת חירום</h2><p>הודעה מהמוקד העירוני</p></div>
+  </div>
+  <div class="title" id="w-title2" style="top:20px;font-size:54px;opacity:0">הודעה אחת מהמוקד, <span class="gold">בכל בתי הכנסת בעיר</span></div>
+  <div class="demo" id="w-demo" style="opacity:0">הדמיה</div>
+</div>
+<div class="scene dark" id="mp">
+  <div class="title" data-a="right@0.1:0.5">נתיבות, <span class="gold">העיר הראשונה בקהילה</span><div class="bar" data-bar="0.3"></div></div>
+  <div class="mapbox" data-a="fade@0.3">
+    <div id="dots"></div>
+    <div class="legend">
+      <div data-a="fade@5.6"><i style="width:17px;height:17px;background:#F0C84C"></i>בתי כנסת</div>
+      <div data-a="fade@7.1"><i style="width:12px;height:12px;background:#7fb2ee"></i>עסקים בכשרות</div>
+      <div data-a="fade@9.3"><i style="width:18px;height:18px;border:4px solid #fff"></i>מקוואות</div>
+    </div>
+    <div class="ticker"><div id="tick"></div></div>
+  </div>
+  <div class="stat" style="top:196px" data-a="right@5.5"><div class="n" id="n1">0</div><div class="l">בתי כנסת<small>עם שם הגבאי</small></div></div>
+  <div class="stat" style="top:422px" data-a="right@7.0"><div class="n" id="n2">0</div><div class="l">עסקים<small>עם תעודת כשרות</small></div></div>
+  <div class="stat" style="top:648px" data-a="right@9.2"><div class="n" id="n3">0</div><div class="l">מקוואות<small><span class="num">6</span> נשים · <span class="num">3</span> גברים · <span class="num">3</span> כלים</small></div></div>
+  <div class="missing" data-a="up@11.6:0.5"><svg><use href="#i-map"/></svg>כולם כבר על המפה</div>
+  <div class="abs" style="left:1000px;width:860px;top:250px;text-align:center" data-a="up@0.5:0.6" data-out="5.1">
+    <div style="display:flex;justify-content:center;margin-bottom:34px"><div class="councilpill"><img src="assets/council.png">המועצה הדתית נתיבות</div></div>
+    <div style="font-family:Frank,serif;font-weight:900;font-size:150px;line-height:1.1;color:var(--gold2)">החלוצה</div>
+    <div style="font-size:58px;font-weight:700;margin-top:14px">העיר הראשונה שמצטרפת לקהילה</div>
+    <div style="font-size:46px;color:#b9c8e6;margin-top:16px">לשיפור השירות לתושב</div>
+  </div>
+</div>
+<div class="scene dark" id="as">
+  <div id="ask">
+    <div class="title" data-a="right@0.1:0.5" style="top:260px;font-size:100px">כל מה שנשאר <span class="gold">לגבאי</span></div>
+    <div class="todo" style="right:150px;top:540px" data-a="up@1.2:0.5"><div class="no">1</div>להצטרף לשירות</div>
+    <div class="todo" style="left:150px;top:540px" data-a="up@2.7:0.5"><div class="no">2</div>לעדכן תפילות</div>
+  </div>
+  <div class="end" id="end">
+    <img class="logo" id="e-logo" src="assets/icon.png">
+    <div class="name" id="e-name">קהילה</div>
+    <div class="tag" id="e-tag">כל העיר כבר בכף היד</div>
+    <div class="council" id="e-council"><div class="councilpill"><img src="assets/council.png">המועצה הדתית נתיבות</div></div>
+    <div class="url" id="e-url">kehila-app.com</div>
+  </div>
+</div>
+<div id="black"></div>
+
+<script src="data.js"></script>
+<script>
+const PAD=[0.4,0.4,0.4,0.5,0.6,0.6,0.5,0.4,0.4,0.5,0.4,0.8,1.1];
+const DUR=[5.92,8.8,7.52,6.96,9.12,11.28,8.4,10.32,6.96,5.36,14.48,12.48,5.84].map((d,i)=>d+PAD[i]), FADE=0.4;
+const START=[];DUR.reduce((a,d,i)=>(START[i]=a,a+d),0);
+const NS=DUR.length, TOTAL=START[NS-1]+DUR[NS-1];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const eo=x=>1-Math.pow(1-cl(x),3);
+const eio=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const back=x=>{x=cl(x);const c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const R=(t,s,d=0.7)=>cl((t-s)/d);
+const lerp=(a,b,k)=>a+(b-a)*k;
+const bump=k=>(k>0&&k<1)?Math.sin(Math.PI*k):0;
+const CAT={bakery:'מאפייה',grill:'בשרי',dairy:'חלבי',meat:'בשרי',pareve:'פרווה',pizza:'חלבי'};
+const D=window.DATA;
+
+/* ---- scene 2 map ---- */
+const MAP=(function(){
+  const pts=D.dots.syn, xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const W=900,H=800,pad=90, sc=Math.min((W-2*pad)/(x1-x0),(H-2*pad)/(y1-y0));
+  const ox=(W-(x1-x0)*sc)/2, oy=(H-(y1-y0)*sc)/2+20;
+  const P=p=>[ox+(p[0]-x0)*sc, oy+(p[1]-y0)*sc];
+  const you=P(D.pin), syn=P(D.near);
+  $('#m-dots').innerHTML=pts.map(p=>{const [x,y]=P(p);return `<div class="mdot" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"></div>`}).join('')+`<div class="mdot t" id="m-syn" style="left:${syn[0]}px;top:${syn[1]}px"></div>`;
+  for(const id of ['#you','#you-ring']){ $(id).style.left=you[0]+'px'; $(id).style.top=you[1]+'px'; }
+  const yl=$('#you-lab'); yl.style.left=(you[0]-210)+'px'; yl.style.top=(you[1]+34)+'px';
+  const sl=$('#syn-lab'); sl.style.left=(syn[0]-250)+'px'; sl.style.top=(syn[1]-100)+'px';
+  const mx=(you[0]+syn[0])/2+40, my=(you[1]+syn[1])/2+70;
+  $('#m-path').setAttribute('d',`M${you[0]} ${you[1]} Q${mx} ${my} ${syn[0]} ${syn[1]}`);
+  return {you,syn};
+})();
+
+/* ---- scene 3 phones ---- */
+(function(){
+  const H=(title,sub,icon)=>`<div class="ph-h"><div>${title}${sub?`<small>${sub}</small>`:''}</div><div class="ic"><svg><use href="#i-${icon}"/></svg></div></div>`;
+  const sid=H('סידור וברכות','בכל מקום, גם בלי קליטה','book')+`<div class="ph-b">`+
+    [['שחרית','נוסח לבחירה'],['מנחה',''],['ערבית',''],['ברכת המזון',''],['תפילת הדרך',''],['ברכות',''],['תהילים','']].map(x=>`<div class="sid"><span>${x[0]}</span><small>${x[1]}</small></div>`).join('')+`</div>`;
+  const zm=H('זמני היום','נתיבות','clock')+`<div class="ph-b"><div class="pc">`+
+    [['עלות השחר','05:20'],['הנץ החמה','06:37'],['סוף זמן ק״ש','09:09'],['סוף זמן תפילה','09:59'],['חצות היום','11:40'],['מנחה גדולה','12:10'],['מנחה קטנה','14:37'],['פלג המנחה','15:40'],['שקיעה','16:43'],['צאת הכוכבים','17:04']].map(z=>`<div class="zrow" style="font-size:22px;padding:9px 0"><span>${z[0]}</span><span class="num">${z[1]}</span></div>`).join('')+`</div></div>`;
+  const mk=H('מקוואות','נתיבות','drop')+`<div class="sortbar" id="mk-chips"><span class="tg">נשים</span><span class="tg">גברים</span><span class="tg">כלים</span></div><div class="ph-b">`+
+    D.mk.slice(0,5).map(m=>`<div class="pc"><b>${m.name}</b><span class="a">${m.addr}</span><div class="row"><span class="tg g">היום <span class="num">16:43–20:13</span></span></div></div>`).join('')+`</div>`;
+  const er=H('עירוב','נתיבות','map')+`<div class="ph-b"><div class="eruvmap"><svg width="320" height="250" fill="none"><path d="M40 70 L120 34 L230 48 L286 110 L270 190 L170 222 L70 196 L32 130 Z" stroke="#1B4E8A" stroke-width="5" stroke-dasharray="12 8" fill="rgba(46,109,180,.14)"/><circle cx="160" cy="125" r="9" fill="#B8922A"/></svg></div>
+    <div class="pc"><h4 style="margin:0"><svg><use href="#i-map"/></svg>העירוב לשבת</h4><span class="a" style="white-space:normal;font-size:19px;line-height:1.35">מצב העירוב מתעדכן לפני כל שבת, עם מפת התחום</span></div>
+    <div class="pc"><b style="font-size:20px">גבולות העירוב על המפה</b><span class="a">לחיצה לפתיחת המפה</span></div></div>`;
+  const kz=H('כשרות','עסקים עם תעודה','kosher')+`<div class="ph-b">`+
+    D.biz.slice(0,5).map(b=>`<div class="pc"><b>${b.name}</b><span class="a">${b.addr}</span><div class="row"><span class="tg">${CAT[b.cat]||''}</span><span class="tg g">✓ תעודה בתוקף</span></div></div>`).join('')+`</div>
+    <div class="note" id="k-note"><div class="nh"><img src="assets/icon.png">קהילה · עכשיו</div><b>עדכון כשרות</b><p>המועצה הדתית נתיבות פרסמה שינוי בכשרות</p></div>`;
+  const P=[[sid,2.1],[zm,3.1],[er,4.05],[mk,4.9]];
+  const S=1,W=372*S,G=64,X0=(1920-(4*W+3*G))/2;
+  $('#p5').innerHTML=P.map((p,i)=>`<div class="p5" data-ph="${p[1]}" style="left:${X0+(3-i)*(W+G)}px"><div class="phone" style="left:0;top:0"><div class="scr">${p[0]}</div><div class="ring"></div></div></div>`).join('');
+})();
+
+/* ---- kashrut scene ---- */
+$('#kz-list').innerHTML=[{name:'פיצה בר',addr:'שד ירושלים 1'},{name:'פיצה זהבי',addr:'רפיח ים 28'},{name:'פיצה סלפי',addr:'גני טל 2'}].map((b,i)=>`<div class="shv" style="padding:11px 18px;margin-bottom:10px" data-a="right@${(2.75+i*0.25).toFixed(2)}:0.4"><b>${b.name}</b><span>${b.addr}</span><i style="background:#DDF3E4;color:#1d7a3e;margin-top:5px">✓ תעודה בתוקף</i></div>`).join('');
+/* ---- scene 4 letters ---- */
+const NAME='יעקב בן לאה';
+(function(){
+  const own=[...NAME].map(c=>c===' '?'<div class="lt sp"></div>':`<div class="lt">${c==='ן'?'נ':c}</div>`).join('');
+  $('#letters').innerHTML=own+'<div class="lt sp"></div>'+[...'נשמה'].map(c=>`<div class="lt n">${c}</div>`).join('');
+})();
+
+/* ---- minis (scene 4) ---- */
+const MINI_NAMES=['בית משה וגבריאל','בית שלמה ויעקב','תקות אהרון בנימין','קול רפאל','באר אברהם','היכל יעקב','מקור חיים','אהבת חיים'];
+const MS=0.268, MW=1920*MS, MH=1080*MS, GX=56, GY=44, MX0=(1920-(3*MW+2*GX))/2, MY0=110;
+const cell=(i)=>{const c=i%3,r=Math.floor(i/3);return [MX0+c*(MW+GX), MY0+r*(MH+GY)]};
+(function(){
+  let h='',k=0;
+  for(let i=0;i<9;i++){ if(i===4) continue; const [x,y]=cell(i);
+    h+=`<div class="wall mini" data-i="${k}" style="transform:translate(${x}px,${y}px) scale(${MS});opacity:0"><img src="assets/wall.png"><div class="namefix">${MINI_NAMES[k]}</div><div class="alert"><div class="ai"><svg><use href="#i-alert"/></svg></div><h2>הודעת חירום</h2><p>הודעה מהמוקד העירוני</p></div></div>`; k++; }
+  $('#minis').innerHTML=h;
+})();
+
+/* ---- dots (scene 6) ---- */
+(function(){
+  const all=[...D.dots.syn,...D.dots.mk]; // frame on synagogues
+  const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const W=860,Hh=690-52,pad=70, sc=Math.min((W-2*pad)/(x1-x0),(Hh-2*pad)/(y1-y0));
+  const ox=(W-(x1-x0)*sc)/2, oy=(Hh-(y1-y0)*sc)/2+10;
+  let h='';
+  const add=(arr,c,t0,t1)=>arr.forEach((p,i)=>{const x=ox+(p[0]-x0)*sc,y=oy+(p[1]-y0)*sc; if(x<14||x>W-14||y<60||y>Hh-10) return;
+    h+=`<div class="dot ${c}" data-t="${(t0+(t1-t0)*i/arr.length).toFixed(3)}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"></div>`});
+  const sh=a=>a.map((p,i)=>[p,(i*7919)%a.length]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  add(sh(D.dots.biz),'b',7.1,8.7); add(sh(D.dots.syn),'s',5.6,6.5); add(D.dots.mk,'m',9.3,9.9);
+  $('#dots').innerHTML=h;
+  $('#tick').innerHTML=D.names.slice(0,60).join('<b>·</b>');
+})();
+
+/* ---- generic entrances ---- */
+const ANIM=$$('[data-a]').map(el=>{const [type,rest]=el.dataset.a.split('@');const [s,d]=rest.split(':').map(Number);
+  return {el,type,s,d:d||0.7,out:el.dataset.out?Number(el.dataset.out):null,scene:el.closest('.scene')}});
+const BARS=$$('[data-bar]').map(el=>({el,s:Number(el.dataset.bar)}));
+function generic(scene,t){
+  for(const a of ANIM){ if(a.scene!==scene) continue;
+    const k=R(t,a.s,a.d), e=eo(k); let tr='', op=cl(k*1.6);
+    if(a.type==='up') tr=`translateY(${(1-e)*60}px)`;
+    else if(a.type==='right') tr=`translateX(${(1-e)*90}px)`;
+    else if(a.type==='pop'){ tr=`scale(${k<=0?0.6:lerp(0.6,1,back(k))})`; }
+    if(a.out!==null) op*=1-R(t,a.out,0.4);
+    a.el.style.opacity=op; a.el.style.transform=tr;
+  }
+  for(const b of BARS){ if(b.el.closest('.scene')!==scene) continue; b.el.style.transform=`scaleX(${eo(R(t,b.s,0.6))})`; }
+}
+function swap(box,pulse,t,s){
+  const k=eio(R(t,s,0.45));
+  box.querySelector('.o').style.cssText+=`;transform:translateY(${-k*44}px);opacity:${1-k}`;
+  box.querySelector('.n').style.cssText+=`;transform:translateY(${(1-k)*44}px);opacity:${k}`;
+  const p=R(t,s+0.2,1.0); pulse.style.opacity=p<=0||p>=1?0:(1-p); pulse.style.transform=`scale(${1+p*0.12})`;
+}
+function dash(path,k){const L=path.getTotalLength();path.style.strokeDasharray=L;path.style.strokeDashoffset=L*(1-cl(k));path.style.opacity=k>0?1:0}
+function note(el,t,s){ const k=R(t,s,0.55); el.style.opacity=cl(k*2); el.style.transform=`translateY(${(1-(k<=0?0:back(k)))*-90}px)`; }
+
+const SC=[
+/* 1 cover */ t=>{
+  const k=eo(R(t,0,0.6)); const lg=$('#c-logo'); lg.style.opacity=cl(R(t,0,0.3)); const sl=eio(R(t,3.6,0.75)); lg.style.transform=`translateX(${sl*190}px) scale(${lerp(0.8,1,k)+0.02*R(t,0.6,2.9)})`;
+  const cc=$('#c-council'); const ck=R(t,3.8,0.6); cc.style.opacity=cl(ck*1.6); cc.style.transform=`translateX(${-190*eo(ck)}px) scale(${lerp(0.85,1.02,eo(ck))})`;
+  const r=eio(R(t,0.05,0.55)); $('#c-name').style.clipPath=`inset(-10% 0 -10% ${(1-r)*100}%)`;
+  $('#c-line').style.transform=`scaleX(${eo(R(t,0.5,0.6))})`;
+},
+/* 2 minyan */ t=>{
+  const y=R(t,0.3,0.5); const you=$('#you'); you.style.opacity=cl(y*2); you.style.transform=`translate(-50%,-50%) scale(${y<=0?0:back(y)})`;
+  const rg=((Math.max(0,t-0.8))%2.2)/2.2; const ring=$('#you-ring'); ring.style.opacity=t>0.8?(1-rg)*0.8:0; ring.style.transform=`translate(-50%,-50%) scale(${1+rg*2.6})`;
+  $('#you-lab').style.opacity=R(t,0.6,0.4);
+  const ph=$('#m-phone'); const k=R(t,3.1,0.7); ph.style.opacity=cl(k*1.8); ph.style.transform=`translateY(${(1-eo(k))*150}px)`;
+  const pk=eio(R(t,4.1,1.2)); const path=$('#m-path'); const L=path.getTotalLength(); path.style.strokeDasharray=`${L*pk} ${L}`; path.style.opacity=pk>0?1:0;
+  const sy=$('#m-syn'); const sk=R(t,4.0,0.5); sy.style.opacity=cl(sk*2); sy.style.transform=`translate(-50%,-50%) scale(${sk<=0?0:back(sk)})`;
+  $('#syn-lab').style.opacity=R(t,4.5,0.4);
+  const h=bump(R(t,6.1,1.1)); $('#m-hl').style.opacity=h; $('#m-drive').style.transform=`scale(${1+0.06*h})`;
+  note($('#m-note'),t,7.2);
+},
+/* 3 pocket */ t=>{
+  for(const p of $$('#p5 .p5')){ const s=Number(p.dataset.ph); const k=R(t,s,0.65), e=eo(k);
+    p.style.opacity=cl(k*1.8); p.style.transform=`translateY(${(1-e)*140}px) scale(1)`;
+    p.querySelector('.ring').style.opacity=bump(R(t,s+0.1,1.2)); }
+  $$('#mk-chips .tg').forEach((c,i)=>{ const T0=[5.2,5.9,6.5][i]; const on=t>=T0; c.style.background=on?'#1B4E8A':''; c.style.color=on?'#fff':''; c.style.borderColor=on?'#1B4E8A':''; c.style.transform=`scale(${1+0.25*bump(R(t,T0,0.5))})`; });
+},
+/* kashrut */ t=>{ const c=$$('#kz-chips span')[0]; const on=t>=2.4; c.style.background=on?'#1d7a3e':''; c.style.color=on?'#fff':''; c.style.borderColor=on?'#1d7a3e':''; c.style.transform=`scale(${1+0.2*bump(R(t,2.4,0.5))})`; },
+/* mourn a */ t=>{},
+/* mourn b */ t=>{
+  const n=Math.round(NAME.length*cl((t-0.7)/1.2)); $('#typed').textContent=NAME.slice(0,n);
+  $('#caret').style.opacity=(t>0.4&&t<2.6)?1:0;
+  $$('#letters .lt').forEach((el,i)=>{ const k=R(t,3.5+i*0.05,0.3); el.style.opacity=cl(k*2); el.style.transform=`scale(${k<=0?0.4:lerp(0.4,1,back(k))})`; });
+  const v=R(t,4.95,0.45); $('#verse').style.opacity=v; $('#verse').style.transform=`translateY(${(1-eo(v))*30}px)`;
+  $('#srows').style.opacity=R(t,5.9,0.4);
+},
+/* more */ t=>{},
+/* holidays */ t=>{},
+/* 5 community */ t=>{
+  const j=R(t,1.0,0.35); const jb=$('#joinbtn'); jb.querySelector('.b1').style.opacity=1-j; jb.querySelector('.b2').style.opacity=j; jb.style.transform=`scale(${1+0.05*bump(R(t,1.0,0.6))})`;
+  const p=bump(R(t,5.95,1.0)); $('#paybtn').style.transform=`scale(${1+0.07*p})`; $('#paybtn').style.boxShadow=`0 0 0 3px #B8922A,0 0 ${40*p}px rgba(240,200,76,${0.9*p})`;
+},
+/* 3 */ t=>{
+  const f=R(t,0.3,0.6); $('#con-row').style.boxShadow=`0 0 0 ${4*Math.min(1,f*3)}px rgba(240,200,76,${f>0?0.9:0})`;
+  swap($('#con-t'),$('#con-p'),t,0.85);
+  const sv=R(t,1.25,0.4); $('#con-save').style.transform=`scale(${1-0.08*Math.sin(Math.PI*sv)})`; $('#con-save').style.background=sv>0?'#B8922A':'';
+  dash($('#ar1'),eio(R(t,1.5,0.7))); $('#ar1h').style.opacity=R(t,2.1,0.2);
+  swap($('#ph-t'),$('#ph-p'),t,2.3);
+  dash($('#ar2'),eio(R(t,3.3,0.7))); $('#ar2h').style.opacity=R(t,3.9,0.2);
+  swap($('#tv-t'),$('#tv-p'),t,4.1);
+},
+/* 4 */ t=>{
+  // camera: small -> fitted -> grid cell
+  const fit=0.845, fx=(1920-1920*fit)/2, fy=118;
+  const s0=0.6, x0=(1920-1920*s0)/2, y0=(1080-1080*s0)/2+40;
+  const [cx,cy]=cell(4);
+  const a=eio(R(t,0.5,1.4)), b=eio(R(t,10.3,1.1));
+  let s=lerp(s0,fit,a), x=lerp(x0,fx,a), y=lerp(y0,fy,a);
+  s=lerp(s,MS,b); x=lerp(x,cx,b); y=lerp(y,cy,b);
+  const m=$('#w-main'); m.style.transform=`translate(${x}px,${y}px) scale(${s})`; m.style.opacity=1;
+  // focus frames [x,y,w,h] in wall px
+  const F=[[810,241,458,730],[1284,241,615,375],[21,241,773,400]], T=[4.1,5.5,6.9];
+  const fo=$('#w-focus'); const vis=R(t,T[0],0.4)*(1-R(t,8.1,0.4)); fo.style.opacity=vis;
+  const k1=eio(R(t,T[1],0.5)), k2=eio(R(t,T[2],0.5));
+  const cur=F[0].map((v,i)=>lerp(lerp(v,F[1][i],k1),F[2][i],k2));
+  fo.style.left=cur[0]-8+'px';fo.style.top=cur[1]-8+'px';fo.style.width=cur[2]+16+'px';fo.style.height=cur[3]+16+'px';
+  // emergency on main
+  $('#w-alert').style.opacity=eo(R(t,8.9,0.5));
+  $('#w-title').style.opacity=cl(R(t,0.2,0.5))*(1-R(t,8.4,0.4));
+  $('#w-title2').style.opacity=R(t,10.9,0.5); $('#w-demo').style.opacity=R(t,8.9,0.5);
+  for(const el of $$('#minis .mini')){ const i=Number(el.dataset.i); const [mx,my]=cell(i<4?i:i+1);
+    const k=eo(R(t,10.7+i*0.05,0.6)); el.style.opacity=k; el.style.transform=`translate(${mx}px,${my+(1-k)*30}px) scale(${MS})`;
+    el.querySelector('.alert').style.opacity=eo(R(t,12.0+i*0.04,0.45)); }
+},
+/* map */ t=>{
+  for(const d of $$('#dots .dot')){ const k=R(t,Number(d.dataset.t),0.45); d.style.transform=`translate(-50%,-50%) scale(${k<=0?0:back(k)})`; }
+  const cnt=(id,n,s,d)=>{ $(id).textContent=Math.round(n*eo(R(t,s,d))); };
+  cnt('#n1',107,5.6,0.9); cnt('#n2',168,7.1,1.6); cnt('#n3',12,9.3,0.6);
+  $('#tick').style.transform=`translateX(${-2600+Math.max(0,t)*55}px)`;
+},
+/* ask */ t=>{
+  const out=R(t,3.95,0.4); $('#ask').style.opacity=1-out; $('#ask').style.transform=`scale(${1-0.04*out})`;
+  $('#end').style.opacity=R(t,4.15,0.4);
+  const lk=eo(R(t,4.15,0.7)); $('#e-logo').style.transform=`scale(${lerp(0.75,1,lk)})`;
+  const r=eio(R(t,4.2,0.6)); $('#e-name').style.clipPath=`inset(-10% 0 -10% ${(1-r)*100}%)`;
+  const tg=R(t,4.6,0.5); $('#e-tag').style.opacity=tg; $('#e-tag').style.transform=`translateY(${(1-eo(tg))*40}px)`;
+  const c=R(t,5.4,0.5); $('#e-council').style.opacity=c; $('#e-url').style.opacity=c;
+}];
+const SCENES=$$('.scene');
+window.TOTAL=TOTAL; window.START=START; window.DUR=DUR;
+window.seek=function(T){
+  SCENES.forEach((sc,i)=>{
+    const t=T-START[i];
+    let op=0;
+    if(i===0) op=T<START[1]?1:0; else if(t>=-FADE && T<(i<NS-1?START[i+1]:TOTAL+1)) op=cl((t+FADE)/FADE);
+    sc.style.opacity=op; sc.style.zIndex=i+1; sc.style.display=op>0?'block':'none';
+    if(op>0){ generic(sc,t); SC[i](t); }
+  });
+  $('#black').style.zIndex=20;
+  $('#black').style.opacity=Math.max(1-cl(T/0.25), cl((T-(TOTAL-0.4))/0.4));
+};
+window.ready=(async()=>{ await document.fonts.ready; await Promise.all([...document.images].map(im=>im.decode().catch(()=>{})));
+  for(const f of ['400 20px Rubik','500 20px Rubik','700 20px Rubik','800 20px Rubik','500 20px Frank','700 20px Frank','900 20px Frank']){ await document.fonts.load(f,'אב12'); }
+  seek(0); return TOTAL; })();
+</script>
+</body>
+</html>

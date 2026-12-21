@@ -122,3 +122,8 @@ data/*-for-review.xlsx
 
 # Business documents, not part of the app (and kept out of EAS uploads)
 filter-outreach/
+
+# Rendered promo audio and video (regenerated from the scripts next to them)
+assets/promo/**/*.mp3
+assets/promo/**/*.mp4
+assets/promo/**/*.wav
