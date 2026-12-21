@@ -40,10 +40,12 @@ const categoryOptions = (keys: string[], present: Set<string>, selected: string[
 
 const NO_FILTERS: Record<string, string[]> = { foodType: [], category: [], diet: [], neighborhood: [], kashrut: [] };
 
-/** Drawn icons for the hub's sections; the rest keep their Ionicons for now. */
+/** Drawn icons for the hub's sections; any without one keeps its Ionicon. */
 const SECTION_IMAGE: Partial<Record<string, ImageSourcePropType>> = {
   eat: require('../../../assets/images/kosher/eat.png'),
   shop: require('../../../assets/images/kosher/shop.png'),
+  catering: require('../../../assets/images/kosher/catering.png'),
+  factory: require('../../../assets/images/kosher/factory.png'),
   hall: require('../../assets/icons/Events.png'),
   synhall: require('../../assets/icons/Synagogues.png'),
 };

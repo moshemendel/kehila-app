@@ -38,6 +38,10 @@ const TILE_ICON: Record<Tile, keyof typeof Ionicons.glyphMap> = {
 /** Drawn icons where one fits; the rest keep their Ionicons for now. */
 const TILE_IMAGE: Partial<Record<Tile, ImageSourcePropType>> = {
   all: require('../../../assets/images/siddur/tanach.png'),
+  women: require('../../../assets/images/shiurim/women.png'),
+  men: require('../../../assets/images/shiurim/men.png'),
+  daf: require('../../../assets/images/shiurim/daf.png'),
+  frameworks: require('../../../assets/images/shiurim/frameworks.png'),
 };
 function tileLabel(t: Tile): string {
   switch (t) {
