@@ -18,9 +18,11 @@ import { tr } from '../../i18n/tr';
  * Abraham's circumcision, Lech Lecha from "ויהי אברם בן תשעים שנה" to the end
  * of the parasha, then the seventh commandment of the Zohar's introduction.
  *
- * The Aramaic is the unvocalised text of the Zohar as Sefaria carries it from
- * the 1945 Jerusalem (Sulam) edition, without the commentary. The vocalised
- * editions on the web are copyrighted, so none is used here.
+ * The Aramaic of Lech Lecha is the unvocalised text of the Zohar as Sefaria
+ * carries it from the 1945 Jerusalem (Sulam) edition, without the commentary:
+ * the vocalised editions on the web are copyrighted, and Hebrew Wikisource's
+ * vocalised Zohar does not reach these pages yet. The seventh commandment
+ * (13a) is vocalised, from Wikisource (CC BY-SA).
  *
  * The passage comes split into 20 parts of about the same length, along its
  * paragraphs; the father of the baby customarily learns the last one.
@@ -167,7 +169,9 @@ export default function BritYitzchakScreen() {
           );
         })}
 
-        <Text style={s.source}>{tr("נוסח הזוהר: מהדורת ירושלים תש\"ה, ספריא (ללא ניקוד)")}</Text>
+        <Text style={s.source}>
+          {tr("נוסח הזוהר: מהדורת ירושלים תש\"ה, ספריא (ללא ניקוד). פקודא שביעאה: ויקיטקסט (CC BY-SA).")}
+        </Text>
       </ScrollView>
 
       {!!open && (

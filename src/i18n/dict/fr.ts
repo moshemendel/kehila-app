@@ -1567,6 +1567,6 @@ const dict: Record<string, string> = {
   "משפחת": "famille",
   "הלימוד שלך": "Votre partie",
   "מהקדמת הזוהר": "Extrait de l'introduction du Zohar",
-  "נוסח הזוהר: מהדורת ירושלים תש\"ה, ספריא (ללא ניקוד)": "Texte du Zohar : édition de Jérusalem 1945, Sefaria (sans voyelles)",
+  "נוסח הזוהר: מהדורת ירושלים תש\"ה, ספריא (ללא ניקוד). פקודא שביעאה: ויקיטקסט (CC BY-SA).": "Texte du Zohar : édition de Jérusalem 1945, Sefaria (sans voyelles). Septième commandement : Wikisource (CC BY-SA).",
 };
 export default dict;
