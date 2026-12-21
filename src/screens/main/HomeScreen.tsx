@@ -45,6 +45,8 @@ import SiddurCard from '../../components/home/SiddurCard';
 import CommunityAdminCard from '../../components/home/CommunityAdminCard';
 import MyCommunitiesCard from '../../components/home/MyCommunitiesCard';
 import HomeCardsSheet, { HomeCardsSheetTarget } from '../../components/home/HomeCardsSheet';
+import TilePopup from '../../components/TilePopup';
+import { shabbatTiles } from './ShabbatScreen';
 import { formatHebrewDate }  from '../../utils/hebrewDate';
 import { getJewishDayInfo, getUpcomingFast, getUpcomingYomTov } from '../../utils/jewishCalendar';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
@@ -334,6 +336,8 @@ export default function HomeScreen() {
   // ── Quick-access cards ───────────────────────────────────────────
   const { cards: homeCards, save: saveHomeCards } = useHomeCards();
   const [cardsSheet, setCardsSheet] = useState<HomeCardsSheetTarget | null>(null);
+  // Shabbat has only two buttons: they open over home rather than on a screen.
+  const [shabbatOpen, setShabbatOpen] = useState(false);
   // A module the city holds back offers no card; the saved choice is kept.
   const cardAvailable = (id: HomeCardId) =>
     isSeasonalCard(id) || id === 'Brachot' || (isOffered(modules, id) && !isComingSoon(modules, id));
@@ -810,7 +814,7 @@ export default function HomeScreen() {
             <TouchableOpacity
               key={tab}
               style={styles.quickItem}
-              onPress={() => (navigation as any).navigate(tab)}
+              onPress={() => { if (tab === 'Eruv' && !soon) setShabbatOpen(true); else (navigation as any).navigate(tab); }}
               onLongPress={cardId ? () => openCardMenu(cardId) : undefined}
               activeOpacity={0.75}
             >
@@ -998,6 +1002,15 @@ export default function HomeScreen() {
 
       </View>
       </ScrollView>
+
+      {shabbatOpen && (
+        <TilePopup
+          title={tr("שבת")}
+          color={Colors.goldDeep}
+          tiles={shabbatTiles(navigation)}
+          onClose={() => setShabbatOpen(false)}
+        />
+      )}
 
       <HomeCardsSheet
         target={cardsSheet}

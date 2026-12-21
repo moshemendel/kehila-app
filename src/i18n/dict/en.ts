@@ -1568,5 +1568,12 @@ const dict: Record<string, string> = {
   "הלימוד שלך": "Your part",
   "מהקדמת הזוהר": "From the introduction to the Zohar",
   "נוסח הזוהר: מהדורת ירושלים תש\"ה, ספריא (ללא ניקוד). פקודא שביעאה: ויקיטקסט (CC BY-SA).": "Zohar text: Jerusalem 1945 edition, Sefaria (unvocalized). The seventh commandment: Wikisource (CC BY-SA).",
+  "אמירה לנכרי בשבת מותרת רק במקרים מסוימים. בכל שאלה יש להתייעץ עם רב מוסמך, ועדיף לתאם מראש לפני השבת.": "Asking a non-Jew to do work on Shabbat is allowed only in certain cases. In any question consult a qualified rabbi, and it is best to arrange things before Shabbat.",
+  "עיקרי הדינים – אמירה לנכרי בשבת": "Main laws – asking a non-Jew on Shabbat",
+  "אמירה לנכרי בשבת": "Asking a non-Jew on Shabbat",
+  "שאלה לרב – רבני העיר העונים לשאלות": "Ask a rabbi – the city's rabbis who answer questions",
+  "שאלות בהלכה": "Questions of halacha",
+  "רבנים העונים לשאלות בהלכה, לפי רשימת המועצה הדתית. מומלץ לתאם טלפונית.": "Rabbis who answer questions of halacha, as listed by the religious council. It is best to call ahead.",
+  "המועצה עדיין לא פרסמה את הרשימה.": "The council has not published the list yet.",
 };
 export default dict;

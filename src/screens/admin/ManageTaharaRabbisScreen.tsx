@@ -4,7 +4,7 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { AppAlert as Alert } from '../../components/AppAlert';
 import SelectSheet from '../../components/SelectSheet';
 import MapPickerModal from '../../components/MapPickerModal';
@@ -17,7 +17,7 @@ import { managesContent } from '../../utils/roles';
 import { Synagogue, TaharaRabbi } from '../../types';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 
-type TextKey = 'name' | 'phone' | 'role' | 'synagogue' | 'address' | 'neighborhood';
+type TextKey = 'name' | 'phone' | 'role' | 'synagogue' | 'address' | 'neighborhood' | 'hours';
 
 const FIELDS: { key: TextKey; label: string; placeholder?: string }[] = [
   { key: 'name',         label: 'שם *', placeholder: 'הרב ...' },
@@ -27,17 +27,23 @@ const FIELDS: { key: TextKey; label: string; placeholder?: string }[] = [
   { key: 'neighborhood', label: 'שכונה' },
   { key: 'address',      label: 'כתובת' },
 ];
+/** The halacha list also says when each rabbi takes questions. */
+const HALACHA_FIELDS = [...FIELDS, { key: 'hours' as const, label: 'זמינות', placeholder: 'למשל: א׳–ה׳ 20:00–21:00' }];
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-/** The city's list of rabbis who check stains (City.taharaRabbis). */
+/** The city's list of rabbis who check stains (City.taharaRabbis), or with
+ *  route param list='halacha', those who answer questions (City.halachaRabbis). */
 export default function ManageTaharaRabbisScreen() {
+  const halacha = (useRoute().params as { list?: string } | undefined)?.list === 'halacha';
+  const field = halacha ? 'halachaRabbis' as const : 'taharaRabbis' as const;
+  const fields = halacha ? HALACHA_FIELDS : FIELDS;
   const cityId = useCityId();
   const navigation = useNavigation<any>();
   const { appUser } = useAuth();
   const { city, refetch } = useCity(cityId);
   const roles = appUser?.roles ?? (appUser?.role ? [appUser.role] : []);
-  const allowed = managesContent(appUser) || roles.includes('mikveh_manager');
+  const allowed = managesContent(appUser) || (!halacha && roles.includes('mikveh_manager'));
 
   const [items, setItems] = useState<TaharaRabbi[] | null>(null);
   const [synagogues, setSynagogues] = useState<Synagogue[]>([]);
@@ -49,7 +55,7 @@ export default function ManageTaharaRabbisScreen() {
   useEffect(() => {
     // Read fresh, not from the cache: saving replaces the whole list.
     getCity(cityId)
-      .then((c) => setItems(c?.taharaRabbis ?? []))
+      .then((c) => setItems(c?.[field] ?? []))
       .catch((e) => Alert.alert('שגיאה', e.message ?? 'לא ניתן לטעון את הרשימה'));
     getSynagoguesByCity(cityId)
       .then((list) => setSynagogues(list.sort((a, b) => a.name.localeCompare(b.name, 'he'))))
@@ -97,7 +103,7 @@ export default function ManageTaharaRabbisScreen() {
     if (nameless) { setOpenId(nameless.id); Alert.alert('חסר שם', 'לכל רב נדרש שם'); return; }
     setSaving(true);
     try {
-      await updateTaharaRabbis(cityId, items);
+      await updateTaharaRabbis(cityId, items, field);
       dirty.current = false;
       await refetch();
       navigation.goBack();
@@ -136,7 +142,7 @@ export default function ManageTaharaRabbisScreen() {
                     <Text style={s.linkTxt}>בחירה מבתי הכנסת (ממלא כתובת ומיקום)</Text>
                   </TouchableOpacity>
                 )}
-                {FIELDS.map((f) => (
+                {fields.map((f) => (
                   <View key={f.key} style={s.fieldRow}>
                     <Text style={s.fieldLabel}>{f.label}</Text>
                     <TextInput

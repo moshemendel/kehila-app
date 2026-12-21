@@ -15,7 +15,11 @@ import { useCityId } from '../../hooks/useCityId';
 import { useAuth } from '../../context/AuthContext';
 import { Colors, Spacing, Radius, CardShell } from '../../utils/theme';
 import { ShabbatGoy } from '../../types';
+import ReadingModal from '../../components/ReadingModal';
+import { Blocks } from '../../components/MarriageReadings';
+import LAWS from '../../data/shabbatGoyLaws.json';
 import { tr } from '../../i18n/tr';
+import AskRabbiLink from '../../components/AskRabbiLink';
 
 const ACCENT = Colors.goldDeep;
 
@@ -63,6 +67,7 @@ export default function ShabbatGoyScreen() {
   const cityId = useCityId();
   const { isGuest } = useAuth();
   const { items, loading } = useShabbatGoys(cityId);
+  const [lawsOpen, setLawsOpen] = useState(false);
 
   function add() {
     if (isGuest) {
@@ -76,9 +81,17 @@ export default function ShabbatGoyScreen() {
   }
 
   const note = (
-    <Text style={s.note}>
-      {tr("אמירה לנכרי בשבת מותרת רק במקרים מסוימים. בכל ספק יש לשאול רב, ועדיף לתאם מראש לפני השבת.")}
-    </Text>
+    <>
+      <Text style={s.note}>
+        {tr("אמירה לנכרי בשבת מותרת רק במקרים מסוימים. בכל שאלה יש להתייעץ עם רב מוסמך, ועדיף לתאם מראש לפני השבת.")}
+      </Text>
+      <TouchableOpacity style={s.lawsBtn} onPress={() => setLawsOpen(true)} activeOpacity={0.8} accessibilityRole="button">
+        <Ionicons name="list-outline" size={20} color={ACCENT} />
+        <Text style={s.lawsTxt}>{tr("עיקרי הדינים – אמירה לנכרי בשבת")}</Text>
+        <Ionicons name="chevron-back" size={18} color={Colors.textMuted} />
+      </TouchableOpacity>
+      <AskRabbiLink color={ACCENT} />
+    </>
   );
 
   return (
@@ -110,6 +123,12 @@ export default function ShabbatGoyScreen() {
           contentContainerStyle={[s.list, { paddingBottom: bottom + 24 }]}
           showsVerticalScrollIndicator={false}
         />
+      )}
+      {lawsOpen && (
+        <ReadingModal accent={ACCENT} title={tr("אמירה לנכרי בשבת")} onClose={() => setLawsOpen(false)}>
+          <Blocks blocks={LAWS as string[][]} />
+          <AskRabbiLink color={ACCENT} onBeforeNavigate={() => setLawsOpen(false)} />
+        </ReadingModal>
       )}
     </View>
   );
@@ -202,6 +221,8 @@ export function ShabbatGoySubmitScreen() {
 }
 
 const s = StyleSheet.create({
+  lawsBtn: { ...CardShell, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  lawsTxt: { flex: 1, fontSize: 15, fontWeight: '700', color: Colors.text, writingDirection: 'rtl' },
   root: { flex: 1, backgroundColor: Colors.background },
   list: { padding: Spacing.md, gap: 12 },
   note: { fontSize: 13, lineHeight: 19, color: Colors.textSecondary },

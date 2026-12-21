@@ -9,15 +9,20 @@ import { Colors, Spacing } from '../../utils/theme';
 import { tr } from '../../i18n/tr';
 
 /** What the city offers for Shabbat: the eruv, and who can help on the day. */
+export const shabbatTiles = (navigation: any): Tile[] => [
+  { key: 'eruv', image: require('../../../assets/images/shabbat/eruv.png'), title: tr("עירוב"), onPress: () => navigation.navigate('EruvMap') },
+  { key: 'goy', image: require('../../../assets/images/shabbat/goy.png'), title: tr("גוי של שבת"), onPress: () => navigation.navigate('ShabbatGoy') },
+];
+
+/**
+ * The home shortcut opens these in a window (TilePopup); this screen is
+ * where any other way in to the Shabbat section lands.
+ */
 export default function ShabbatScreen() {
   useAnalyticsTrack('shabbat');
   const navigation = useNavigation<any>();
   const { bottom } = useSafeAreaInsets();
-
-  const tiles: Tile[] = [
-    { key: 'eruv', icon: 'shield-outline', title: tr("עירוב"), onPress: () => navigation.navigate('EruvMap') },
-    { key: 'goy', icon: 'hand-left-outline', title: tr("גוי של שבת"), onPress: () => navigation.navigate('ShabbatGoy') },
-  ];
+  const tiles = shabbatTiles(navigation);
 
   return (
     <View style={s.container}>

@@ -3,6 +3,9 @@ import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator
 import MapView, { Marker, Region } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { useAuth } from '../../context/AuthContext';
+import { managesContent } from '../../utils/roles';
 import { useCity } from '../../hooks/useCity';
 import { useCityId } from '../../hooks/useCityId';
 import { useNavigateTo } from '../../hooks/useNavigateTo';
@@ -12,9 +15,16 @@ import { tr } from '../../i18n/tr';
 
 const hasPin = (r: TaharaRabbi) => !!r.latitude && !!r.longitude;
 
-/** The rabbis a woman can take a stain (מראה) to, as the religious council
- *  publishes them — a list, and a map of those with a known location. */
+/**
+ * A list of rabbis the religious council publishes, and a map of those with a
+ * known location. Two lists share it (route param `list`): the rabbis a woman
+ * can take a stain (מראה) to, and those who answer questions of halacha.
+ */
 export default function TaharaRabbisScreen() {
+  const halacha = (useRoute().params as { list?: string } | undefined)?.list === 'halacha';
+  const accent = halacha ? Colors.primary : Colors.mikveh;
+  const navigation = useNavigation<any>();
+  const { appUser } = useAuth();
   const cityId = useCityId();
   const { city, loading } = useCity(cityId);
   const { bottom } = useSafeAreaInsets();
@@ -22,7 +32,7 @@ export default function TaharaRabbisScreen() {
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const rabbis = city?.taharaRabbis ?? [];
+  const rabbis = (halacha ? city?.halachaRabbis : city?.taharaRabbis) ?? [];
   const pinned = rabbis.filter(hasPin);
   const selected = pinned.find((r) => r.id === selectedId);
 
@@ -50,21 +60,22 @@ export default function TaharaRabbisScreen() {
         {!!r.role && <Text style={s.line}>{tr(r.role)}</Text>}
         {!!place && <Text style={s.line}>{place}</Text>}
         {!!r.address && <Text style={s.line}>{r.address}</Text>}
+        {!!r.hours && <Text style={s.line}>{r.hours}</Text>}
         <View style={s.actions}>
           {!!r.phone && (
-            <TouchableOpacity style={s.callBtn} onPress={() => Linking.openURL(`tel:${r.phone}`).catch(() => {})} activeOpacity={0.75}>
+            <TouchableOpacity style={[s.callBtn, { backgroundColor: accent }]} onPress={() => Linking.openURL(`tel:${r.phone}`).catch(() => {})} activeOpacity={0.75}>
               <Ionicons name="call-outline" size={13} color={Colors.white} />
               <Text style={s.callTxt}>{r.phone}</Text>
             </TouchableOpacity>
           )}
           {canNavigate && (
             <TouchableOpacity
-              style={s.navBtn}
+              style={[s.navBtn, { borderColor: accent }]}
               onPress={() => navigateTo({ latitude: r.latitude, longitude: r.longitude, address: r.address || r.neighborhood })}
               activeOpacity={0.75}
             >
-              <Ionicons name="navigate-outline" size={14} color={Colors.mikveh} />
-              <Text style={s.navTxt}>{tr("ניווט")}</Text>
+              <Ionicons name="navigate-outline" size={14} color={accent} />
+              <Text style={[s.navTxt, { color: accent }]}>{tr("ניווט")}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -73,23 +84,23 @@ export default function TaharaRabbisScreen() {
   }
 
   if (loading && !city) {
-    return <ActivityIndicator color={Colors.mikveh} style={{ marginTop: 60 }} size="large" />;
+    return <ActivityIndicator color={accent} style={{ marginTop: 60 }} size="large" />;
   }
 
   return (
     <View style={s.container}>
       {pinned.length > 0 && (
-        <View style={s.toggle}>
+        <View style={[s.toggle, { borderColor: accent }]}>
           {(['list', 'map'] as const).map((mode) => {
             const on = viewMode === mode;
             return (
               <TouchableOpacity
                 key={mode}
-                style={[s.toggleBtn, on && s.toggleBtnOn]}
+                style={[s.toggleBtn, on && { backgroundColor: accent }]}
                 onPress={() => { setViewMode(mode); setSelectedId(null); }}
               >
-                <Ionicons name={mode === 'list' ? 'list-outline' : 'map-outline'} size={14} color={on ? Colors.white : Colors.mikveh} />
-                <Text style={[s.toggleTxt, on && s.toggleTxtOn]}>{mode === 'list' ? tr("רשימה") : tr("מפה")}</Text>
+                <Ionicons name={mode === 'list' ? 'list-outline' : 'map-outline'} size={14} color={on ? Colors.white : accent} />
+                <Text style={[s.toggleTxt, { color: accent }, on && s.toggleTxtOn]}>{mode === 'list' ? tr("רשימה") : tr("מפה")}</Text>
               </TouchableOpacity>
             );
           })}
@@ -109,7 +120,7 @@ export default function TaharaRabbisScreen() {
                 key={`${r.id}-${r.id === selectedId}`}
                 coordinate={{ latitude: r.latitude!, longitude: r.longitude! }}
                 onPress={() => setSelectedId(r.id)}
-                pinColor={r.id === selectedId ? Colors.primaryDark : Colors.mikveh}
+                pinColor={r.id === selectedId ? Colors.primaryDark : accent}
                 tracksViewChanges={false}
               />
             ))}
@@ -118,8 +129,19 @@ export default function TaharaRabbisScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: Spacing.md, paddingBottom: bottom + 24 }}>
-          <Text style={s.intro}>{tr("רבנים לבדיקת מראות, לפי רשימת המועצה הדתית. מומלץ לתאם טלפונית.")}</Text>
+          <Text style={s.intro}>
+            {halacha
+              ? tr("רבנים העונים לשאלות בהלכה, לפי רשימת המועצה הדתית. מומלץ לתאם טלפונית.")
+              : tr("רבנים לבדיקת מראות, לפי רשימת המועצה הדתית. מומלץ לתאם טלפונית.")}
+          </Text>
           {rabbis.map((r) => renderCard(r))}
+          {halacha && rabbis.length === 0 && <Text style={s.intro}>{tr("המועצה עדיין לא פרסמה את הרשימה.")}</Text>}
+          {halacha && managesContent(appUser) && (
+            <TouchableOpacity style={s.editBtn} onPress={() => navigation.navigate('ManageHalachaRabbis')} activeOpacity={0.8}>
+              <Ionicons name="create-outline" size={16} color={accent} />
+              <Text style={[s.navTxt, { color: accent }]}>עריכת הרשימה</Text>
+            </TouchableOpacity>
+          )}
         </ScrollView>
       )}
       {navSheet}
@@ -157,5 +179,6 @@ const s = StyleSheet.create({
   },
   navTxt: { fontSize: 12.5, fontWeight: '600', color: Colors.mikveh },
 
+  editBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12 },
   mapCard: { position: 'absolute', left: 16, right: 16, marginBottom: 0 },
 });

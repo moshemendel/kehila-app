@@ -284,6 +284,12 @@ export default function RootNavigator() {
         component={TaharaRabbisScreen}
         options={{ ...header(Colors.mikveh), title: tr("מורי הוראה"), contentStyle: stackContentStyle }}
       />
+      <Root.Screen
+        name="HalachaRabbis"
+        component={TaharaRabbisScreen}
+        initialParams={{ list: 'halacha' }}
+        options={{ ...header(Colors.primary), title: tr("שאלות בהלכה"), contentStyle: stackContentStyle }}
+      />
 
       {/* Appointment booking — user-facing slot picker */}
       <Root.Screen
@@ -369,6 +375,12 @@ export default function RootNavigator() {
         name="ManageTaharaRabbis"
         component={ManageTaharaRabbisScreen}
         options={{ ...header(Colors.mikveh), title: 'מורי הוראה', contentStyle: stackContentStyle }}
+      />
+      <Root.Screen
+        name="ManageHalachaRabbis"
+        component={ManageTaharaRabbisScreen}
+        initialParams={{ list: 'halacha' }}
+        options={{ ...header(Colors.primary), title: 'רבנים לשאלות בהלכה', contentStyle: stackContentStyle }}
       />
       <Root.Screen
         name="ManageAppointments"
