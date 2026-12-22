@@ -3,6 +3,7 @@ import {
   View, Text, ScrollView, TextInput, TouchableOpacity, Switch, ActivityIndicator, StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as WebBrowser from 'expo-web-browser';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { useCityId } from '../../hooks/useCityId';
@@ -17,6 +18,7 @@ import SelectSheet from '../../components/SelectSheet';
 import { AppAlert as Alert } from '../../components/AppAlert';
 import { Colors, Spacing, Radius } from '../../utils/theme';
 import { tr } from '../../i18n/tr';
+import { SHUT_SETUP_GUIDE_URL } from '../../utils/links';
 
 const DAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 const TARGETS = [30, 60, 120, 240, 720, 1440];
@@ -146,6 +148,13 @@ export default function ManageShutScreen() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView style={ss.screen} contentContainerStyle={ss.content} keyboardShouldPersistTaps="handled">
+        <TouchableOpacity style={st.linkRow} onPress={() => WebBrowser.openBrowserAsync(SHUT_SETUP_GUIDE_URL).catch(() => {})}
+          accessibilityRole="link">
+          <Ionicons name="book-outline" size={18} color={Colors.primary} />
+          <Text style={[ss.p, { flex: 1, color: Colors.primary, fontWeight: '600' }]}>{tr('מדריך: איך מפעילים את המדור, שלב אחר שלב')}</Text>
+          <Ionicons name="open-outline" size={16} color={Colors.primary} />
+        </TouchableOpacity>
+
         {/* Enabled + target */}
         <View style={ss.card}>
           <View style={st.row}>

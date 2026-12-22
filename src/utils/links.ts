@@ -29,3 +29,7 @@ export const ABOUT_URL = '';
  */
 export const SUPPORT_EMAIL = 'support@kehila-app.com';
 export const SUPPORT_URL = `mailto:${SUPPORT_EMAIL}?subject=%D7%A7%D7%94%D7%99%D7%9C%D7%94%20-%20%D7%A4%D7%A0%D7%99%D7%94`;
+
+/** The city admin's written guide to switching the שו"ת section on — a page of
+ *  the console's guides site (kehila-admin: site/guides/docs/). */
+export const SHUT_SETUP_GUIDE_URL = 'https://kehila-app.com/guides/docs/shut-setup.html';

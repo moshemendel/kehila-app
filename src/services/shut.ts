@@ -1,5 +1,5 @@
 import {
-  collection, doc, onSnapshot, query, updateDoc, where, Timestamp, deleteField,
+  collection, doc, onSnapshot, query, updateDoc, where, Timestamp,
 } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import app, { db } from './firebase';
@@ -135,10 +135,11 @@ export const DEFAULT_TOPICS = [
 
 export async function saveShutSettings(cityId: string, settings: ShutSettings): Promise<void> {
   // Firestore refuses undefined; drop the optional fields that are empty.
+  // The map replaces the stored one whole, so a key left out is gone; a
+  // deleteField() inside it would be refused (only top-level keys may hold one).
   const clean = JSON.parse(JSON.stringify(settings)) as ShutSettings;
-  await updateDoc(doc(db, 'cities', cityId), {
-    shutSettings: clean.fallbackRabbiId ? clean : { ...clean, fallbackRabbiId: deleteField() as never },
-  });
+  if (!clean.fallbackRabbiId) delete clean.fallbackRabbiId;
+  await updateDoc(doc(db, 'cities', cityId), { shutSettings: clean });
 }
 
 /**
