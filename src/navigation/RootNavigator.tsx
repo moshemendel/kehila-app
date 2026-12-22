@@ -60,9 +60,11 @@ import HanukkahScreen         from '../screens/main/HanukkahScreen';
 import OmerScreen             from '../screens/main/OmerScreen';
 import BrachotScreen          from '../screens/main/BrachotScreen';
 import { MourningSectionScreen } from '../screens/main/MourningScreen';
+import ShivaNoticesScreen from '../screens/main/ShivaNoticesScreen';
 import { MarriageSectionScreen } from '../screens/main/MarriageScreen';
 import { LifeCycleTopicScreen } from '../screens/main/LifeCycleScreen';
 import BritYitzchakScreen from '../screens/main/BritYitzchakScreen';
+import ChanukatHabayitScreen from '../screens/main/ChanukatHabayitScreen';
 import EruvScreen             from '../screens/main/EruvScreen';
 import ShabbatGoyScreen, { ShabbatGoySubmitScreen } from '../screens/main/ShabbatGoyScreen';
 import ManageShabbatGoyScreen from '../screens/admin/ManageShabbatGoyScreen';
@@ -509,6 +511,7 @@ export default function RootNavigator() {
         component={MourningSectionScreen}
         options={{ headerShown: false }}
       />
+      <Root.Screen name="ShivaNotices" component={ShivaNoticesScreen} options={{ headerShown: false }} />
       <Root.Screen
         name="MarriageSection"
         component={MarriageSectionScreen}
@@ -516,6 +519,7 @@ export default function RootNavigator() {
       />
       <Root.Screen name="LifeCycleTopic" component={LifeCycleTopicScreen} options={{ headerShown: false }} />
       <Root.Screen name="BritYitzchak" component={BritYitzchakScreen} options={{ headerShown: false }} />
+      <Root.Screen name="ChanukatHabayit" component={ChanukatHabayitScreen} options={{ headerShown: false }} />
 
       {/* Behind the Shabbat grid: the eruv, and the list of Shabbat helpers */}
       <Root.Screen name="EruvMap" component={EruvScreen} options={{ headerShown: false }} />

@@ -1,6 +1,10 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import ReadingModal from './ReadingModal';
+import JustifiedText from './JustifiedText';
+import KaddishReveal from './KaddishReveal';
+import { KADDISH_EDOT, withoutAlYisrael } from '../data/mourningPrayers';
+import RABBI_CHANANYA from '../data/rabbiChananya.json';
 import { useReadingScale } from './ReadingView';
 import { useStoredState } from '../hooks/useStoredState';
 import { usePrayerFont, fontFor } from '../utils/prayerFont';
@@ -18,20 +22,37 @@ import TEXTS from '../data/marriage.json';
 type Nusach = 'edot' | 'ashkenaz';
 const NUSACH_LABEL: Record<Nusach, string> = { edot: 'עדות המזרח', ashkenaz: 'אשכנז' };
 
-/** [heading | instruction | prayer text | plain paragraph, the words] */
+/** The Kaddishes a reading may end with, behind a "יש מניין?" button. Edot
+ *  HaMizrach, as the orders that call for them (the Chida's, the brit) are.
+ *  רבי חנניה בן עקשיא introduces the Kaddish על ישראל after Mishnayot and
+ *  is said only with it, so it is behind the same button; Yehe Shelama has none. */
+const KADDISH: Record<string, { title: string; opening: string[]; lines: string[] }> = {
+  rabbanan: { title: 'קדיש על ישראל', opening: RABBI_CHANANYA as string[], lines: KADDISH_EDOT },
+  yatom:    { title: 'קדיש יהא שלמא', opening: [], lines: withoutAlYisrael(KADDISH_EDOT) },
+};
+
+/** A Kaddish as blocks: a line in parentheses is an instruction. */
+const kaddishBlocks = ({ opening, lines }: { opening: string[]; lines: string[] }) => [
+  ...opening.map((l) => ['t', l]),
+  ...lines.map((l) => [l.startsWith('(') ? 'n' : 't', l]),
+];
+
+/** [heading | instruction | prayer text | plain paragraph | Kaddish (k: rabbanan/yatom), the words] */
 export function Blocks({ blocks }: { blocks: string[][] }) {
   const scale = useReadingScale();
   const font = usePrayerFont();
   return (
     <>
       {blocks.map(([kind, text], i) => (
-        kind === 'h'
+        kind === 'k' && KADDISH[text]
+          ? <KaddishReveal key={i} title={KADDISH[text].title}><Blocks blocks={kaddishBlocks(KADDISH[text])} /></KaddishReveal>
+          : kind === 'h'
           ? <Text key={i} style={[s.heading, { fontSize: 18 * scale }]}>{text}</Text>
           : kind === 'n'
             ? <Text key={i} style={[s.note, { fontSize: 13 * scale, lineHeight: 20 * scale }]}>{text}</Text>
           : kind === 'p'
-            ? <Text key={i} style={[s.para, { fontSize: 16 * scale, lineHeight: 25 * scale }]}>{text}</Text>
-            : <Text key={i} style={[s.text, fontFor(text, font), { fontSize: 20 * scale, lineHeight: 33 * scale }]}>{text}</Text>
+            ? <JustifiedText key={i} style={[s.para, { fontSize: 16 * scale, lineHeight: 25 * scale }]}>{text}</JustifiedText>
+            : <JustifiedText key={i} style={[s.text, fontFor(text, font), { fontSize: 20 * scale, lineHeight: 33 * scale }]}>{text}</JustifiedText>
       ))}
     </>
   );
@@ -104,7 +125,7 @@ const s = StyleSheet.create({
 
   // Hebrew text whatever the app's language.
   heading: { fontWeight: '800', color: Colors.marriage, textAlign: 'center', writingDirection: 'rtl', marginTop: 12, marginBottom: 8 },
-  note:    { color: Colors.textSecondary, writingDirection: 'rtl', marginBottom: 6 },
+  note:    { color: Colors.textSecondary, writingDirection: 'rtl', textAlign: 'center', marginBottom: 6 },
   text:    { color: Colors.text, writingDirection: 'rtl', marginBottom: 12 },
   para:    { color: Colors.text, writingDirection: 'rtl', marginBottom: 10 },
   warning: { fontSize: 13, color: Colors.textSecondary, writingDirection: 'rtl', lineHeight: 20, marginBottom: 8 },

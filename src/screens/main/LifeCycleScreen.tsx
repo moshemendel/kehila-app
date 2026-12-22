@@ -86,12 +86,22 @@ function readingTiles(topic: LifeCycleTopic, onRead: (key: ReadingKey) => void, 
       title: tr("ליל ברית יצחק"), onPress: () => navigation.navigate('BritYitzchak'),
     });
   }
+  // So has the order of study for a new home, shared out among the guests.
+  if (topic === 'house') {
+    tiles.push({
+      key: 'chanukat', image: STUDY_IMAGE,
+      title: tr("סדר חנוכת הבית"), onPress: () => navigation.navigate('ChanukatHabayit'),
+    });
+  }
   return tiles;
 }
 
 function TopicReading({ topic, reading, onClose }: { topic: LifeCycleTopic; reading: ReadingKey; onClose: () => void }) {
   return (
-    <ReadingModal accent={Colors.marriage} title={readingTitle(topic, reading)} onClose={onClose}>
+    <ReadingModal
+      accent={Colors.marriage} title={readingTitle(topic, reading)} onClose={onClose}
+      autoScroll={reading !== 'halachot'}
+    >
       <Blocks blocks={READINGS[topic]?.[reading] ?? []} />
       <AskRabbiLink color={Colors.marriage} onBeforeNavigate={onClose} />
       {reading === 'order' && <Text style={s.source}>מקור: סידור עדות המזרח, ספריא (CC0)</Text>}

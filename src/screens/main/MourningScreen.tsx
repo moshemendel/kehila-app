@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import JustifiedText from '../../components/JustifiedText';
 import {
   View, Text, ScrollView, StyleSheet, Modal,
   TouchableOpacity, ActivityIndicator, Linking, ImageSourcePropType,
@@ -33,13 +34,12 @@ import { Colors, Spacing, Radius, CardShell } from '../../utils/theme';
 import { Cemetery, MourningService } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { useShivaHouses } from '../../hooks/useShivaHouses';
-import ShivaCard from '../../components/ShivaCard';
-import ShivaFormSheet from '../../components/ShivaFormSheet';
-import NoticeCreator from '../../components/NoticeCreator';
 import { currentLang } from '../../i18n';
 import { transliterate } from '../../i18n/translit';
 import { tr } from '../../i18n/tr';
 import AskRabbiLink from '../../components/AskRabbiLink';
+import ShivaFormSheet from '../../components/ShivaFormSheet';
+import NoticeCreator from '../../components/NoticeCreator';
 
 const ACCENT = Colors.cemetery;
 
@@ -452,7 +452,7 @@ function CemeteryBlessing({ council }: { council?: Liturgy }) {
       </View>
       {found?.lines.map((line, i) => (
         // A line wholly in parentheses is the rule for saying it.
-        <Text key={i} style={line.startsWith('(') && line.endsWith(')') ? s.blessingRule : [s.blessing, font]}>{line}</Text>
+        <JustifiedText key={i} style={line.startsWith('(') && line.endsWith(')') ? s.blessingRule : [s.blessing, font]}>{line}</JustifiedText>
       ))}
     </View>
   );
@@ -468,14 +468,13 @@ function PrayerLines({ lines, draft }: { lines: string[]; draft: boolean }) {
     <>
       {draft && <Text style={s.blessingRule}>{tr("הנוסח טרם אושר על ידי המועצה הדתית.")}</Text>}
       {lines.map((line, i) => (
-        <Text
-          key={i}
-          style={line.startsWith('(') && line.endsWith(')')
-            ? [s.rubric, { fontSize: 13 * scale, lineHeight: 20 * scale }]
-            : [s.blessing, font, { fontSize: 21 * scale, lineHeight: 34 * scale }]}
-        >
-          {line}
-        </Text>
+        line.startsWith('(') && line.endsWith(')')
+          ? <Text key={i} style={[s.rubric, { fontSize: 13 * scale, lineHeight: 20 * scale }]}>{line}</Text>
+          : (
+            <JustifiedText key={i} style={[s.blessing, font, { fontSize: 21 * scale, lineHeight: 34 * scale }]}>
+              {line}
+            </JustifiedText>
+          )
       ))}
     </>
   );
@@ -611,8 +610,8 @@ export default function MourningScreen() {
   const navigation = useNavigation<any>();
   const cityId = useCityId();
   const { city } = useCity(cityId);
-  const { appUser, isGuest } = useAuth();
   const shivaHouses = useShivaHouses(cityId);
+  const { appUser, isGuest } = useAuth();
   const [shivaForm, setShivaForm] = useState(false);
   const services = city?.mourningServices ?? [];
 
@@ -640,18 +639,32 @@ export default function MourningScreen() {
         contentContainerStyle={[s.list, { paddingBottom: bottom + 24 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Who is sitting shiva now; a family's notice reaches here once approved. */}
-        <Text style={[s.sectionTitle, { marginBottom: Spacing.sm }]}>{tr("יושבים שבעה")}</Text>
-        {shivaHouses.length === 0
-          ? <Text style={s.emptyText}>{tr("אין כרגע מודעות אבל")}</Text>
-          : shivaHouses.map((h) => <ShivaCard key={h.id} house={h} cityName={city?.name} />)}
+        {/* Who is sitting shiva, on its own screen: one row here however many there are. */}
+        <TouchableOpacity
+          style={s.shivaBtn}
+          onPress={() => navigation.navigate('ShivaNotices')}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+        >
+          <Ionicons name="newspaper-outline" size={22} color={ACCENT} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.shivaTitle}>{tr("מודעות אבל")}</Text>
+            <Text style={s.shivaHint}>
+              {shivaHouses.length === 0
+                ? tr("אין כרגע מודעות אבל")
+                : shivaHouses.length === 1
+                  ? tr("משפחה אחת יושבת שבעה")
+                  : tr("{{p0}} משפחות יושבות שבעה", { p0: shivaHouses.length })}
+            </Text>
+          </View>
+          {shivaHouses.length > 0 && (
+            <View style={s.shivaCount}><Text style={s.shivaCountTxt}>{shivaHouses.length}</Text></View>
+          )}
+          <Ionicons name="chevron-back" size={18} color={ACCENT} />
+        </TouchableOpacity>
         {!!appUser && !isGuest && (
-          <TouchableOpacity style={s.directionsBtn} onPress={() => setShivaForm(true)} activeOpacity={0.75}>
-            <Ionicons name="add-circle-outline" size={16} color={ACCENT} />
-            <Text style={s.directionsTxt}>{tr("פרסום מודעת אבל")}</Text>
-          </TouchableOpacity>
+          <NoticeCreator cityId={cityId} userId={appUser.uid} color={ACCENT} onManual={() => setShivaForm(true)} />
         )}
-        {!!appUser && !isGuest && <NoticeCreator cityId={cityId} userId={appUser.uid} color={ACCENT} />}
         <View style={{ height: Spacing.md }} />
 
         <TileGrid tiles={tiles} color={ACCENT} />
@@ -660,7 +673,7 @@ export default function MourningScreen() {
 
         {services.map((sv) => <ServiceCard key={sv.id} item={sv} />)}
       </ScrollView>
-      {!!appUser && (
+      {!!appUser && !isGuest && (
         <ShivaFormSheet visible={shivaForm} onClose={() => setShivaForm(false)} cityId={cityId} userId={appUser.uid} />
       )}
     </View>
@@ -827,6 +840,18 @@ const s = StyleSheet.create({
     borderRadius: Radius.full, borderWidth: 1, borderColor: ACCENT + '55',
   },
   directionsTxt: { fontSize: 12, fontWeight: '600', color: ACCENT },
+  shivaBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: Spacing.sm,
+    padding: Spacing.md, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
+    backgroundColor: Colors.cardBackground,
+  },
+  shivaTitle: { fontSize: 16, fontWeight: '700', color: Colors.text, textAlign: 'left' },
+  shivaHint: { fontSize: 13, color: Colors.textSecondary, marginTop: 2, textAlign: 'left' },
+  shivaCount: {
+    minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 6,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: ACCENT,
+  },
+  shivaCountTxt: { color: Colors.white, fontSize: 13, fontWeight: '700' },
 
   notes: { fontSize: 12.5, color: Colors.textMuted, marginTop: 8, lineHeight: 17 },
 
@@ -872,7 +897,7 @@ const s = StyleSheet.create({
     fontSize: 13.5, lineHeight: 21, color: Colors.textSecondary, backgroundColor: ACCENT + '14',
     borderRadius: Radius.md, padding: 10, marginBottom: 12, writingDirection: 'rtl',
   },
-  rubric: { fontSize: 13, lineHeight: 20, color: Colors.textMuted, marginVertical: 6, writingDirection: 'rtl' },
+  rubric: { fontSize: 13, lineHeight: 20, color: Colors.textMuted, marginVertical: 6, writingDirection: 'rtl', textAlign: 'center' },
   todayBox: { borderWidth: 1, borderColor: ACCENT + '55', borderRadius: Radius.md, padding: 10, marginBottom: 12 },
   todayTxt: { fontSize: 13.5, lineHeight: 21, color: Colors.textSecondary, writingDirection: 'rtl' },
   todayBtn: { fontSize: 13.5, fontWeight: '700', color: ACCENT, marginTop: 6 },

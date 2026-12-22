@@ -7,8 +7,6 @@ import ScreenHeader from '../../components/ScreenHeader';
 import ReadingModal from '../../components/ReadingModal';
 import { Blocks } from '../../components/MarriageReadings';
 import TEXT from '../../data/britYitzchak.json';
-import RABBI_CHANANYA from '../../data/rabbiChananya.json';
-import { KADDISH_EDOT } from '../../data/mourningPrayers';
 import { useAnalyticsTrack } from '../../services/analytics';
 import { CardShell, Colors, Radius, Spacing } from '../../utils/theme';
 import { tr } from '../../i18n/tr';
@@ -46,9 +44,7 @@ const SEVENTH: string[][] = [
 
 const CLOSING: string[][] = [
   ['h', 'סיום הלימוד'],
-  ...(RABBI_CHANANYA as string[]).map((p) => ['t', p]),
-  ['n', '(אם יש מניין, אחד מן הלומדים אומר קדיש דרבנן)'],
-  ...KADDISH_EDOT.map((line) => [line.startsWith('(') ? 'n' : 't', line]),
+  ['k', 'rabbanan'],
 ];
 
 /** The parts one person learns: a run of consecutive units. */
