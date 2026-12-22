@@ -254,9 +254,24 @@ service cloud.firestore {
     // the shape the app reads. min <= latest keeps anyone from being sent to
     // update to a version that does not exist. Publicly readable like the rest,
     // so the editor is recorded by uid and nothing else.
+    //
+    // androidGroups holds what each Play testing track offers, read by accounts
+    // whose users/{uid}.releaseGroup names that group. Only a latest build and
+    // a message: blocking stays a decision for everyone, made in `android`.
+    function validReleaseGroup(groups, name) {
+      return !(name in groups)
+        || (groups[name].keys().hasOnly(['latestBuild', 'message'])
+            && groups[name].latestBuild is int
+            && groups[name].latestBuild > 0
+            && groups[name].get('message', '') is string);
+    }
     match /config/appVersion {
       allow create, update: if isSuperAdminRole()
-        && request.resource.data.keys().hasOnly(['android', 'updatedAt', 'updatedBy'])
+        && request.resource.data.keys().hasOnly(['android', 'androidGroups', 'updatedAt', 'updatedBy'])
+        && (!('androidGroups' in request.resource.data)
+            || (request.resource.data.androidGroups.keys().hasOnly(['test', 'beta'])
+                && validReleaseGroup(request.resource.data.androidGroups, 'test')
+                && validReleaseGroup(request.resource.data.androidGroups, 'beta')))
         && request.resource.data.keys().hasAll(['android', 'updatedAt', 'updatedBy'])
         && request.resource.data.android.keys().hasOnly(['minBuild', 'latestBuild', 'message'])
         && request.resource.data.android.minBuild is int
@@ -470,6 +485,9 @@ service cloud.firestore {
          // isTestAccount decides who sees the account in the console; an account
          // must not be able to hide itself from its city's admins.
          !('isTestAccount' in request.resource.data.diff(resource.data).affectedKeys()) &&
+         // releaseGroup (which test build the app offers) is left self-editable
+         // on purpose: it grants nothing, and lets a super_admin put their own
+         // account in a group, which the first branch above does not.
          // A city_admin's homeCityId is their admin jurisdiction — letting them move it
          // themselves would be self-service privilege escalation to another city, so
          // only non-city_admin accounts may self-edit homeCityId (e.g. a regular user

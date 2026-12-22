@@ -11,7 +11,7 @@ import { tr } from '../i18n/tr';
 /** The newest build this phone has already been offered. */
 const OFFERED_KEY = 'appUpdate.offeredBuild';
 
-async function offerOnce(latestBuild: number, message?: string) {
+async function offerOnce(latestBuild: number, message?: string, testing?: boolean) {
   try {
     const offered = Number(await AsyncStorage.getItem(OFFERED_KEY));
     if (offered >= latestBuild) return;
@@ -19,7 +19,10 @@ async function offerOnce(latestBuild: number, message?: string) {
   } catch {
     return; // without a record the offer would repeat on every launch
   }
-  Alert.alert(tr("יש גרסה חדשה"), message ?? tr("מומלץ לעדכן את האפליקציה."), [
+  let body = message ?? tr("מומלץ לעדכן את האפליקציה.");
+  // A build on a Play testing track is shown only to the enrolled Google account.
+  if (testing) body += `\n\n${tr("גרסת בדיקה: העדכון יופיע בחנות רק אם החשבון הפעיל ב-Google Play הוא החשבון שאיתו נרשמת לתוכנית הבדיקה.")}`;
+  Alert.alert(tr("יש גרסה חדשה"), body, [
     { text: tr("עדכון"), onPress: openStorePage },
     { text: tr("אחר כך"), style: 'cancel' },
   ]);
@@ -38,10 +41,11 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
 
   const latestBuild = status.kind === 'recommended' ? status.latestBuild : null;
   const message = status.kind === 'none' ? undefined : status.message;
+  const testing = status.kind === 'recommended' && !!status.testing;
 
   useEffect(() => {
-    if (latestBuild !== null) offerOnce(latestBuild, message);
-  }, [latestBuild, message]);
+    if (latestBuild !== null) offerOnce(latestBuild, message, testing);
+  }, [latestBuild, message, testing]);
 
   if (status.kind !== 'required') return <>{children}</>;
 

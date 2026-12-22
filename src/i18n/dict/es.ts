@@ -416,6 +416,7 @@ const dict: Record<string, string> = {
   "הוסף שעות פעילות": "Añadir horario",
   "יש גרסה חדשה": "Hay una nueva versión",
   "מומלץ לעדכן את האפליקציה.": "Se recomienda actualizar la aplicación.",
+  "גרסת בדיקה: העדכון יופיע בחנות רק אם החשבון הפעיל ב-Google Play הוא החשבון שאיתו נרשמת לתוכנית הבדיקה.": "Versión de prueba: la actualización aparece en la tienda solo si la cuenta activa en Google Play es la que usaste para unirte al programa de pruebas.",
   "עדכון": "Actualizar",
   "אחר כך": "Más tarde",
   "נדרש עדכון": "Actualización necesaria",
