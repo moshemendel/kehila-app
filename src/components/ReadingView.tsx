@@ -64,11 +64,13 @@ function Stepper({ label, index, count, lessLabel, moreLabel, onChange }: {
 /** Lets the page send the reader to a place in its text. */
 export interface ReadingHandle { jumpTo: (y: number) => void }
 
-export default function ReadingView({ children, accent, contentContainerStyle, handle }: {
+export default function ReadingView({ children, accent, contentContainerStyle, handle, autoScroll = true }: {
   children: React.ReactNode;
   accent: string;
   contentContainerStyle?: StyleProp<ViewStyle>;
   handle?: React.Ref<ReadingHandle>;
+  /** Off for text that is looked up rather than read through (halacha): only the text size is offered. */
+  autoScroll?: boolean;
 }) {
   const { bottom } = useSafeAreaInsets();
   const [speedAt, setSpeedAt] = useStoredState('reading.speed', 2);
@@ -174,6 +176,7 @@ export default function ReadingView({ children, accent, contentContainerStyle, h
           label={tr("גופן")} index={scaleIndex} count={SCALES.length} onChange={setScaleAt}
           lessLabel={tr("הקטנת הכתב")} moreLabel={tr("הגדלת הכתב")}
         />
+        {autoScroll && <>
         <TouchableOpacity
           style={[s.play, { backgroundColor: accent }]} onPress={toggle} activeOpacity={0.8}
           accessibilityRole="button" accessibilityLabel={playing ? tr("עצירת הגלילה") : tr("גלילה אוטומטית")}
@@ -184,6 +187,7 @@ export default function ReadingView({ children, accent, contentContainerStyle, h
           label={tr("מהירות")} index={speedIndex} count={SPEEDS.length} onChange={setSpeedAt}
           lessLabel={tr("גלילה איטית יותר")} moreLabel={tr("גלילה מהירה יותר")}
         />
+        </>}
       </View>
     </ScaleContext.Provider>
   );

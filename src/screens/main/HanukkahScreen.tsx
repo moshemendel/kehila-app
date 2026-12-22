@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import JustifiedText from '../../components/JustifiedText';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -34,7 +35,7 @@ const NUSACH_LABELS: [HanukkahNusach, string][] = [['ashkenaz', 'אשכנז'], [
 function Prose({ children }: { children: string }) {
   const font = usePrayerFont();
   const scale = useReadingScale();
-  return <Text style={[s.prose, font, { fontSize: 21 * scale, lineHeight: 34 * scale }]}>{children}</Text>;
+  return <JustifiedText style={[s.prose, font, { fontSize: 21 * scale, lineHeight: 34 * scale }]}>{children}</JustifiedText>;
 }
 
 /** What to do, as opposed to what to say. */
@@ -56,7 +57,7 @@ function Psalm({ n }: { n: keyof typeof TEXTS.psalms }) {
       {TEXTS.psalms[n].verses.map((verse, i) => (
         <View key={i} style={s.verseRow}>
           <Text style={s.verseNum}>{hebrewDayLabel(i + 1)}</Text>
-          <Text style={[s.verseBody, font, { fontSize: 21 * scale, lineHeight: 34 * scale }]}>{verse}</Text>
+          <JustifiedText style={[s.verseBody, font, { fontSize: 21 * scale, lineHeight: 34 * scale }]}>{verse}</JustifiedText>
         </View>
       ))}
     </View>

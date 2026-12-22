@@ -126,7 +126,7 @@ export default function ShabbatGoyScreen() {
         />
       )}
       {lawsOpen && (
-        <ReadingModal accent={ACCENT} title={tr("אמירה לנכרי בשבת")} onClose={() => setLawsOpen(false)}>
+        <ReadingModal accent={ACCENT} title={tr("אמירה לנכרי בשבת")} onClose={() => setLawsOpen(false)} autoScroll={false}>
           <Blocks blocks={LAWS as string[][]} />
           <AskRabbiLink color={ACCENT} onBeforeNavigate={() => setLawsOpen(false)} />
         </ReadingModal>

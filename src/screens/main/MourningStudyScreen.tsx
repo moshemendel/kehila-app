@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import JustifiedText from '../../components/JustifiedText';
 import {
   View, Text, ScrollView, StyleSheet, TextInput, TouchableOpacity,
   NativeSyntheticEvent, NativeScrollEvent, LayoutChangeEvent, BackHandler,
@@ -93,7 +94,7 @@ function useTextSize() {
 function Prose({ children }: { children: string }) {
   const font = usePrayerFont();
   const size = useTextSize();
-  return <Text style={[s.prose, font, size]}>{children}</Text>;
+  return <JustifiedText style={[s.prose, font, size]}>{children}</JustifiedText>;
 }
 
 /** What to do, as opposed to what to say. */
@@ -113,7 +114,7 @@ function Numbered({ items, starred }: { items: { n: number; text: string }[]; st
       {items.map((v) => (
         <View key={v.n} style={s.verseRow}>
           <Text style={starred ? s.verseStar : s.verseNum}>{starred ? '*' : hebrewDayLabel(v.n)}</Text>
-          <Text style={[s.verseBody, font, size]}>{v.text}</Text>
+          <JustifiedText style={[s.verseBody, font, size]}>{v.text}</JustifiedText>
         </View>
       ))}
     </>
@@ -136,16 +137,18 @@ const missingText = (n: StudyNusach) =>
 // The order of the study. The Eastern communities open with לשם ייחוד and say
 // a Kaddish after the psalms and another after the Mishnayot; Ashkenaz and
 // Sefard study straight through and say one at the end, with the mourner's
-// Kaddish for someone who says psalms only.
+// Kaddish for someone who says psalms only. רבי חנניה בן עקשיא is the
+// introduction to the Kaddish after the Mishnayot, said only with it, so it
+// opens that part, titled "יש מניין?". The Kaddish after psalms has none.
 const ASHKENAZ_ORDER = [
-  'psalms', 'psalm119', 'mishnayot', 'mikvaot', 'kelim', 'aggadah', 'kaddish', 'kaddishYatom', 'hashkava',
+  'psalms', 'psalm119', 'mishnayot', 'mikvaot', 'kelim', 'kaddish', 'kaddishYatom', 'hashkava',
 ];
 const STUDY_ORDER: Record<StudyNusach, string[]> = {
   ashkenaz: ASHKENAZ_ORDER,
   sefard: ASHKENAZ_ORDER,
   edot: [
     'leShemYichud', 'psalms', 'psalm119', 'kaddishYatom', 'mishnayot', 'mikvaot', 'kelim',
-    'aggadah', 'kaddish', 'hashkava',
+    'kaddish', 'hashkava',
   ],
 };
 
@@ -293,6 +296,7 @@ export default function MourningStudyScreen() {
   };
   const withNusach = (note: string) => tr("{{note}} · נוסח {{p1}}", { note, p1: nusachLabel(nusach) });
 
+
   const all: Record<string, Omit<PartDef, 'key'>> = {
     leShemYichud: {
       icon: 'chatbubble-ellipses-outline', title: tr("לשם ייחוד"), hint: tr("פתיחה"), body: prayer('leShemYichud'),
@@ -300,13 +304,17 @@ export default function MourningStudyScreen() {
     psalm119: {
       icon: 'book-outline', title: tr("תהילים קי״ט"),
       hint: hasName ? tr("אותיות: {{p0}}", { p0: letterList(psalmLetters) }) : tr("כל האלף־בית"),
-      body: () => psalmLetters.map((l, i) => (
-        <View key={i} style={s.block}>
-          {hasName && i === own.length && <Text style={s.groupLabel}>{tr("נשמה")}</Text>}
-          <BlockHead letter={l.letter} text={tr("פסוקים {{p0}}–{{p1}}", { p0: hebrewDayLabel(l.from), p1: hebrewDayLabel(l.to) })} />
-          <Numbered items={versesOf(l)} starred />
-        </View>
-      )),
+      body: () => (
+        <>
+          {psalmLetters.map((l, i) => (
+            <View key={i} style={s.block}>
+              {hasName && i === own.length && <Text style={s.groupLabel}>{tr("נשמה")}</Text>}
+              <BlockHead letter={l.letter} text={tr("פסוקים {{p0}}–{{p1}}", { p0: hebrewDayLabel(l.from), p1: hebrewDayLabel(l.to) })} />
+              <Numbered items={versesOf(l)} starred />
+            </View>
+          ))}
+        </>
+      ),
     },
     psalms: {
       icon: 'flower-outline', title: tr("מזמורי תהילים"), hint: tr("לג, טז, יז, עב, צא, קד, קל · גם בבית העלמין"),
@@ -330,18 +338,22 @@ export default function MourningStudyScreen() {
       icon: 'library-outline', title: nusach === 'edot' ? tr("כלים פרק כ״ד") : tr("כלים פרק כ״ד, משניות א׳–ג׳"),
       body: () => <MishnahBlock part={kelimFor(nusach)} />,
     },
-    aggadah: {
-      icon: 'chatbubble-ellipses-outline', title: tr("רבי חנניה בן עקשיא"), hint: tr("לפני הקדיש"),
-      body: () => AGGADAH.map((line, i) => <Prose key={i}>{line}</Prose>),
-    },
     kaddishYatom: {
-      icon: 'people-outline', title: nusach === 'edot' ? tr("קדיש יהא שלמא (במניין בלבד)") : tr("קדיש יתום (במניין בלבד)"),
+      icon: 'people-outline',
+      title: nusach === 'edot' ? tr("יש מניין? קדיש יהא שלמא") : tr("יש מניין? קדיש יתום"),
       hint: withNusach(nusach === 'edot' ? tr("בסיום התהילים") : tr("כשאומרים תהילים בלבד")),
       body: prayer('kaddishYatom'),
     },
     kaddish: {
-      icon: 'people-outline', title: nusach === 'edot' ? tr("קדיש על ישראל (במניין בלבד)") : tr("קדיש דרבנן (במניין בלבד)"),
-      hint: withNusach(tr("בסיום הלימוד")), body: prayer('kaddish'),
+      icon: 'people-outline',
+      title: nusach === 'edot' ? tr("יש מניין? קדיש על ישראל") : tr("יש מניין? קדיש דרבנן"),
+      hint: withNusach(tr("בסיום המשניות")),
+      body: () => (
+        <>
+          {AGGADAH.map((line, i) => <Prose key={i}>{line}</Prose>)}
+          {prayer('kaddish')()}
+        </>
+      ),
     },
     hashkava: {
       icon: 'people-outline', title: nusach === 'edot' ? tr("השכבה") : tr("אל מלא רחמים"),
@@ -560,7 +572,7 @@ const s = StyleSheet.create({
   chipTxt: { fontSize: 13.5, fontWeight: '600', color: Colors.textSecondary },
   chipTxtOn: { color: ACCENT, fontWeight: '700' },
 
-  instruction: { fontSize: 13, color: Colors.textMuted, marginBottom: 10, ...RTL_TEXT },
+  instruction: { fontSize: 13, color: Colors.textMuted, marginBottom: 10, ...RTL_TEXT, textAlign: 'center' },
   draft: {
     fontSize: 13, lineHeight: 19, color: Colors.textSecondary, backgroundColor: ACCENT + '14',
     borderRadius: Radius.md, padding: 10, marginBottom: 14, ...RTL_TEXT,

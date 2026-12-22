@@ -22,10 +22,18 @@ const PRAYER_LABEL: Record<PrayerKind, () => string> = {
 };
 const dmy = (iso: string) => iso.split('-').reverse().join('.');
 
-/** Opens the notice generator inside the app, then asks before publishing what came back. */
-export default function NoticeCreator({ cityId, userId, color }: { cityId: string; userId: string; color: string }) {
+/**
+ * The one "פרסום מודעת אבל" button. It asks how: design a notice in the
+ * generator inside the app (then asks before publishing what came back), or
+ * fill in the details by hand — `onManual`, the form that also takes a notice
+ * the family already has. Both publish the same entry under "יושבים שבעה".
+ */
+export default function NoticeCreator({ cityId, userId, color, onManual }: {
+  cityId: string; userId: string; color: string; onManual: () => void;
+}) {
   const { appUser } = useAuth();
   const direct = managesContentIn(appUser, cityId);
+  const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<(FinishedNotice & { id: string }) | null>(null);
 
@@ -79,14 +87,36 @@ export default function NoticeCreator({ cityId, userId, color }: { cityId: strin
     }
   }
 
+  // The choice sheet closes before the next one (or the browser) opens.
+  const then = (next: () => void) => { setChoosing(false); setTimeout(next, 350); };
+
   return (
     <>
-      <TouchableOpacity style={[s.open, { borderColor: color }]} onPress={open} activeOpacity={0.75} disabled={busy}>
+      <TouchableOpacity style={[s.open, { borderColor: color }]} onPress={() => setChoosing(true)} activeOpacity={0.75} disabled={busy}>
         {busy && !draft
           ? <ActivityIndicator size="small" color={color} />
-          : <Ionicons name="newspaper-outline" size={16} color={color} />}
-        <Text style={[s.openTxt, { color }]}>{tr("יצירת מודעת אבל")}</Text>
+          : <Ionicons name="add-circle-outline" size={16} color={color} />}
+        <Text style={[s.openTxt, { color }]}>{tr("פרסום מודעת אבל")}</Text>
       </TouchableOpacity>
+
+      <BottomSheetModal visible={choosing} onClose={() => setChoosing(false)} title={tr("פרסום מודעת אבל")}>
+        <View style={s.body}>
+          <TouchableOpacity style={s.option} onPress={() => then(open)} activeOpacity={0.75}>
+            <Ionicons name="newspaper-outline" size={22} color={color} />
+            <View style={s.optionText}>
+              <Text style={s.optionTitle}>{tr("עיצוב מודעה")}</Text>
+              <Text style={s.optionHint}>{tr("בונים מודעה מעוצבת באפליקציה ומפרסמים אותה")}</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity style={s.option} onPress={() => then(onManual)} activeOpacity={0.75}>
+            <Ionicons name="create-outline" size={22} color={color} />
+            <View style={s.optionText}>
+              <Text style={s.optionTitle}>{tr("מילוי פרטים")}</Text>
+              <Text style={s.optionHint}>{tr("כשיש כבר מודעה, או כדי לפרסם רק כתובת וזמני תפילות")}</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      </BottomSheetModal>
 
       <BottomSheetModal visible={!!draft} onClose={discard} title={tr("פרסום המודעה באפליקציה")} maxHeight="90%">
         {draft && (
@@ -120,6 +150,13 @@ const s = StyleSheet.create({
     borderWidth: 1, borderRadius: Radius.md, paddingVertical: Spacing.sm, marginTop: Spacing.sm,
   },
   openTxt: { fontSize: 14, fontWeight: '700' },
+  option: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+    borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, padding: Spacing.md,
+  },
+  optionText: { flex: 1 },
+  optionTitle: { fontSize: 15, fontWeight: '700', color: Colors.text, textAlign: 'left' },
+  optionHint: { fontSize: 13, color: Colors.textSecondary, marginTop: 2, textAlign: 'left' },
   body: { padding: Spacing.md, gap: Spacing.sm },
   notice: { width: '100%', aspectRatio: 297 / 209.6, backgroundColor: '#fff', borderWidth: 1, borderColor: Colors.border },
   address: { fontSize: 15, fontWeight: '700', color: Colors.text },

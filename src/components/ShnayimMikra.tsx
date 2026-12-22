@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import JustifiedText from './JustifiedText';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Pressable, Modal, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import ReadingView, { useReadingScale } from './ReadingView';
@@ -146,14 +147,14 @@ function Haftarah({ verses }: { verses: Awaited<ReturnType<typeof haftarahOf>> }
   const scale = useReadingScale();
   return (
     <View style={s.card}>
-      <Text style={[s.mikra, SERIF, { fontSize: 22 * scale, lineHeight: 42 * scale }]}>
+      <JustifiedText style={[s.mikra, SERIF, { fontSize: 22 * scale, lineHeight: 42 * scale }]}>
         {verses.map((v) => (
           <Text key={v.at}>
             <Text style={[s.at, { fontSize: 12 * scale }]}>{v.at} </Text>
             {v.mikra}{' '}
           </Text>
         ))}
-      </Text>
+      </JustifiedText>
     </View>
   );
 }
@@ -161,9 +162,9 @@ function Haftarah({ verses }: { verses: Awaited<ReturnType<typeof haftarahOf>> }
 /** Rashi's comment, its opening words in bold. */
 function Comment({ text, size }: { text: string; size: number }) {
   return (
-    <Text style={[s.rashi, SERIF, { fontSize: size, lineHeight: size * 1.7 }]}>
+    <JustifiedText style={[s.rashi, SERIF, { fontSize: size, lineHeight: size * 1.7 }]}>
       {text.split(/<\/?b>/).map((part, i) => (i % 2 ? <Text key={i} style={s.lemma}>{part}</Text> : part))}
-    </Text>
+    </JustifiedText>
   );
 }
 
@@ -175,10 +176,10 @@ function Verses({ verses, rashi }: { verses: Awaited<ReturnType<typeof versesOf>
       {verses.map((v) => (
         <View key={v.at} style={s.card}>
           <Text style={[s.at, { fontSize: 12 * scale }]}>{v.at}</Text>
-          <Text style={mikra}>{v.mikra}</Text>
+          <JustifiedText style={mikra}>{v.mikra}</JustifiedText>
           {/* The second reading is set apart, so the reader knows which one this is. */}
-          <View style={s.again}><Text style={mikra}>{v.mikra}</Text></View>
-          <Text style={[s.targum, SERIF, { fontSize: 19 * scale, lineHeight: 34 * scale }]}>{v.targum}</Text>
+          <View style={s.again}><JustifiedText style={mikra}>{v.mikra}</JustifiedText></View>
+          <JustifiedText style={[s.targum, SERIF, { fontSize: 19 * scale, lineHeight: 34 * scale }]}>{v.targum}</JustifiedText>
           {rashi && v.rashi.map((c, i) => <Comment key={i} text={c} size={16 * scale} />)}
         </View>
       ))}

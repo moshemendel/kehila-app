@@ -4,6 +4,7 @@ import { useReadingScale } from './ReadingView';
 import { usePrayerFont } from '../utils/prayerFont';
 import { useStoredState } from '../hooks/useStoredState';
 import { MenorahInline } from './MenorahPsalm';
+import JustifiedText from './JustifiedText';
 import { holds, tefilaConditions } from '../utils/tefila';
 import { tr } from '../i18n/tr';
 import { Line } from '../utils/brachotDay';
@@ -124,11 +125,11 @@ export default function PrayerLines({ lines: source, onHeading, onRestart, choic
               {l.columns.map((col, n) => (
                 <View key={n} style={s.column}>
                   {col.head && <Text style={s.columnHead}>{col.head}</Text>}
-                  <Text style={[s.columnText, font, { fontSize: 18 * scale, lineHeight: 28 * scale }]}>{noTaamim(col.text)}</Text>
+                  <JustifiedText style={[s.columnText, font, { fontSize: 18 * scale, lineHeight: 28 * scale }]}>{noTaamim(col.text)}</JustifiedText>
                   {col.israel && (
                     <>
                       <Text style={s.columnHead}>של ארץ ישראל:</Text>
-                      <Text style={[s.columnText, font, { fontSize: 18 * scale, lineHeight: 28 * scale }]}>{noTaamim(col.israel)}</Text>
+                      <JustifiedText style={[s.columnText, font, { fontSize: 18 * scale, lineHeight: 28 * scale }]}>{noTaamim(col.israel)}</JustifiedText>
                     </>
                   )}
                 </View>
@@ -138,25 +139,24 @@ export default function PrayerLines({ lines: source, onHeading, onRestart, choic
         }
         if (typeof l !== 'string' && l.taamim) {
           return (
-            <Text key={i} style={[s.prayer, TAAMIM_FONT, { fontSize: 22 * scale, lineHeight: 42 * scale }]}>
+            <JustifiedText key={i} style={[s.prayer, TAAMIM_FONT, { fontSize: 22 * scale, lineHeight: 42 * scale }]}>
               {l.text}
-            </Text>
+            </JustifiedText>
           );
         }
         if (typeof l !== 'string' && l.passage) {
           return (
             <View key={i} style={[s.passage, l.today && s.todayLine]}>
               {l.passage.some((p) => isMenorahPsalm(p.text)) && <MenorahInline />}
-              {l.passage.map((p, n) => (
-                <Text
-                  key={n}
-                  style={p.center
-                    ? [s.passageDay, font, { fontSize: 23 * scale, lineHeight: 36 * scale }]
-                    : [s.passageText, font, { fontSize: 21 * scale, lineHeight: 34 * scale }]}
-                >
+              {l.passage.map((p, n) => (p.center ? (
+                <Text key={n} style={[s.passageDay, font, { fontSize: 23 * scale, lineHeight: 36 * scale }]}>
                   {withSmall(p.text, 14 * scale)}
                 </Text>
-              ))}
+              ) : (
+                <JustifiedText key={n} style={[s.passageText, font, { fontSize: 21 * scale, lineHeight: 34 * scale }]}>
+                  {withSmall(p.text, 14 * scale)}
+                </JustifiedText>
+              )))}
             </View>
           );
         }
@@ -224,7 +224,7 @@ export default function PrayerLines({ lines: source, onHeading, onRestart, choic
         const psalmTitle = titled && text.length > titled[0].length + 40 ? titled[2].replace(/:.*$/, '') : null;
         if (psalmTitle) text = titled![1] + text.slice(titled![0].length);
         const prayer = (
-          <Text
+          <JustifiedText
             style={[
               isRule(text)
                 ? [s.rubric, { fontSize: 13 * scale, lineHeight: 20 * scale }]
@@ -233,7 +233,7 @@ export default function PrayerLines({ lines: source, onHeading, onRestart, choic
             ]}
           >
             {isRule(text) ? noTaamim(text) : withSmall(text, 14 * scale)}
-          </Text>
+          </JustifiedText>
         );
         return (
           <React.Fragment key={i}>

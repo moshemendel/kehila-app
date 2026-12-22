@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import JustifiedText from './JustifiedText';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, BackHandler, Platform } from 'react-native';
 import ReadingView, { useReadingScale } from './ReadingView';
 import { useStoredState } from '../hooks/useStoredState';
@@ -19,14 +20,14 @@ type Place = { book: string; chapter: number } | null;
 function Chapter({ verses }: { verses: string[] }) {
   const scale = useReadingScale();
   return (
-    <Text style={[s.text, TAAMIM_FONT, { fontSize: 22 * scale, lineHeight: 42 * scale }]}>
+    <JustifiedText style={[s.text, TAAMIM_FONT, { fontSize: 22 * scale, lineHeight: 42 * scale }]}>
       {verses.map((v, i) => (
         <Text key={i}>
           <Text style={[s.num, { fontSize: 13 * scale }]}>{hebrewLetters(i + 1)} </Text>
           {v}{' '}
         </Text>
       ))}
-    </Text>
+    </JustifiedText>
   );
 }
 
