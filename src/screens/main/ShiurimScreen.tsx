@@ -1,9 +1,14 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   View, Text, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, BackHandler,
-  Image, ImageSourcePropType,
+  Image, ImageSourcePropType, Animated,
 } from 'react-native';
+import MapView, { Marker, Region } from 'react-native-maps';
+import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
+import { AppAlert as Alert } from '../../components/AppAlert';
+import { haversineKm, formatDist } from '../../utils/location';
+import { useCity } from '../../hooks/useCity';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAnalyticsTrack } from '../../services/analytics';
@@ -20,7 +25,7 @@ import {
   collectCityShiurim, collectCityFrameworks, audienceFits, SHIUR_TOPICS, AUDIENCE_LABEL, ShiurItem,
 } from '../../utils/shiurim';
 import FilterBar from '../../components/FilterBar';
-import ScreenHeader from '../../components/ScreenHeader';
+import ScreenHeader, { HeaderButton } from '../../components/ScreenHeader';
 import FrameworksList from '../../components/FrameworksList';
 import { fwdIcon } from '../../i18n';
 import { tr } from '../../i18n/tr';
@@ -64,6 +69,17 @@ function fitsTile(t: Tile, i: ShiurItem): boolean {
   }
 }
 
+type Sort = 'earliest' | 'closest';
+
+const MAP_STYLE = [
+  { featureType: 'poi',     stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+];
+
+function hhmm(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
 const VIEW_LABEL: Record<View_, string> = { get today() { return tr("היום"); }, get tomorrow() { return tr("מחר"); }, get week() { return tr("השבוע"); } };
 
 /**
@@ -74,16 +90,17 @@ const VIEW_LABEL: Record<View_, string> = { get today() { return tr("היום");
  * and a bare "ש" next to it is the noise the prayer board already drops.
  */
 const ShiurRow = React.memo(function ShiurRow({
-  item, showDays, onOpen,
+  item, showDays, dist, onOpen,
 }: {
   item: ShiurItem;
   showDays: boolean;
+  dist: number | null;
   onOpen: (syn: Synagogue) => void;
 }) {
   const { shiur, synagogue, topic, audience, days } = item;
   const daysLabel = days.length === 7 ? tr("כל יום") : formatDays(days);
   const shabbatOnly = days.length === 1 && days[0] === 7;
-  const time = `${String(Math.floor(item.timeMinutes / 60)).padStart(2, '0')}:${String(item.timeMinutes % 60).padStart(2, '0')}`;
+  const time = hhmm(item.timeMinutes);
 
   return (
     <TouchableOpacity style={s.card} onPress={() => onOpen(synagogue)} activeOpacity={0.82}>
@@ -106,6 +123,12 @@ const ShiurRow = React.memo(function ShiurRow({
           <Text style={s.synName} numberOfLines={1}>
             {synagogue.name}{synagogue.neighborhood ? ` · ${synagogue.neighborhood}` : ''}
           </Text>
+          {dist !== null && (
+            <View style={s.distBadge}>
+              <Ionicons name="navigate-outline" size={11} color={Colors.events} />
+              <Text style={s.distTxt}>{formatDist(dist)}</Text>
+            </View>
+          )}
         </View>
 
         <View style={s.chips}>
@@ -165,6 +188,59 @@ export default function ShiurimScreen() {
     return () => clearInterval(id);
   }, []);
 
+  const { city } = useCity(cityId);
+  const [sort,       setSort]       = useState<Sort>('earliest');
+  const [viewMode,   setViewMode]   = useState<'list' | 'map'>('list');
+  const [userLoc,    setUserLoc]    = useState<{ lat: number; lon: number } | null>(null);
+  const [locLoading, setLocLoading] = useState(false);
+  const [selSynId,   setSelSynId]   = useState<string | null>(null);
+  const mapRef    = useRef<MapView>(null);
+  const cardSlide = useRef(new Animated.Value(400)).current;
+
+  // If location was already granted, distances show without asking; otherwise
+  // the "קרוב" button asks, the same as on the prayer board.
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const { status } = await Location.getForegroundPermissionsAsync();
+        if (status !== 'granted') return;
+        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        if (live) setUserLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+      } catch { /* distances stay hidden */ }
+    })();
+    return () => { live = false; };
+  }, []);
+
+  async function requestLocation() {
+    setLocLoading(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert(tr("הרשאת מיקום"), tr("כדי למיין לפי מרחק, יש לאפשר גישה למיקום בהגדרות"));
+        setSort('earliest');
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setUserLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+    } catch {
+      Alert.alert(tr("שגיאה"), tr("לא ניתן לקבל מיקום"));
+      setSort('earliest');
+    } finally {
+      setLocLoading(false);
+    }
+  }
+
+  function handleSort(v: Sort) {
+    setSort(v);
+    if (v === 'closest' && !userLoc) requestLocation();
+  }
+
+  const getDist = useCallback((syn: Synagogue): number | null => {
+    if (!userLoc || !syn.latitude || !syn.longitude) return null;
+    return haversineKm(userLoc.lat, userLoc.lon, syn.latitude, syn.longitude);
+  }, [userLoc]);
+
   // Anchored shiurim resolve against the day on screen (tomorrow's zmanim for
   // "tomorrow"; today's for today and the week view).
   const all = useMemo(() => {
@@ -206,10 +282,20 @@ export default function ShiurimScreen() {
     [all, frameworksCount]);
 
   const list = useMemo(() => {
+    // Nearest first, then by time; a shul with no location goes to the end.
+    const byDistance = (a: ShiurItem, b: ShiurItem) => {
+      const da = getDist(a.synagogue), db = getDist(b.synagogue);
+      if (da === null && db === null) return 0;
+      if (da === null) return 1;
+      if (db === null) return -1;
+      return Math.abs(da - db) > 0.01 ? da - db : 0;
+    };
+    const closest = sort === 'closest' && userLoc !== null;
     if (view === 'week') {
       // By first day of the week, then time: a weekly planner, not a countdown.
-      return [...matching].sort((a, b) =>
-        (a.days[0] ?? 8) - (b.days[0] ?? 8) || a.timeMinutes - b.timeMinutes);
+      const byWeek = (a: ShiurItem, b: ShiurItem) =>
+        (a.days[0] ?? 8) - (b.days[0] ?? 8) || a.timeMinutes - b.timeMinutes;
+      return [...matching].sort((a, b) => (closest ? byDistance(a, b) : 0) || byWeek(a, b));
     }
     const dayNum = view === 'today' ? todayDayNumber() : tomorrowDayNumber();
     return matching
@@ -217,8 +303,57 @@ export default function ShiurimScreen() {
       // Today shows what is still ahead; a shiur that started an hour ago is
       // not something to plan around. Tomorrow has no "past".
       .filter((i) => view === 'tomorrow' || i.timeMinutes > nowMin)
-      .sort((a, b) => a.timeMinutes - b.timeMinutes);
-  }, [matching, view, nowMin]);
+      .sort((a, b) => (closest ? byDistance(a, b) : 0) || a.timeMinutes - b.timeMinutes);
+  }, [matching, view, nowMin, sort, userLoc, getDist]);
+
+  // ── Map: one pin per shul that has a shiur in the list ─────────────────────
+  const mapSyns = useMemo(() => {
+    const bySyn = new Map<string, { syn: Synagogue; items: ShiurItem[] }>();
+    list.forEach((i) => {
+      if (!i.synagogue.latitude || !i.synagogue.longitude) return;
+      const e = bySyn.get(i.synagogue.id);
+      if (e) e.items.push(i); else bySyn.set(i.synagogue.id, { syn: i.synagogue, items: [i] });
+    });
+    return Array.from(bySyn.values());
+  }, [list]);
+
+  const mapRegion = useMemo<Region | undefined>(() => {
+    const pts = mapSyns.length > 0
+      ? mapSyns.map(({ syn }) => ({ lat: syn.latitude!, lon: syn.longitude! }))
+      : city ? [{ lat: city.latitude, lon: city.longitude }] : [];
+    if (pts.length === 0) return undefined;
+    const lats = pts.map((p) => p.lat), lons = pts.map((p) => p.lon);
+    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+    const minLon = Math.min(...lons), maxLon = Math.max(...lons);
+    return {
+      latitude: (minLat + maxLat) / 2,
+      longitude: (minLon + maxLon) / 2,
+      latitudeDelta: Math.max((maxLat - minLat) * 1.5, 0.015),
+      longitudeDelta: Math.max((maxLon - minLon) * 1.5, 0.015),
+    };
+  }, [mapSyns, city]);
+
+  const selected = useMemo(
+    () => mapSyns.find((e) => e.syn.id === selSynId) ?? null,
+    [mapSyns, selSynId],
+  );
+
+  function handlePinPress(syn: Synagogue) {
+    setSelSynId(syn.id);
+    cardSlide.setValue(400);
+    Animated.spring(cardSlide, { toValue: 0, useNativeDriver: true, bounciness: 4, speed: 14 }).start();
+    const PIN_DELTA = 0.010;
+    mapRef.current?.animateToRegion({
+      latitude: syn.latitude! - PIN_DELTA * 0.25,
+      longitude: syn.longitude!,
+      latitudeDelta: PIN_DELTA, longitudeDelta: PIN_DELTA,
+    }, 350);
+  }
+
+  function closeCard() {
+    Animated.spring(cardSlide, { toValue: 400, useNativeDriver: true, bounciness: 0, speed: 22 })
+      .start(() => setSelSynId(null));
+  }
 
   const openSyn = useCallback(
     (syn: Synagogue) => navigation.navigate('SynagogueDetail', { synagogue: syn }),
@@ -226,9 +361,9 @@ export default function ShiurimScreen() {
   );
   const renderItem = useCallback(
     ({ item }: { item: ShiurItem }) => (
-      <ShiurRow item={item} showDays={view === 'week'} onOpen={openSyn} />
+      <ShiurRow item={item} showDays={view === 'week'} dist={getDist(item.synagogue)} onOpen={openSyn} />
     ),
-    [view, openSyn],
+    [view, openSyn, getDist],
   );
 
   const subtitle =
@@ -243,6 +378,13 @@ export default function ShiurimScreen() {
         title={tr("שיעורי תורה")}
         subtitle={tile === null ? undefined : tile === 'frameworks' ? tr("כוללים ומדרשיות") : `${tileLabel(tile)} · ${subtitle}`}
         onBack={tile === null ? undefined : () => setTile(null)}
+        actions={tile === null || tile === 'frameworks' ? undefined : (
+          <HeaderButton
+            icon={viewMode === 'list' ? 'map-outline' : 'list-outline'}
+            label={viewMode === 'list' ? tr("מפה") : tr("רשימה")}
+            onPress={() => { setViewMode((v) => v === 'list' ? 'map' : 'list'); setSelSynId(null); }}
+          />
+        )}
       />
 
       {tile === null ? (
@@ -278,6 +420,21 @@ export default function ShiurimScreen() {
                 <Text style={[s.viewBtnTxt, view === v && s.viewBtnTxtOn]}>{VIEW_LABEL[v]}</Text>
               </TouchableOpacity>
             ))}
+          </View>
+        }
+        sortSlot={
+          <View style={s.viewToggle}>
+            {(['earliest', 'closest'] as Sort[]).map((v) => {
+              const on = sort === v;
+              return (
+                <TouchableOpacity key={v} style={[s.sortBtn, on && s.viewBtnOn]} onPress={() => handleSort(v)}>
+                  {v === 'closest' && locLoading
+                    ? <ActivityIndicator size="small" color={on ? Colors.white : Colors.events} />
+                    : <Ionicons name={v === 'earliest' ? 'timer-outline' : 'navigate-outline'} size={13} color={on ? Colors.white : Colors.events} />}
+                  <Text style={[s.viewBtnTxt, on && s.viewBtnTxtOn]}>{v === 'earliest' ? tr("מוקדם") : tr("קרוב")}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         }
         values={filters}
@@ -327,6 +484,59 @@ export default function ShiurimScreen() {
             </>
           )}
         </View>
+      ) : viewMode === 'map' ? (
+        <View style={{ flex: 1 }}>
+          <MapView
+            ref={mapRef}
+            style={StyleSheet.absoluteFillObject}
+            initialRegion={mapRegion}
+            showsUserLocation
+            showsMyLocationButton
+            customMapStyle={MAP_STYLE}
+            onPress={() => { if (selSynId) closeCard(); }}
+          >
+            {mapSyns.map(({ syn }) => {
+              const color = syn.id === selSynId ? Colors.primaryDark : Colors.events;
+              return (
+                <Marker
+                  key={`${syn.id}-${color}`}
+                  coordinate={{ latitude: syn.latitude!, longitude: syn.longitude! }}
+                  onPress={() => handlePinPress(syn)}
+                  pinColor={color}
+                  tracksViewChanges={false}
+                />
+              );
+            })}
+          </MapView>
+
+          <Animated.View style={[s.mapCard, { transform: [{ translateY: cardSlide }] }]}>
+            {selected && (
+              <TouchableOpacity style={s.mapCardInner} onPress={() => openSyn(selected.syn)} activeOpacity={0.85}>
+                <View style={s.mapCardHead}>
+                  <Text style={s.mapCardName} numberOfLines={1}>{selected.syn.name}</Text>
+                  {getDist(selected.syn) !== null && (
+                    <View style={s.distBadge}>
+                      <Ionicons name="navigate-outline" size={11} color={Colors.events} />
+                      <Text style={s.distTxt}>{formatDist(getDist(selected.syn)!)}</Text>
+                    </View>
+                  )}
+                  <Ionicons name={fwdIcon(true)} size={18} color={Colors.textMuted} />
+                </View>
+                {selected.items.slice(0, 4).map((i) => (
+                  <View key={i.key} style={s.mapShiur}>
+                    <Text style={s.mapShiurTime}>{hhmm(i.timeMinutes)}</Text>
+                    <Text style={s.mapShiurTitle} numberOfLines={1}>
+                      {i.shiur.title}{i.shiur.rabbi ? ` · ${i.shiur.rabbi}` : ''}
+                    </Text>
+                  </View>
+                ))}
+                {selected.items.length > 4 && (
+                  <Text style={s.mapMore}>+{selected.items.length - 4} {tr("שיעורים")}</Text>
+                )}
+              </TouchableOpacity>
+            )}
+          </Animated.View>
+        </View>
       ) : (
         <FlatList
           data={list}
@@ -357,6 +567,22 @@ const s = StyleSheet.create({
   viewBtnOn:    { backgroundColor: Colors.events },
   viewBtnTxt:   { fontSize: 13, fontWeight: '700', color: Colors.events },
   viewBtnTxtOn: { color: Colors.white },
+  sortBtn:      { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5 },
+
+  distBadge: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  distTxt:   { fontSize: 12, fontWeight: '700', color: Colors.events },
+
+  mapCard:      { position: 'absolute', left: 16, right: 16, bottom: 10 },
+  mapCardInner: {
+    backgroundColor: Colors.cardBackground, borderRadius: 20, padding: Spacing.md, gap: 6,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.22, shadowRadius: 24, elevation: 28,
+  },
+  mapCardHead:   { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  mapCardName:   { flex: 1, fontSize: 17, fontWeight: '800', color: Colors.text },
+  mapShiur:      { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  mapShiurTime:  { fontSize: 15, fontWeight: '800', color: Colors.events, minWidth: 46 },
+  mapShiurTitle: { flex: 1, fontSize: 13, color: Colors.textSecondary },
+  mapMore:       { fontSize: 12, color: Colors.textMuted },
 
   card:     { ...CardShellFlush, flexDirection: 'row', alignItems: 'center' },
   colorBar: { width: 4, alignSelf: 'stretch', backgroundColor: Colors.events },
