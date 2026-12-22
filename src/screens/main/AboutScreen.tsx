@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Linking, Platform, Share,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -15,6 +16,8 @@ import { PRIVACY_POLICY_URL, ABOUT_URL, SUPPORT_EMAIL } from '../../utils/links'
 import { dateLocale } from '../../i18n';
 import { fwdIcon } from '../../i18n';
 import { tr } from '../../i18n/tr';
+import { WHATS_NEW, whatsNewText } from '../../config/whatsNew';
+import { checkForOtaUpdateNow } from '../../services/otaUpdate';
 
 /**
  * What the app is, which build of it this is, and how to reach us.
@@ -44,6 +47,11 @@ function bundleDescription(): string | null {
   if (__DEV__) return tr("פיתוח");
   if (Updates.isEmbeddedLaunch) return tr("מובנית בהתקנה");
   return Updates.createdAt ? tr("עדכון מ-{{p0}}", { p0: formatUpdateDate(Updates.createdAt) }) : null;
+}
+
+/** A WHATS_NEW date (YYYY-MM-DD) in the app's locale. Noon, so no time zone moves the day. */
+function formatEntryDate(ymd: string): string {
+  return new Date(`${ymd}T12:00:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'numeric', year: 'numeric' });
 }
 
 function InfoRow({ label, value }: { label: string; value: string }) {
@@ -94,6 +102,17 @@ export default function AboutScreen() {
   ].filter(Boolean).join('\n');
   const supportText = tr("קהילה - פרטים טכניים לתמיכה\n{{details}}", { details });
 
+  const [checking, setChecking] = useState(false);
+  async function checkUpdates() {
+    setChecking(true);
+    const result = await checkForOtaUpdateNow();
+    setChecking(false);
+    // 'ready' has already offered the restart.
+    if (result === 'latest') Alert.alert(tr("האפליקציה מעודכנת"), tr("זו הגרסה האחרונה."));
+    else if (result === 'error') Alert.alert(tr("לא ניתן לבדוק עדכונים"), tr("נסו שוב כשיש חיבור לאינטרנט."));
+    else if (result === 'unavailable') Alert.alert(tr("בדיקת עדכונים"), tr("בדיקת עדכונים זמינה רק בגרסה שהותקנה מהחנות."));
+  }
+
   /** The system share sheet — it has a Copy action, plus every messenger. */
   async function shareDetails() {
     try {
@@ -131,6 +150,18 @@ export default function AboutScreen() {
           </View>
         </View>
 
+        {WHATS_NEW.length > 0 && (
+          <View style={s.card}>
+            <Text style={s.cardTitle}>{tr("מה חדש")}</Text>
+            {WHATS_NEW.slice(0, 10).map((entry, i) => (
+              <View key={entry.id} style={[s.newsRow, i === 0 && s.newsRowFirst]}>
+                <Text style={s.newsDate}>{formatEntryDate(entry.date)}</Text>
+                <Text style={s.newsText}>{whatsNewText(entry)}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
         <View style={s.card}>
           <Text style={s.cardTitle}>{tr("פרטי הגרסה")}</Text>
           <InfoRow label={tr("גרסה")} value={APP_VERSION} />
@@ -148,6 +179,12 @@ export default function AboutScreen() {
               <Text style={s.detailBtnText}>{tr("וואטסאפ")}</Text>
             </TouchableOpacity>
           </View>
+          <TouchableOpacity style={[s.detailBtn, s.checkBtn]} onPress={checkUpdates} disabled={checking} activeOpacity={0.8}>
+            {checking
+              ? <ActivityIndicator size="small" color={Colors.primary} />
+              : <Ionicons name="refresh-outline" size={17} color={Colors.primary} />}
+            <Text style={s.detailBtnText}>{tr("בדיקת עדכונים")}</Text>
+          </TouchableOpacity>
         </View>
 
         <View style={s.card}>
@@ -229,6 +266,12 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingVertical: 10,
   },
   detailBtnText: { fontSize: 14, fontWeight: '700', color: Colors.text },
+  checkBtn: { flex: 0, marginTop: Spacing.sm },
+
+  newsRow: { paddingVertical: 8, borderTopWidth: 1, borderTopColor: Colors.border, gap: 2 },
+  newsRowFirst: { borderTopWidth: 0, paddingTop: 0 },
+  newsDate: { fontSize: 12, color: Colors.textMuted, textAlign: 'auto' },
+  newsText: { fontSize: 14, color: Colors.text, lineHeight: 20, textAlign: 'auto' },
 
   contactBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
