@@ -75,10 +75,11 @@ function Picker({ label, width, open, back, onward, names }: {
     </TouchableOpacity>
   );
   return (
-    <View style={s.picker}>
+    // On a narrow phone the label gives up width first, so the row still fits.
+    <View style={[s.picker, { flexShrink: width }]}>
       {/* Right to left: back is the arrow on the right, onward the one on the left. */}
       {arrow('chevron-forward', names[0], back)}
-      <TouchableOpacity style={[s.drop, { width }]} onPress={open} activeOpacity={0.7} accessibilityRole="button">
+      <TouchableOpacity style={[s.drop, { width, minWidth: width / 2 }]} onPress={open} activeOpacity={0.7} accessibilityRole="button">
         <Text style={s.dropTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{label}</Text>
       </TouchableOpacity>
       {arrow('chevron-back', names[1], onward)}
@@ -291,15 +292,15 @@ const s = StyleSheet.create({
   // A fixed height, so the sheet does not jump from book to book.
   portions: { flex: 1, height: 460 },
   divider: { width: 1, height: 22, backgroundColor: Colors.border },
-  rashiChip: { paddingHorizontal: 8 },
-  picker: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  rashiChip: { paddingHorizontal: 8, flexShrink: 0 },
+  picker: { flexDirection: 'row', alignItems: 'center', gap: 2, minWidth: 0 },
   arrow: {
     width: 28, height: 32, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center',
     borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.cardBackground,
   },
   arrowOff: { opacity: 0.35 },
   drop: {
-    height: 34, alignItems: 'center', justifyContent: 'center',
+    height: 34, alignItems: 'center', justifyContent: 'center', flexShrink: 1,
     paddingHorizontal: 4, borderRadius: Radius.full, backgroundColor: Colors.primary,
   },
   dropTxt: { fontSize: 12, fontWeight: '700', color: Colors.white, ...RTL_TEXT },
