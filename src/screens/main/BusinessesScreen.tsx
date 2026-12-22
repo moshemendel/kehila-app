@@ -46,8 +46,8 @@ const SECTION_IMAGE: Partial<Record<string, ImageSourcePropType>> = {
   shop: require('../../../assets/images/kosher/shop.png'),
   catering: require('../../../assets/images/kosher/catering.png'),
   factory: require('../../../assets/images/kosher/factory.png'),
-  hall: require('../../assets/icons/Events.png'),
-  synhall: require('../../assets/icons/Synagogues.png'),
+  hall: require('../../../assets/images/kosher/hall.png'),
+  synhall: require('../../../assets/images/kosher/synhall.png'),
 };
 
 const DEFAULT_REGION: Region = {

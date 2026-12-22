@@ -42,6 +42,7 @@ const TILE_IMAGE: Partial<Record<Tile, ImageSourcePropType>> = {
   men: require('../../../assets/images/shiurim/men.png'),
   daf: require('../../../assets/images/shiurim/daf.png'),
   frameworks: require('../../../assets/images/shiurim/frameworks.png'),
+  bb: require('../../../assets/images/shiurim/bb.png'),
 };
 function tileLabel(t: Tile): string {
   switch (t) {

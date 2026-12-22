@@ -1,12 +1,13 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet,
+  View, Text, ScrollView, StyleSheet, Image,
   TextInput, TouchableOpacity, ActivityIndicator, Animated, BackHandler,
 } from 'react-native';
 import { AppAlert as Alert } from '../../components/AppAlert';
 
 import MapView, { Marker, Region } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
+import { MIKVEH_IMAGE } from '../../utils/mikvehImages';
 import * as Location from 'expo-location';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useAnalyticsTrack } from '../../services/analytics';
@@ -265,7 +266,9 @@ export default function MikvehScreen() {
           <View style={s.grid}>
             {tiles.map((t) => (
               <TouchableOpacity key={t} style={s.bigBtn} onPress={() => openTile(t)} activeOpacity={0.8} accessibilityRole="button">
-                <Ionicons name={TILE_ICON[t]} size={34} color={Colors.mikveh} />
+                {MIKVEH_IMAGE[t]
+                  ? <Image source={MIKVEH_IMAGE[t]} style={s.bigBtnImage} resizeMode="contain" />
+                  : <Ionicons name={TILE_ICON[t]} size={34} color={Colors.mikveh} />}
                 <Text style={s.bigBtnTxt}>{t === 'all' ? tr("כל המקוואות") : mikvehAudienceLabel(t)}</Text>
                 <Text style={s.bigBtnCount}>{countIn(t)}</Text>
               </TouchableOpacity>
@@ -381,6 +384,7 @@ const s = StyleSheet.create({
   errorText: { textAlign: 'center', color: Colors.danger, marginTop: 40, padding: Spacing.md },
 
   grid:        { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  bigBtnImage: { width: 64, height: 64 },
   bigBtn:      { flexBasis: '47%', flexGrow: 1, minHeight: 128, alignItems: 'center', justifyContent: 'center', gap: 8, padding: Spacing.sm, backgroundColor: Colors.cardBackground, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
   bigBtnTxt:   { fontSize: 15, fontWeight: '800', color: Colors.text, textAlign: 'center' },
   bigBtnCount: { fontSize: 12, color: Colors.textMuted },
