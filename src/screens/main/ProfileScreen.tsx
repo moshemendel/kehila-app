@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, ActivityIndicator, Linking, Image,
@@ -104,12 +104,30 @@ export default function ProfileScreen() {
     ]);
   }
 
+  const scrollRef = useRef<ScrollView>(null);
+  const viewportH = useRef(0);
+
   return (
     <View style={styles.container}>
       {/* Fixed colour cap: keeps primary blue behind the status bar when scrolled */}
       <View style={{ height: top, backgroundColor: Colors.primary }} />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
+      {/* The screen stays mounted (a tab), so a scroll made while the page was
+          long — signed in, with the account row and logout — outlives the
+          content shrinking on logout, and Android doesn't clamp it: the header
+          stayed cut off with nothing below. When everything fits, go back to
+          the top. */}
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 32 }}
+        onLayout={(e) => { viewportH.current = e.nativeEvent.layout.height; }}
+        onContentSizeChange={(_, h) => {
+          if (viewportH.current > 0 && h <= viewportH.current) {
+            scrollRef.current?.scrollTo({ y: 0, animated: false });
+          }
+        }}
+      >
       {/* Also here, not just Home — this is where someone lands when they go
           looking for their account details. No wrapper View: the banner renders
           null when the address is already verified, and a wrapper carrying
