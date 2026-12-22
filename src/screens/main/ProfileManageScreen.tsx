@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { canSeeReports } from '../../services/reports';
 import { useManagerAlertsFeed } from '../../context/ManagerAlertsContext';
 import { requireManagerAuth } from '../../utils/managerAuth';
-import { managesContent, isAdminRole as isAdminRoleOf, managesShutIn } from '../../utils/roles';
+import { managesContent, isAdminRole as isAdminRoleOf, managesShutIn, isSuperAdmin } from '../../utils/roles';
 import { Colors } from '../../utils/theme';
 import { MenuRow, Section, ProfileSubScreen } from '../../components/ProfileParts';
 import { tr } from '../../i18n/tr';
@@ -85,13 +85,17 @@ export default function ProfileManageScreen() {
           <MenuRow icon="chatbubbles-outline" label={tr("רבנים לשאלות בהלכה")} color={Colors.primary}
             onPress={() => openManage('ManageHalachaRabbis')} />
         )}
-        {(roles.includes('halacha_rabbi') || roles.includes('rabbis_manager')) && (
+        {(roles.includes('halacha_rabbi') || roles.includes('rabbis_manager') || !!appUser?.kehilaRabbiId) && (
           <MenuRow icon="file-tray-full-outline" label={tr("תיבת השאלות (שו\"ת)")} color={Colors.primary}
             onPress={() => openManage('ShutInbox')} />
         )}
         {!!appUser?.homeCityId && managesShutIn(appUser, appUser.homeCityId) && (
           <MenuRow icon="calendar-outline" label={tr("הגדרות מדור השו\"ת")} color={Colors.primary}
             onPress={() => openManage('ManageShut')} />
+        )}
+        {isSuperAdmin(appUser) && (
+          <MenuRow icon="globe-outline" label={tr("שו\"ת – צוות הרבנים של קהילה")} color={Colors.primary}
+            onPress={() => openManage('ManageShut', { desk: 'kehila' })} />
         )}
         {(roles.includes('eruv_manager') || canManageContent) && (
           <MenuRow icon="shield-outline" label={tr("ניהול עירוב")} color={Colors.goldDeep}

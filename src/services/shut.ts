@@ -1,15 +1,22 @@
 import {
-  collection, doc, onSnapshot, query, updateDoc, where, Timestamp,
+  collection, doc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, Timestamp, deleteField,
 } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import app, { db } from './firebase';
-import { AppUser, HalachaQuestion, ShutEntry, ShutMinhag, ShutSettings } from '../types';
+import {
+  AppUser, HalachaQuestion, ShutAskerDisplay, ShutEntry, ShutNationalConfig, ShutSettings, ShutTopic,
+} from '../types';
 
 /**
  * The שו"ת section. Questions are read here and changed only through the
  * server (functions/src/shut.ts), which routes them by topic and shift and
- * sends the notifications. See docs/shut-plan.md.
+ * sends the notifications. See docs/shut-plan.md and docs/shut-national-plan.md.
+ *
+ * A desk is a city that switched the section on (cities/{id}.shutSettings) or
+ * קהילה's national team (config/shut.kehila); KEHILA is the latter's id.
  */
+
+export const KEHILA = 'kehila';
 
 const fns = () => getFunctions(app, 'europe-west1');
 const COL = 'halachaQuestions';
@@ -22,8 +29,14 @@ function fromDoc(id: string, d: Record<string, any>): HalachaQuestion {
     id,
     cityId: d.cityId,
     askerUid: d.askerUid,
+    deskId: d.deskId ?? d.cityId,
+    desks: d.desks ?? [d.cityId],
     topicId: d.topicId ?? 'other',
     minhag: d.minhag,
+    shitaId: d.shitaId,
+    askerDisplay: d.askerDisplay,
+    parentShutId: d.parentShutId ?? null,
+    answeredDeskId: d.answeredDeskId,
     publishConsent: d.publishConsent !== false,
     status: d.status,
     assignedRabbiId: d.assignedRabbiId ?? null,
@@ -50,9 +63,13 @@ export function subscribeMyQuestions(uid: string, cb: (qs: HalachaQuestion[]) =>
     () => cb([]));
 }
 
-/** Every question in the city — for its answering rabbis and the rabbis_manager. */
-export function subscribeCityQuestions(cityId: string, cb: (qs: HalachaQuestion[]) => void, onError?: (e: Error) => void): () => void {
-  return onSnapshot(query(collection(db, COL), where('cityId', '==', cityId)),
+/**
+ * Every question that went through a desk — a city's (its rabbis and the
+ * rabbis_manager) or קהילה's. The read rule admits by `desks`, so the query
+ * asks by it too.
+ */
+export function subscribeDeskQuestions(deskId: string, cb: (qs: HalachaQuestion[]) => void, onError?: (e: Error) => void): () => void {
+  return onSnapshot(query(collection(db, COL), where('desks', 'array-contains', deskId)),
     (s) => cb(s.docs.map((d) => fromDoc(d.id, d.data())).sort(newestFirst)),
     (e) => { onError?.(e); cb([]); });
 }
@@ -64,15 +81,23 @@ export function subscribeQuestion(id: string, cb: (q: HalachaQuestion | null) =>
 }
 
 export interface AskInput {
+  /** The city the app shows; the server prefers the asker's home city. */
   cityId: string;
+  /** '' with parentShutId: the answer's own topic. */
   topicId: string;
   text: string;
-  minhag: ShutMinhag;
+  /** A tradition from config/shut.shitot, or 'any'. */
+  shitaId: string;
+  askerDisplay: ShutAskerDisplay;
   publishConsent: boolean;
+  /** A follow-up asked on a published answer. */
+  parentShutId?: string;
 }
 
-export async function askQuestion(input: AskInput): Promise<{ id: string; status: string; dueAt: Date | null }> {
-  const call = httpsCallable<AskInput, { id: string; status: string; dueAt: number | null }>(fns(), 'askHalachaQuestion');
+export interface AskResult { id: string; status: string; deskId?: string; dueAt: Date | null }
+
+export async function askQuestion(input: AskInput): Promise<AskResult> {
+  const call = httpsCallable<AskInput, { id: string; status: string; deskId?: string; dueAt: number | null }>(fns(), 'askHalachaQuestion');
   const { data } = await call(input);
   return { ...data, dueAt: data.dueAt ? new Date(data.dueAt) : null };
 }
@@ -81,11 +106,13 @@ export type QuestionAction =
   | { action: 'followUp'; text: string }
   | { action: 'markRead' }
   | { action: 'setConsent'; publishConsent: boolean }
+  | { action: 'setDisplay'; askerDisplay: ShutAskerDisplay }
   | { action: 'claim' }
   | { action: 'answer'; text: string }
-  | { action: 'transfer'; rabbiId: string }
+  /** deskId: KEHILA to pass it to קהילה's team; absent = the question's desk. */
+  | { action: 'transfer'; rabbiId: string; deskId?: string }
   | { action: 'setTopic'; topicId: string }
-  | { action: 'publish'; question: string; answer: string; topicIds: string[]; tags: string[] }
+  | { action: 'publish'; question: string; answer: string; topicIds: string[]; tags: string[]; askerDisplay?: ShutAskerDisplay }
   | { action: 'unpublish' };
 
 export async function questionAction(questionId: string, a: QuestionAction): Promise<void> {
@@ -99,17 +126,21 @@ function entryFromDoc(id: string, d: Record<string, any>): ShutEntry {
     id, cityId: d.cityId, question: d.question ?? '', answer: d.answer ?? '',
     topicIds: d.topicIds ?? [], topicNames: d.topicNames ?? [], tags: d.tags ?? [],
     rabbiId: d.rabbiId ?? '', rabbiName: d.rabbiName ?? '',
+    cityName: d.cityName ?? '', askerLabel: d.askerLabel ?? '',
+    askerDisplay: d.askerDisplay, rabbiDisplay: d.rabbiDisplay,
+    shitaId: d.shitaId ?? null, shitaName: d.shitaName ?? null,
+    deskId: d.deskId ?? d.cityId, deskLabel: d.deskLabel ?? '', parentId: d.parentId ?? null,
     publishedAt: toDate(d.publishedAt) ?? new Date(0),
   };
 }
 
 /**
- * The city's whole archive, newest first. Loaded whole and searched on the
- * device (utils/shutSearch): Firestore has no text search, and a city's
- * archive is hundreds to a few thousand short entries.
+ * The whole archive, every city's, newest first. Loaded whole and searched on
+ * the device (utils/shutSearch): Firestore has no text search, and the archive
+ * is a few thousand short entries. Past that, phase D's server search takes over.
  */
-export function subscribeShutEntries(cityId: string, cb: (es: ShutEntry[]) => void): () => void {
-  return onSnapshot(query(collection(db, 'shut'), where('cityId', '==', cityId)),
+export function subscribeShutEntries(cb: (es: ShutEntry[]) => void): () => void {
+  return onSnapshot(collection(db, 'shut'),
     (s) => cb(s.docs.map((d) => entryFromDoc(d.id, d.data()))
       .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())),
     () => cb([]));
@@ -127,19 +158,79 @@ export const EMPTY_SHUT_SETTINGS: ShutSettings = {
   enabled: false, targetMinutes: 120, topics: [], rabbis: [], schedule: [],
 };
 
-/** A starting list for a city that has none; the manager edits it freely. */
-export const DEFAULT_TOPICS = [
-  'שבת', 'כשרות ובשר וחלב', 'תפילה וברכות', 'מועדים', 'טהרת המשפחה', 'אבלות',
-  'בין אדם לחברו וממונות', 'חינוך ומשפחה',
-];
+export const EMPTY_SHUT_CONFIG: ShutNationalConfig = {
+  topics: [], shitot: [], kehilaRabbis: [], kehila: EMPTY_SHUT_SETTINGS,
+};
 
-export async function saveShutSettings(cityId: string, settings: ShutSettings): Promise<void> {
-  // Firestore refuses undefined; drop the optional fields that are empty.
-  // The map replaces the stored one whole, so a key left out is gone; a
-  // deleteField() inside it would be refused (only top-level keys may hold one).
+function configFromDoc(d: Record<string, any> | undefined): ShutNationalConfig {
+  return {
+    topics: d?.topics ?? [], shitot: d?.shitot ?? [], kehilaRabbis: d?.kehilaRabbis ?? [],
+    kehila: { ...EMPTY_SHUT_SETTINGS, ...(d?.kehila ?? {}) },
+  };
+}
+
+/** config/shut: the national topics and traditions, and קהילה's desk. Public. */
+export function subscribeShutConfig(cb: (c: ShutNationalConfig) => void): () => void {
+  return onSnapshot(doc(db, 'config', 'shut'), (s) => cb(configFromDoc(s.data())), () => cb(EMPTY_SHUT_CONFIG));
+}
+
+/** Firestore refuses undefined; a desk's map is stored whole, so drop empty optional keys. */
+function cleanSettings(settings: ShutSettings): ShutSettings {
   const clean = JSON.parse(JSON.stringify(settings)) as ShutSettings;
   if (!clean.fallbackRabbiId) delete clean.fallbackRabbiId;
-  await updateDoc(doc(db, 'cities', cityId), { shutSettings: clean });
+  return clean;
+}
+
+export async function saveShutSettings(cityId: string, settings: ShutSettings): Promise<void> {
+  // The map replaces the stored one whole, so a key left out is gone; a
+  // deleteField() inside it would be refused (only top-level keys may hold one).
+  // Topics are national now (config/shut): a city keeps none of its own.
+  await updateDoc(doc(db, 'cities', cityId), { shutSettings: { ...cleanSettings(settings), topics: [] } });
+}
+
+/** The super_admin's save of config/shut (the rule allows only these keys). */
+export async function saveShutConfig(cfg: ShutNationalConfig, uid: string): Promise<void> {
+  const clean = JSON.parse(JSON.stringify(cfg)) as ShutNationalConfig;
+  await setDoc(doc(db, 'config', 'shut'), {
+    topics: clean.topics, shitot: clean.shitot, kehilaRabbis: clean.kehilaRabbis,
+    kehila: { ...cleanSettings(clean.kehila), topics: [] },
+    updatedAt: serverTimestamp(), updatedBy: uid,
+  });
+}
+
+/** The accounts that answer as קהילה's rabbis. */
+export async function getKehilaRabbiAccounts(): Promise<AppUser[]> {
+  const snap = await getDocs(query(collection(db, 'users'), where('kehilaRabbiId', '!=', '')));
+  return snap.docs.map((d) => ({ ...d.data(), uid: d.id }) as AppUser);
+}
+
+/** Makes an account answer as one of קהילה's rabbis, or stops it. A super_admin only. */
+export async function linkKehilaRabbi(uid: string, rabbiId: string | null): Promise<void> {
+  await updateDoc(doc(db, 'users', uid), { kehilaRabbiId: rabbiId ?? deleteField() });
+}
+
+/** The desks an account answers or manages at: its city's, and קהילה's. */
+export function myShutDesks(user: AppUser | null | undefined, readsCity: boolean): { deskId: string; rabbiId?: string }[] {
+  const out: { deskId: string; rabbiId?: string }[] = [];
+  if (readsCity && user?.homeCityId) out.push({ deskId: user.homeCityId, rabbiId: user.halachaRabbiIds?.[0] });
+  if (user?.kehilaRabbiId) out.push({ deskId: KEHILA, rabbiId: user.kehilaRabbiId });
+  return out;
+}
+
+export const topicById = (topics: ShutTopic[] | undefined, id: string) => topics?.find((t) => t.id === id);
+
+const DISPLAY_RANK: Record<ShutAskerDisplay, number> = { anon: 0, initials: 1, name: 2 };
+/** The more private of two choices — what is published. */
+export const leastDisplay = (a: ShutAskerDisplay, b: ShutAskerDisplay) => (DISPLAY_RANK[a] <= DISPLAY_RANK[b] ? a : b);
+
+/** As the server writes it (askerLabel in functions/src/shut.ts): "יצחק כ. מנתיבות". */
+export function askerLabelPreview(displayName: string, cityName: string, display: ShutAskerDisplay): string {
+  if (display === 'anon') return '';
+  const parts = displayName.split(/\s+/).filter((p) => p && !p.includes('@'));
+  if (!parts.length) return '';
+  const from = cityName ? ` מ${cityName}` : '';
+  if (display === 'initials') return `${parts.map((p) => `${p[0]}.`).join('')}${from}`;
+  return `${parts[0]}${parts.length > 1 ? ` ${parts[parts.length - 1][0]}.` : ''}${from}`;
 }
 
 /**

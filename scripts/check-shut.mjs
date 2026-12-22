@@ -29,7 +29,10 @@
  *      taking consent back removes it; without consent it cannot be published
  *   6. a follow-up asked on a published answer goes straight to the rabbi who
  *      wrote it, and is published under it
- *   7. (without --quick) an overdue question moves to the shift's backup, and
+ *   7. the app's own reads and writes pass the rules: a desk's inbox query
+ *      (by desks), and a super_admin saving config/shut and linking a קהילה
+ *      rabbi — but not themselves, and nobody else may do either
+ *   8. (without --quick) an overdue question moves to the shift's backup, and
  *      an overdue follow-up on an answer moves on to קהילה
  */
 import { initializeApp, cert } from 'firebase-admin/app';
@@ -90,6 +93,41 @@ const refused = (p) => p.then(() => false, () => true);
 /** HTTP status of reading a document as this account (null = signed out). */
 async function readAs(who, path) {
   const res = await fetch(`${FS}/${path}`, { headers: who ? { Authorization: `Bearer ${who.token}` } : {} });
+  return res.status;
+}
+
+/** A collection query as this account, through the REST API (as the app's SDK sends it). */
+async function queryAs(who, collectionId, field, op, value) {
+  const res = await fetch(`${FS}:runQuery`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${who.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: {
+      from: [{ collectionId }],
+      where: { fieldFilter: { field: { fieldPath: field }, op, value: { stringValue: value } } },
+    } }),
+  });
+  const body = await res.json().catch(() => null);
+  return { status: res.status, ids: res.status === 200 ? body.filter((r) => r.document).map((r) => r.document.name.split('/').pop()) : [] };
+}
+
+/** A JS value in the REST API's typed form. */
+function toValue(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === 'string') return { stringValue: v };
+  if (v instanceof Date) return { timestampValue: v.toISOString() };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(toValue) } };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toValue(x)])) } };
+}
+/** Writes fields of a document as this account; mask = only those fields. HTTP status. */
+async function writeAs(who, path, fields, mask) {
+  const qs = mask ? `?${Object.keys(fields).map((f) => `updateMask.fieldPaths=${f}`).join('&')}` : '';
+  const res = await fetch(`${FS}/${path}${qs}`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${who.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields: Object.fromEntries(Object.entries(fields).map(([k, x]) => [k, toValue(x)])) }),
+  });
   return res.status;
 }
 
@@ -298,9 +336,33 @@ try {
   await call(asker, 'halachaQuestionAction', { questionId: kashQ.id, action: 'setConsent', publishConsent: false });
   check('taking consent back removes the entry', !(await db.collection('shut').doc(pub.id).get()).exists);
 
-  // ── 7. Escalation ────────────────────────────────────────────────────────
+  // ── 7. The app's own reads and writes ────────────────────────────────────
+  console.log('\n7. the app\'s queries and the super_admin\'s settings');
+  const cityInbox = await queryAs(kollel, 'halachaQuestions', 'desks', 'ARRAY_CONTAINS', CITY);
+  check('a city rabbi\'s inbox query is allowed and finds the city\'s questions',
+    cityInbox.status === 200 && cityInbox.ids.includes(shab.id) && cityInbox.ids.includes(avel.id), `${cityInbox.status}, ${cityInbox.ids.length}`);
+  check('…including one it passed on to קהילה', cityInbox.ids.includes(avel.id));
+  const kInbox = await queryAs(kgen, 'halachaQuestions', 'desks', 'ARRAY_CONTAINS', 'kehila');
+  check('a קהילה rabbi\'s inbox query is allowed and finds קהילה\'s',
+    kInbox.status === 200 && kInbox.ids.includes(fromBare.id) && !kInbox.ids.includes(shab.id), `${kInbox.status}, ${kInbox.ids.length}`);
+  check('a city rabbi cannot list קהילה\'s questions', (await queryAs(rav, 'halachaQuestions', 'desks', 'ARRAY_CONTAINS', 'kehila')).status === 403);
+  check('a resident cannot list the city\'s', (await queryAs(outsider, 'halachaQuestions', 'desks', 'ARRAY_CONTAINS', CITY)).status === 403);
+
+  const sup = await account('super', { role: 'super_admin', roles: ['super_admin'] });
+  const live = (await configRef.get()).data();
+  const cfgFields = { topics: live.topics, shitot: live.shitot, kehilaRabbis: live.kehilaRabbis, kehila: live.kehila, updatedAt: new Date(), updatedBy: sup.uid };
+  check('a super_admin saves config/shut as the app does', await writeAs(sup, 'config/shut', cfgFields) === 200);
+  check('…with no other keys', await writeAs(sup, 'config/shut', { ...cfgFields, extra: 1 }) === 403);
+  check('a city admin cannot', await writeAs(kollel, 'config/shut', cfgFields) === 403);
+  check('a super_admin links a קהילה rabbi', await writeAs(sup, `users/${outsider.uid}`, { kehilaRabbiId: K_GEN }, true) === 200);
+  check('…but not their own account', await writeAs(sup, `users/${sup.uid}`, { kehilaRabbiId: K_GEN }, true) === 403);
+  check('nobody links themselves', await writeAs(outsider, `users/${outsider.uid}`, { kehilaRabbiId: K_ASH }, true) === 403);
+  const linked = await queryAs(sup, 'users', 'kehilaRabbiId', 'NOT_EQUAL', '');
+  check('the super_admin lists the linked accounts', linked.status === 200 && linked.ids.includes(outsider.uid), `${linked.status}`);
+
+  // ── 8. Escalation ────────────────────────────────────────────────────────
   if (!QUICK) {
-    console.log('\n7. escalation (waiting for shutTick, up to 6 minutes)');
+    console.log('\n8. escalation (waiting for shutTick, up to 6 minutes)');
     const chain2 = await ask(bare, '', 'שאלת המשך שהרב לא יספיק לענות עליה', { parentShutId: pubChain.id });
     check('a second follow-up also goes to the rabbi who answered', (await q(chain2.id)).assignedRabbiId === 'council');
     const past = Timestamp.fromMillis(Date.now() - 60_000);

@@ -821,6 +821,9 @@ export interface ShutEntry {
   cityName?: string;
   /** "יצחק כ. מנתיבות" — '' when the asker is anonymous. */
   askerLabel?: string;
+  /** How the asker is shown, and the rabbi's choice that may have narrowed it. */
+  askerDisplay?: ShutAskerDisplay;
+  rabbiDisplay?: ShutAskerDisplay;
   shitaId?: string | null;
   shitaName?: string | null;
   /** Who answered: a city's desk or 'kehila', with its name. */
