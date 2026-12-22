@@ -22,6 +22,7 @@ const dict: Record<string, string> = {
   "מס׳": "N.º",
   "הרחוב לא ברשימת הרחובות הרשמית — בחרו רחוב מהרשימה": "Esta calle no está en la lista oficial — elija una calle de la lista",
   "אישור": "Aceptar",
+  "האפליקציה עודכנה": "La aplicación se ha actualizado",
   "קהילה": "Comunidad",
   "כל מה שיהודי צריך": "Todo lo que un judío necesita",
   "מהדרין": "Mehadrín",
