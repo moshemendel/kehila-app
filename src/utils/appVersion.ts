@@ -6,16 +6,18 @@
  *
  *   {
  *     android:       { minBuild: 17, latestBuild: 18, message: '…' },   // everyone
- *     androidGroups: { beta: { latestBuild: 19 }, test: { latestBuild: 20, message: '…' } },
+ *     androidGroups: { internal: { latestBuild: 21, message: '…' }, closed: { latestBuild: 20 }, open: { latestBuild: 19 } },
  *   }
  *
- * `android` is what the store's production track offers, and all that builds
- * before the groups read. A group's number is what its Play testing track
- * offers. An account is put in a group (users/{uid}.releaseGroup) from the
- * console, and the groups nest the way the tracks do: a tester is also in the
- * beta, and everyone is in production. So an account is offered the newest
- * build among the groups it is in, and a group left behind production never
- * holds its members back.
+ * The groups are the Play testing tracks, and every build passes through them
+ * in order (docs/release-protocol.md): internal → closed → open → production.
+ * `android` is what the production track offers, and all that builds before
+ * the groups read. A group's number is what its track offers. An account is
+ * put in a group (users/{uid}.releaseGroup) from the console, and the groups
+ * nest the way the pipeline does: an internal tester also sees what closed and
+ * open testing have, and everyone is in production. So an account is offered
+ * the newest build among the groups it is in, and a group left behind
+ * production never holds its members back.
  *
  * Only production has a minimum. Blocking is for builds nobody may keep, and
  * that is decided for everyone at once.
@@ -36,13 +38,14 @@ export type UpdateStatus =
       testing?: boolean;
     };
 
-export const RELEASE_GROUPS = ['test', 'beta'] as const;
+export const RELEASE_GROUPS = ['internal', 'closed', 'open'] as const;
 export type ReleaseGroup = (typeof RELEASE_GROUPS)[number];
 
 /** The groups an account in `group` belongs to, most specific first. */
 const GROUP_CHAIN: Record<ReleaseGroup, ReleaseGroup[]> = {
-  test: ['test', 'beta'],
-  beta: ['beta'],
+  internal: ['internal', 'closed', 'open'],
+  closed: ['closed', 'open'],
+  open: ['open'],
 };
 
 export function toReleaseGroup(value: unknown): ReleaseGroup | null {
