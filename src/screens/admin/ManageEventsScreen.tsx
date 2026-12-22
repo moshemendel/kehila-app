@@ -10,6 +10,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import TimePicker from '../../components/TimePicker';
 import LocationPicker from '../../components/LocationPicker';
 import { Ionicons } from '@expo/vector-icons';
+import LocationLine from '../../components/LocationLine';
 import { Colors, Spacing, Radius, Shadow } from '../../utils/theme';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useEvents } from '../../hooks/useEvents';
@@ -590,7 +591,7 @@ export default function ManageEventsScreen() {
                             )}
                           </View>
                           <Text style={styles.eventDate}>{formatEventDate(ev.startDate)}</Text>
-                          {ev.location && <Text style={styles.eventMeta}>📍 {ev.location}</Text>}
+                          {ev.location && <LocationLine style={styles.eventMeta}>{ev.location}</LocationLine>}
                         </View>
                         <TouchableOpacity onPress={() => handleSendPush(ev)} style={styles.deleteBtn} hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}>
                           <Ionicons name="notifications-outline" size={18} color={Colors.events} />
@@ -628,11 +629,11 @@ export default function ManageEventsScreen() {
                       <View style={styles.eventInfo}>
                         <Text style={styles.eventTitle} numberOfLines={1}>{ev.title}</Text>
                         <Text style={styles.eventDate}>{formatEventDate(ev.startDate)}</Text>
-                        <Text style={styles.pendingSyn}>📍 {ev.synagogueName ?? ev.synagogueId}</Text>
+                        <LocationLine style={styles.pendingSyn}>{ev.synagogueName ?? ev.synagogueId}</LocationLine>
                         <Text style={styles.pendingBy}>הוגש על-ידי: {ev.submittedByName ?? ev.submittedBy}</Text>
                       </View>
                     </View>
-                    {!!ev.location && <Text style={styles.eventMeta}>📍 {ev.location}</Text>}
+                    {!!ev.location && <LocationLine style={styles.eventMeta}>{ev.location}</LocationLine>}
                     <View style={styles.pendingActions}>
                       <TouchableOpacity style={styles.rejectBtn} onPress={() => handleReject(ev)}>
                         <Ionicons name="close-circle-outline" size={16} color={Colors.danger} />
@@ -667,7 +668,7 @@ export default function ManageEventsScreen() {
                         <View style={styles.eventInfo}>
                           <Text style={styles.eventTitle} numberOfLines={1}>{ev.title}</Text>
                           <Text style={styles.eventDate}>{formatEventDate(ev.startDate)}</Text>
-                          {ev.location && <Text style={styles.eventMeta}>📍 {ev.location}</Text>}
+                          {ev.location && <LocationLine style={styles.eventMeta}>{ev.location}</LocationLine>}
                         </View>
                         <TouchableOpacity onPress={() => handleSendPush(ev)} style={styles.deleteBtn} hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}>
                           <Ionicons name="notifications-outline" size={18} color={Colors.events} />

@@ -737,7 +737,6 @@ const dict: Record<string, string> = {
   "לא פעיל — מוסתר מהרשימה הציבורית": "Inactive — hidden from the public list",
   "כדי להוסיף גמ\"ח יש להתחבר עם חשבון.": "To add a gemach, sign in with an account.",
   "גמ\"ח": "Gemach",
-  "גמילות חסדים · 📍 {{name}}": "Gemilut Chasadim · 📍 {{name}}",
   "גמילות חסדים": "Gemilut Chasadim",
   "הוסף גמ\"ח": "Add gemach",
   "אין גמ\"חים כאן עדיין": "No gemachim here yet",

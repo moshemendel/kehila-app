@@ -744,7 +744,8 @@ const s = StyleSheet.create({
   synAddr:      { flex: 1, fontSize: 11, color: Colors.textMuted },
   distTxt:      { fontSize: 11, fontWeight: '700', color: Colors.primary },
 
-  cardBottom:   { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
+  // Wraps: time + countdown + a reach badge run wider than a phone card.
+  cardBottom:   { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6, marginTop: 2 },
   timeText:     { fontSize: 22, fontWeight: '800', letterSpacing: 0.5 },
   countdownBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.full, backgroundColor: Colors.background, borderWidth: 1, borderColor: Colors.border },
   countdownTxt: { fontSize: 12, color: Colors.textSecondary, fontWeight: '600' },

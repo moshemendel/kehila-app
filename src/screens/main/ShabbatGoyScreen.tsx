@@ -4,6 +4,7 @@ import {
   TouchableOpacity, TextInput, ActivityIndicator, Linking, Switch,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import LocationLine from '../../components/LocationLine';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { collection, query, where, onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -48,7 +49,7 @@ function GoyCard({ item }: { item: ShabbatGoy }) {
   return (
     <View style={s.card}>
       <Text style={s.cardName}>{item.name}</Text>
-      {!!item.area && <Text style={s.cardMeta}>📍 {item.area}</Text>}
+      {!!item.area && <LocationLine style={s.cardMeta}>{item.area}</LocationLine>}
       {!!item.notes && <Text style={s.cardNotes}>{item.notes}</Text>}
       {/* Shown, not dialled for you: on Shabbat the call itself is the question. */}
       <TouchableOpacity style={s.callBtn} onPress={() => Linking.openURL(`tel:${item.phone}`)} activeOpacity={0.75}>

@@ -737,7 +737,6 @@ const dict: Record<string, string> = {
   "לא פעיל — מוסתר מהרשימה הציבורית": "Inactivo — oculto de la lista pública",
   "כדי להוסיף גמ\"ח יש להתחבר עם חשבון.": "Para añadir un gemaj, inicie sesión con una cuenta.",
   "גמ\"ח": "Gemaj",
-  "גמילות חסדים · 📍 {{name}}": "Guemilut Jasadim · 📍 {{name}}",
   "גמילות חסדים": "Guemilut Jasadim",
   "הוסף גמ\"ח": "Añadir gemaj",
   "אין גמ\"חים כאן עדיין": "Aún no hay gemajim aquí",
