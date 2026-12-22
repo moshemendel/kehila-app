@@ -116,6 +116,9 @@ export interface AppUser {
   /** halacha_rabbi: which entry of City.halachaRabbis this account is. One
    *  entry in practice; an array so the users rule's delegates() fits it. */
   halachaRabbiIds?: string[];
+  /** The rabbi of קהילה's national שו"ת team this account answers as (config/shut
+   *  .kehilaRabbis). Set only by a super_admin. */
+  kehilaRabbiId?: string;
   createdAt: Date;
   /** Stamped about once a day by touchLastActive(); the console counts MAU and retention from it. */
   lastActiveAt?: Date;
@@ -702,11 +705,19 @@ export interface ShutTopic {
   sensitive?: boolean;
 }
 
-/** Which topics a rabbi on City.halachaRabbis answers. */
+/** A halachic tradition an asker may ask by (config/shut.shitot). */
+export interface ShutShita {
+  id: string;
+  name: string;
+}
+
+/** Which topics a rabbi on a desk's list answers, and by which traditions. */
 export interface ShutRabbi {
   rabbiId: string;
   /** 'all' = every topic, and the catch-all for topics nobody else covers. */
   topicIds: string[] | 'all';
+  /** The traditions the rabbi rules by; absent or empty = a general rabbi. */
+  shitaIds?: string[];
 }
 
 /** One weekly shift. Times are Israel local, "HH:mm", from < to. */
@@ -723,10 +734,13 @@ export interface ShutShift {
   topicIds?: string[];
 }
 
+/** One desk's settings: a city's (City.shutSettings) or קהילה's (config/shut.kehila). */
 export interface ShutSettings {
   enabled: boolean;
   /** How long a rabbi has to answer before the question moves on. */
   targetMinutes: number;
+  /** Ignored by the server since the national list: config/shut.topics is the
+   *  one every desk uses. The app's settings screen moves to it in phase B. */
   topics: ShutTopic[];
   rabbis: ShutRabbi[];
   /** Empty = every rabbi with an account is on duty at all hours but Shabbat. */
@@ -747,14 +761,37 @@ export interface ShutMessage {
 
 export type HalachaQuestionStatus = 'waiting' | 'assigned' | 'answered';
 
-/** halachaQuestions/{id} — private to the asker and the city's rabbis.
- *  Written only by the server (functions/src/shut.ts). */
+/** config/shut — the national side of the section, edited by a super_admin. */
+export interface ShutNationalConfig {
+  /** Every desk's topics, and the archive's. */
+  topics: ShutTopic[];
+  shitot: ShutShita[];
+  /** קהילה's own rabbis (the national team). */
+  kehilaRabbis: { id: string; name: string; role?: string }[];
+  kehila: ShutSettings;
+}
+
+/** How the asker is named on a published answer. */
+export type ShutAskerDisplay = 'name' | 'initials' | 'anon';
+
+/** halachaQuestions/{id} — private to the asker and the rabbis of the desks
+ *  it went through. Written only by the server (functions/src/shut.ts). */
 export interface HalachaQuestion {
   id: string;
+  /** The asker's home city when they asked ('' if none). */
   cityId: string;
+  /** The desk holding it now: a city id or 'kehila'; and every desk it was at. */
+  deskId?: string;
+  desks?: string[];
   askerUid: string;
   topicId: string;
+  /** Before the shitot list; new questions carry shitaId. */
   minhag?: ShutMinhag;
+  shitaId?: string;
+  askerDisplay?: ShutAskerDisplay;
+  /** A follow-up asked on a published answer. */
+  parentShutId?: string | null;
+  answeredDeskId?: string;
   publishConsent: boolean;
   status: HalachaQuestionStatus;
   assignedRabbiId: string | null;
@@ -775,11 +812,22 @@ export interface HalachaQuestion {
   lastActivityAt: Date;
 }
 
-/** shut/{id} — the public archive. The rabbi's own wording of the question,
- *  with nothing that leads back to the asker. */
+/** shut/{id} — the public archive, shared by every city. The rabbi's own
+ *  wording of the question; the asker only as they chose to be named. */
 export interface ShutEntry {
   id: string;
+  /** The asker's city, and its name as it was. */
   cityId: string;
+  cityName?: string;
+  /** "יצחק כ. מנתיבות" — '' when the asker is anonymous. */
+  askerLabel?: string;
+  shitaId?: string | null;
+  shitaName?: string | null;
+  /** Who answered: a city's desk or 'kehila', with its name. */
+  deskId?: string;
+  deskLabel?: string;
+  /** The answer this one follows up on. */
+  parentId?: string | null;
   question: string;
   answer: string;
   topicIds: string[];
