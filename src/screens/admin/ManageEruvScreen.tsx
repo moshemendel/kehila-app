@@ -8,6 +8,7 @@ import { AppAlert as Alert } from '../../components/AppAlert';
 
 import MapView, { Polygon, Marker, MapPressEvent, Region } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
+import LocationLine from '../../components/LocationLine';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEruvStatuses, useEruvReports } from '../../hooks/useEruv';
@@ -827,7 +828,7 @@ export default function ManageEruvScreen() {
                       <Text style={s.reportDesc}>{r.description}</Text>
                       {r.imageUrl ? <Image source={{ uri: r.imageUrl }} style={s.reportImage} resizeMode="cover" /> : null}
                       {r.userLocation ? (
-                        <Text style={s.reportCoords}>📍 {r.userLocation.latitude.toFixed(5)}, {r.userLocation.longitude.toFixed(5)}</Text>
+                        <LocationLine style={s.reportCoords}>{r.userLocation.latitude.toFixed(5)}, {r.userLocation.longitude.toFixed(5)}</LocationLine>
                       ) : null}
                       <TouchableOpacity style={s.resolveBtn} onPress={() => handleResolve(r.id)}>
                         <Ionicons name="checkmark-outline" size={16} color={Colors.success} />

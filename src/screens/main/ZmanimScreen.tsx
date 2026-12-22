@@ -115,7 +115,8 @@ export default function ZmanimScreen() {
       <ScreenHeader
         color={Colors.primary}
         title={t('zman.screenTitle')}
-        subtitle={`📍 ${locationName}`}
+        subtitle={locationName}
+        subtitleIcon="location-outline"
         actions={
           /* While the method is locked the gear still shows, and explains why
               the method can't be changed yet. */

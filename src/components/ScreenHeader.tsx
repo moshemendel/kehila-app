@@ -32,6 +32,8 @@ interface Props {
   title: string;
   titleSuffix?: string;
   subtitle?: string;
+  /** Icon before the subtitle — `location-outline` for a place, as on Home. */
+  subtitleIcon?: keyof typeof Ionicons.glyphMap;
   actions?: React.ReactNode;
   onBack?: () => void;
   children?: React.ReactNode;
@@ -39,7 +41,7 @@ interface Props {
 }
 
 export default function ScreenHeader({
-  color, title, titleSuffix, subtitle, actions, onBack, children, style,
+  color, title, titleSuffix, subtitle, subtitleIcon, actions, onBack, children, style,
 }: Props) {
   const { top } = useSafeAreaInsets();
   const navigation = useContext(NavigationContext);
@@ -64,7 +66,14 @@ export default function ScreenHeader({
             {title}
             {titleSuffix ? <Text style={s.titleSuffix}>{`  ${titleSuffix}`}</Text> : null}
           </Text>
-          {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
+          {subtitle ? (
+            subtitleIcon ? (
+              <View style={s.subtitleRow}>
+                <Ionicons name={subtitleIcon} size={14} color="rgba(255,255,255,0.95)" />
+                <Text style={[s.subtitle, s.subtitleInRow]}>{subtitle}</Text>
+              </View>
+            ) : <Text style={s.subtitle}>{subtitle}</Text>
+          ) : null}
         </View>
         {actions ? <View style={s.actions}>{actions}</View> : null}
       </View>
@@ -97,6 +106,8 @@ const s = StyleSheet.create({
   title:       { fontSize: HEADER_TITLE_SIZE, fontWeight: '800', color: Colors.white },
   titleSuffix: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.75)' },
   subtitle:    { fontSize: 14, color: 'rgba(255,255,255,0.92)', marginTop: 2 },
+  subtitleRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  subtitleInRow: { marginTop: 0, flexShrink: 1 },
   actions:     { flexDirection: 'row', gap: 8, paddingBottom: 2 },
   back: {
     width: 36, height: 36, borderRadius: 18, marginBottom: 2,

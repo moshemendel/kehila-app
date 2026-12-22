@@ -39,5 +39,8 @@ const s = StyleSheet.create({
     borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border,
   },
   image: { width: 64, height: 64 },
-  title: { fontSize: 15, fontWeight: '800', color: Colors.text, textAlign: 'center' },
+  // Full width, not shrink-wrapped: Android (Samsung especially) measures heavy
+  // text a little narrow, the last word wraps to a line it gave no height to,
+  // and "ברכות השחר" showed as "ברכות".
+  title: { width: '100%', fontSize: 15, fontWeight: '800', color: Colors.text, textAlign: 'center' },
 });

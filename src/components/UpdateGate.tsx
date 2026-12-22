@@ -4,6 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppAlert as Alert } from './AppAlert';
 import { watchUpdateStatus, openStorePage } from '../services/appUpdate';
 import { watchInstallReport } from '../services/installReport';
+import { showWhatsNewOnce } from '../services/whatsNew';
+import { watchOtaUpdates } from '../services/otaUpdate';
 import { UpdateStatus } from '../utils/appVersion';
 import { Colors, Spacing, Radius } from '../utils/theme';
 import { tr } from '../i18n/tr';
@@ -38,6 +40,8 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
 
   useEffect(() => watchUpdateStatus(setStatus), []);
   useEffect(() => watchInstallReport(), []);
+  useEffect(() => { showWhatsNewOnce(); }, []);
+  useEffect(() => watchOtaUpdates(), []);
 
   const latestBuild = status.kind === 'recommended' ? status.latestBuild : null;
   const message = status.kind === 'none' ? undefined : status.message;

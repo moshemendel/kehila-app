@@ -9,6 +9,7 @@ import { AppAlert as Alert } from '../../components/AppAlert';
 import ScreenHeader, { HeaderButton } from '../../components/ScreenHeader';
 import FilterBar from '../../components/FilterBar';
 import { Ionicons } from '@expo/vector-icons';
+import LocationLine from '../../components/LocationLine';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
@@ -16,7 +17,6 @@ import { db } from '../../services/firebase';
 import { Colors, Spacing, Radius, Shadow, CardShell } from '../../utils/theme';
 import { useGemachs } from '../../hooks/useGemachs';
 import { useCityId } from '../../hooks/useCityId';
-import { useCity } from '../../hooks/useCity';
 import { useAuth } from '../../context/AuthContext';
 import { Gemach, GemachCategory } from '../../types';
 import GemachEditModal from '../../components/GemachEditModal';
@@ -60,7 +60,7 @@ function GemachCard({ item, isOwn, onEdit }: { item: Gemach; isOwn: boolean; onE
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {!!item.neighborhood && (
-            <Text style={s.neighborhood}>📍 {item.neighborhood}</Text>
+            <LocationLine style={s.neighborhood}>{item.neighborhood}</LocationLine>
           )}
           {isOwn ? (
             <TouchableOpacity onPress={onEdit} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -115,7 +115,6 @@ export default function GemachScreen() {
   const navigation = useNavigation();
   const { top, bottom } = useSafeAreaInsets();
   const cityId = useCityId();
-  const { city } = useCity(cityId);
   const { firebaseUser, isGuest } = useAuth();
   const uid = firebaseUser?.uid;
   const { gemachs, loading } = useGemachs(cityId);
@@ -173,7 +172,7 @@ export default function GemachScreen() {
       <ScreenHeader
         color={Colors.gemachDeep}
         title={tr("גמ\"ח")}
-        subtitle={city ? tr("גמילות חסדים · 📍 {{name}}", { name: city.name }) : tr("גמילות חסדים")}
+        subtitle={tr("גמילות חסדים")}
         actions={<HeaderButton icon="add" onPress={handleAddPress} label={tr("הוסף גמ\"ח")} />}
       />
 
