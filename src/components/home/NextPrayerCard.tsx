@@ -45,7 +45,10 @@ export default function NextPrayerCard({ tick, onLongPress }: HomeCardProps & { 
         const { status } = await Location.getForegroundPermissionsAsync();
         if (status !== 'granted') return;
         const pos = (await Location.getLastKnownPositionAsync({ maxAge: 5 * 60_000 }))
-          ?? await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          ?? await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+            mayShowUserSettingsDialog: false,
+          });
         if (live) setUserLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
       } catch {
         // No distance shown; the card works without it.

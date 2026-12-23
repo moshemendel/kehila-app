@@ -205,7 +205,11 @@ export default function ShiurimScreen() {
       try {
         const { status } = await Location.getForegroundPermissionsAsync();
         if (status !== 'granted') return;
-        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        // Nobody asked for this read, so it must not open Android's "location accuracy" dialog.
+        const pos = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+          mayShowUserSettingsDialog: false,
+        });
         if (live) setUserLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
       } catch { /* distances stay hidden */ }
     })();
