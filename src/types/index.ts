@@ -231,6 +231,9 @@ export interface City {
   zmanimNote?: string;
   /** Which zmanim residents see (keys of ZMANIM_CATALOG); absent = the usual set. */
   zmanimShown?: string[];
+  /** The daily 08:00 notification (utils/dailyReminder.ts). false = the city
+   *  turned it off in the console; absent = on. */
+  dailyReminder?: boolean;
 }
 
 /**

@@ -9,7 +9,8 @@ import { useAreas } from '../hooks/useAreas';
 import { useNotifications } from '../context/NotificationsContext';
 import { useFavorites } from '../context/FavoritesContext';
 import { useAuth } from '../context/AuthContext';
-import { cachedZmanim, synagogueZmanimSettings, zmanimPoint } from '../utils/zmanimProfile';
+import { useZmanimSettings } from '../context/ZmanimSettingsContext';
+import { cachedZmanim, synagogueZmanimSettings, withCityCandles, zmanimPoint } from '../utils/zmanimProfile';
 import {
   schedulePrayerNotifications,
   requestNotificationPermissions,
@@ -36,6 +37,7 @@ export default function PrayerNotificationScheduler() {
   // Re-renders on a language switch, so the registration below is renewed.
   const { i18n } = useTranslation();
   const lang = i18n.language;
+  const { settings: zmanimSettings, citySettings } = useZmanimSettings();
   // Alerts follow where the person lives, not the city they are looking at.
   const pushCityId = appUser?.homeCityId || cityId;
 
@@ -63,6 +65,21 @@ export default function PrayerNotificationScheduler() {
   // The roles, as one stable string: appUser.roles is a fresh array on every
   // profile snapshot, and an effect keyed on it would re-run constantly.
   const rolesKey = (appUser?.roles ?? (appUser?.role ? [appUser.role] : [])).slice().sort().join(',');
+
+  // The daily notification shows the same zmanim as the home screen: the
+  // resident's method with the city's candle lighting. Nothing is touched until
+  // the city has loaded, so an offline launch keeps what is already queued.
+  // In a ref because the registration timer below must call the latest one.
+  const syncDaily = useRef<() => void>(() => {});
+  syncDaily.current = () => {
+    if (IS_EXPO_GO || !city) return;
+    syncDailyReminders({
+      enabled: city.dailyReminder !== false,
+      place: city,
+      settings: withCityCandles(zmanimSettings, citySettings),
+    });
+  };
+  useEffect(() => { syncDaily.current(); }, [city, zmanimSettings, citySettings, lang]);
 
   // Register push token for any logged-in user (registered or guest), independent of prayer scheduling.
   // Runs as soon as we have a uid + cityId — does NOT require synagogue favorites.
@@ -115,7 +132,7 @@ export default function PrayerNotificationScheduler() {
 
       registeredForKey.current = key;
       hasPermission.current = true;
-      syncDailyReminders();
+      syncDaily.current();
       registerPushToken(now.uid, now.cityId, now.role, now.roles ?? [now.role], now.homeAreaId ?? undefined, now.lang);
     }, 3000);
     return () => clearTimeout(timer);
@@ -159,7 +176,7 @@ export default function PrayerNotificationScheduler() {
     const handler = (state: AppStateStatus) => {
       if (state === 'active') {
         reschedule();
-        if (!IS_EXPO_GO) syncDailyReminders();
+        syncDaily.current();
       }
     };
     const sub = AppState.addEventListener('change', handler);
