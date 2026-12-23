@@ -48,11 +48,13 @@ export default function SelichotScreen() {
     setLocLoading(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return;
+      if (status !== 'granted') { setSort('earliest'); return; }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       setUserLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
     } catch {
-      /* keep the earliest-first ordering */
+      // Back to earliest-first. Staying on "closest" would run the effect below
+      // again and reopen the location dialog, endlessly.
+      setSort('earliest');
     } finally {
       setLocLoading(false);
     }
@@ -80,7 +82,11 @@ export default function SelichotScreen() {
       try {
         const { status } = await Location.getForegroundPermissionsAsync();
         if (status !== 'granted') return;
-        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        // Nobody asked for this read, so it must not open Android's "location accuracy" dialog.
+        const pos = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+          mayShowUserSettingsDialog: false,
+        });
         if (live) setUserLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
       } catch {
         // Distances stay hidden; the list still works without them.
