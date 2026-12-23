@@ -8,7 +8,8 @@ import { useCities } from '../hooks/useCities';
 import { useAppForegroundTick } from '../hooks/useAppForegroundTick';
 import { tr } from '../i18n/tr';
 
-const DISMISSED_KEY = '@city_gps_prompt_dismissed_v1';
+/** The last place asked about. The stored name predates saving it on show. */
+const PROMPTED_KEY = '@city_gps_prompt_dismissed_v1';
 
 // Headless — on each app-foreground, silently checks whether the device's GPS
 // location is in a different city than the one currently being browsed, and
@@ -37,7 +38,13 @@ export default function CityGpsPrompt() {
         }
         if (status !== 'granted') return;
 
-        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        // No system dialog asking to turn on Location Accuracy: nobody asked for
+        // this check, and refusing it brings the app back to the foreground,
+        // which would run the check and open the dialog again, endlessly.
+        const pos = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+          mayShowUserSettingsDialog: false,
+        });
         const [place] = await Location.reverseGeocodeAsync(pos.coords);
         const detectedName = (place?.city ?? place?.subregion ?? place?.district ?? '').trim();
         if (!detectedName) return;
@@ -50,29 +57,28 @@ export default function CityGpsPrompt() {
         // Already browsing the detected city — nothing to offer.
         if (match && match.id === currentCityId) return;
 
-        const dismissKey = match ? match.id : `unmatched:${lower}`;
-        if ((await AsyncStorage.getItem(DISMISSED_KEY)) === dismissKey) return;
+        const placeKey = match ? match.id : `unmatched:${lower}`;
+        if ((await AsyncStorage.getItem(PROMPTED_KEY)) === placeKey) return;
+        // Remembered before it is shown, not when a button is pressed: the
+        // alert does not hold this check up, so one that runs while it is open
+        // (the city list refreshed, the app came back) would queue it again,
+        // and closing it by tapping outside presses no button.
+        await AsyncStorage.setItem(PROMPTED_KEY, placeKey);
 
         if (match) {
           Alert.alert(
             tr("שינוי מיקום"),
             tr("שלום! שמנו לב שאתה נמצא ב{{name}}. האם תרצה לראות את המידע עבור העיר הזו?", { name: match.name }),
             [
-              { text: tr("לא תודה"), style: 'cancel', onPress: () => AsyncStorage.setItem(DISMISSED_KEY, dismissKey) },
-              {
-                text: tr("כן, עדכן"),
-                onPress: () => {
-                  AsyncStorage.setItem(DISMISSED_KEY, dismissKey);
-                  switchCity(match.id);
-                },
-              },
+              { text: tr("לא תודה"), style: 'cancel' },
+              { text: tr("כן, עדכן"), onPress: () => switchCity(match.id) },
             ],
           );
         } else {
           Alert.alert(
             tr("שירות עדיין לא זמין"),
             tr("שלום! שמנו לב שאתה נמצא ב{{detectedName}}. לצערנו השירות עדיין לא זמין ב{{detectedName_}}.", { detectedName, detectedName_: detectedName }),
-            [{ text: tr("הבנתי"), onPress: () => AsyncStorage.setItem(DISMISSED_KEY, dismissKey) }],
+            [{ text: tr("הבנתי") }],
           );
         }
       } catch {
