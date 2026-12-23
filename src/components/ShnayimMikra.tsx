@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import JustifiedText from './JustifiedText';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Pressable, Modal, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import ReadingView, { useReadingScale } from './ReadingView';
+import ReadingView, { ReadingHandle, useReadingScale } from './ReadingView';
 import { useStoredState } from '../hooks/useStoredState';
 import TextLoading from './TextLoading';
 import { readText, useText } from '../utils/textFile';
@@ -168,19 +168,23 @@ function Comment({ text, size }: { text: string; size: number }) {
   );
 }
 
-function Verses({ verses, rashi }: { verses: Awaited<ReturnType<typeof versesOf>>['verses']; rashi: boolean }) {
+type Frame = { y: number; height: number };
+
+function Verses({ verses, rashi, onPlace }: {
+  verses: Awaited<ReturnType<typeof versesOf>>['verses']; rashi: boolean; onPlace: (i: number, frame: Frame) => void;
+}) {
   const scale = useReadingScale();
   const mikra = [s.mikra, SERIF, { fontSize: 22 * scale, lineHeight: 42 * scale }];
   return (
     <>
-      {verses.map((v) => (
-        <View key={v.at} style={s.card}>
+      {verses.map((v, i) => (
+        <View key={v.at} style={s.card} onLayout={(e) => onPlace(i, e.nativeEvent.layout)}>
           <Text style={[s.at, { fontSize: 12 * scale }]}>{v.at}</Text>
           <JustifiedText style={mikra}>{v.mikra}</JustifiedText>
           {/* The second reading is set apart, so the reader knows which one this is. */}
           <View style={s.again}><JustifiedText style={mikra}>{v.mikra}</JustifiedText></View>
           <JustifiedText style={[s.targum, SERIF, { fontSize: 19 * scale, lineHeight: 34 * scale }]}>{v.targum}</JustifiedText>
-          {rashi && v.rashi.map((c, i) => <Comment key={i} text={c} size={16 * scale} />)}
+          {rashi && v.rashi.map((c, n) => <Comment key={n} text={c} size={16 * scale} />)}
         </View>
       ))}
     </>
@@ -215,6 +219,16 @@ export default function ShnayimMikra({ nusach }: { nusach: 'edot' | 'ashkenaz' }
   );
   const books = [...new Set(haftarah.map(([id]) => BOOKS.find((b) => b.id === id)!.name))];
   const book = TORAH.find((b) => b.id === parts[0][0])!;
+  // Rashi is added under every verse; the one being read stays where it is.
+  const reading = useRef<ReadingHandle>(null);
+  const frames = useRef<Frame[]>([]);
+  const toggleRashi = () => {
+    const change = () => setRashi(!rashi);
+    if (data?.torah && reading.current) {
+      frames.current.length = Math.min(frames.current.length, data.torah.verses.length);
+      reading.current.keepPlace(frames.current, change);
+    } else change();
+  };
   const openWeeks = () => { setShelf(book.id); setMenu('week'); };
 
   return (
@@ -233,17 +247,17 @@ export default function ShnayimMikra({ nusach }: { nusach: 'edot' | 'ashkenaz' }
           onward={at < labels.length - 1 ? () => setPart(at + 1) : undefined}
         />
         <TouchableOpacity
-          style={[s.chip, s.rashiChip, rashi && s.chipOn]} onPress={() => setRashi(!rashi)} activeOpacity={0.7}
+          style={[s.chip, s.rashiChip, rashi && s.chipOn]} onPress={toggleRashi} activeOpacity={0.7}
           accessibilityRole="button" accessibilityState={{ selected: rashi }}
         >
           <Text style={[s.chipTxt, rashi && s.chipTxtOn]}>רש״י</Text>
         </TouchableOpacity>
       </View>
-      <ReadingView key={`${week}-${at}`} accent={Colors.primary} contentContainerStyle={s.list}>
+      <ReadingView handle={reading} key={`${week}-${at}`} accent={Colors.primary} contentContainerStyle={s.list}>
         {isHaftarah && <Text style={s.name}>{`הפטרת ${name} · ${books.join(', ')}`}</Text>}
         {!data ? <TextLoading failed={failed} />
           : data.haftarah ? <Haftarah verses={data.haftarah} />
-            : <Verses verses={data.torah!.verses} rashi={rashi} />}
+            : <Verses verses={data.torah!.verses} rashi={rashi} onPlace={(i, frame) => { frames.current[i] = frame; }} />}
         {data && at < labels.length - 1 && (
           <View style={s.next}>
             <TouchableOpacity style={s.chip} onPress={() => setPart(at + 1)} activeOpacity={0.7} accessibilityRole="button">

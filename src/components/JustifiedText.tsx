@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Text, View, StyleSheet, StyleProp, TextStyle, ViewStyle, NativeSyntheticEvent, TextLayoutEventData } from 'react-native';
+import { useReadingParagraph } from './ReadingView';
 
 /**
  * A paragraph set like a printed siddur: every line justified to both edges,
@@ -50,6 +51,7 @@ function slice(runs: Run[], from: number, to: number, extra?: StyleProp<TextStyl
 
 export default function JustifiedText({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
   const [layout, setLayout] = useState<{ lines: number; from: number; y: number } | null>(null);
+  const place = useReadingParagraph();
   const runs: Run[] = [];
   const flat = flatten(children, undefined, runs);
   const length = runs.reduce((n, r) => n + r.text.length, 0);
@@ -67,7 +69,7 @@ export default function JustifiedText({ children, style }: { children: React.Rea
   if (!canCut) {
     const single = flat && layout?.lines === 1;
     return (
-      <Text style={[style, { textAlign: single ? 'center' : 'justify' }]} onTextLayout={onTextLayout}>
+      <Text ref={place as React.RefObject<Text>} style={[style, { textAlign: single ? 'center' : 'justify' }]} onTextLayout={onTextLayout}>
         {children}
       </Text>
     );
@@ -92,7 +94,7 @@ export default function JustifiedText({ children, style }: { children: React.Rea
   };
 
   return (
-    <View style={box}>
+    <View ref={place as React.RefObject<View>} style={box}>
       <Text style={[style, { textAlign: 'justify' }, box.flex !== undefined && { flex: undefined }]} onTextLayout={onTextLayout}>
         {slice(runs, 0, layout!.from)}
         {slice(runs, layout!.from, length, HIDDEN)}
