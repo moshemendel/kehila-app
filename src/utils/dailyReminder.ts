@@ -2,16 +2,19 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { JewishCalendar } from 'kosher-zmanim';
 import { tr } from '../i18n/tr';
+import { dailyDigest, type DigestPlace } from './dailyDigest';
+import type { ZmanimSettings } from './zmanim';
 
 /**
- * A general "good morning" notification, once a day, for everyone — guests
+ * A morning notification with the day's own facts (see dailyDigest), for everyone — guests
  * included. The prayer reminders only exist for starred synagogues and only
  * after the master switch is turned on (it defaults off), so a fresh guest got
  * nothing local at all.
  *
  * Queued as a rolling window of dated notifications rather than one repeating
  * trigger so that it can skip Shabbat and yom tov (no notification should
- * arrive when the phone is not supposed to be in use) and can vary the text.
+ * arrive when the phone is not supposed to be in use) and so that each carries
+ * its own day's text. A city can turn it off in the console (City.dailyReminder).
  * The scheduler re-syncs on every foreground resume, so the window rolls
  * forward by itself.
  */
@@ -24,14 +27,6 @@ const WINDOW_DAYS = 7;
 const HOUR = 8;
 const MINUTE = 0;
 
-const MESSAGES: Array<{ title: string; body: string }> = [
-  { get title() { return tr("בוקר טוב 🌅"); }, get body() { return tr("זמני היום, זמני תפילה ועדכוני הקהילה מחכים לך באפליקציה"); } },
-  { get title() { return tr("מה חדש בקהילה?"); }, get body() { return tr("הציצו בהודעות, בשיעורים ובאירועים של היום"); } },
-  { get title() { return tr("זמני היום"); }, get body() { return tr("זמני תפילה וזמנים הלכתיים להיום, במקום אחד"); } },
-  { get title() { return tr("יום טוב לקהילה"); }, get body() { return tr("בדקו מה קורה בבתי הכנסת בעיר שלכם היום"); } },
-  { get title() { return tr("תפילה ושיעורים"); }, get body() { return tr("הלוז של בתי הכנסת והשיעורים להיום מוכן"); } },
-];
-
 function isRestDay(date: Date): boolean {
   try {
     const cal = new JewishCalendar(date);
@@ -42,23 +37,42 @@ function isRestDay(date: Date): boolean {
   }
 }
 
+export interface DailyReminderInput {
+  /** The city's switch, set in the console. */
+  enabled: boolean;
+  place: DigestPlace;
+  settings: ZmanimSettings;
+}
+
+// One sync at a time: a run that started before the city's switch went off must
+// not queue notifications after the run that cleared them.
+let last: Promise<unknown> = Promise.resolve();
+
+export function syncDailyReminders(input: DailyReminderInput): Promise<boolean> {
+  const run = last.then(() => sync(input));
+  last = run;
+  return run;
+}
+
 /**
  * Makes the queued daily notifications match the coming week. Permission is
  * only checked, never requested here — the prayer scheduler already asks, and a
  * second system prompt would be noise. Returns false when nothing was queued
  * for want of permission.
  */
-export async function syncDailyReminders(): Promise<boolean> {
+async function sync({ enabled, place, settings }: DailyReminderInput): Promise<boolean> {
   try {
-    const { status } = await Notifications.getPermissionsAsync();
-    if (status !== 'granted') return false;
-
     const pending = await Notifications.getAllScheduledNotificationsAsync();
     await Promise.all(
       pending
         .filter((n) => n.identifier.startsWith(ID_PREFIX))
         .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier).catch(() => {})),
     );
+
+    if (!enabled) return true;
+
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') return false;
 
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL, {
@@ -76,8 +90,7 @@ export async function syncDailyReminders(): Promise<boolean> {
       if (at.getTime() <= now + 30_000) continue;
       if (isRestDay(at)) continue;
 
-      // By date, not by loop index, so a given day keeps its text across re-syncs.
-      const msg = MESSAGES[Math.floor(at.getTime() / 86_400_000) % MESSAGES.length];
+      const msg = dailyDigest(at, place, settings);
       await Notifications.scheduleNotificationAsync({
         identifier: `${ID_PREFIX}${at.getFullYear()}-${at.getMonth() + 1}-${at.getDate()}`,
         content: { title: msg.title, body: msg.body, sound: 'default', data: { screen: 'Home' } },

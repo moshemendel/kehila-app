@@ -30,7 +30,8 @@ export function getJewishDayInfo(date: Date): JewishDayInfo {
 
   // ── Yom Tov / special day ────────────────────────────────────────────────
   let yomTov = '';
-  if (cal.isYomTov() || cal.getYomTovIndex() > 0) {
+  // >= 0, not > 0: EREV_PESACH is the library's index 0, and none is -1.
+  if (cal.isYomTov() || cal.getYomTovIndex() >= 0) {
     yomTov = fmt.formatYomTov(cal) ?? '';
   }
 
