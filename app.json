@@ -103,7 +103,8 @@
             "extraProguardRules": "-keep class expo.modules.notifications.** { *; }\n-keepattributes SourceFile,LineNumberTable"
           }
         }
-      ]
+      ],
+      "./plugins/withR8Optimize"
     ],
     "extra": {
       "eas": {
