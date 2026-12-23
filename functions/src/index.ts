@@ -885,4 +885,6 @@ export const kashrutChangeAction = onCall({ region: REGION }, async (request) =>
 });
 
 export * from './translateContent';
+// שו"ת, phase D: answers in the archive that may already answer a new question.
+export { findSimilarShut } from './shutSimilar';
 export * from './invites';

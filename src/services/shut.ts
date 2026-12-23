@@ -102,6 +102,26 @@ export async function askQuestion(input: AskInput): Promise<AskResult> {
   return { ...data, dueAt: data.dueAt ? new Date(data.dueAt) : null };
 }
 
+/** An archived answer that may already answer a question about to be sent. */
+export interface SimilarShut {
+  id: string; question: string; answer: string; rabbiName: string; deskLabel: string;
+  cityName: string; topicNames: string[]; shitaName: string | null; parentId: string | null;
+}
+
+/**
+ * Archived answers to the same question (word search, then Claude Haiku).
+ * Never in the way: any failure is "nothing similar".
+ */
+export async function findSimilarShut(text: string, topicId: string): Promise<SimilarShut[]> {
+  try {
+    const call = httpsCallable<{ text: string; topicId: string }, { matches: SimilarShut[] }>(fns(), 'findSimilarShut', { timeout: 25_000 });
+    const { data } = await call({ text, topicId });
+    return Array.isArray(data?.matches) ? data.matches : [];
+  } catch {
+    return [];
+  }
+}
+
 export type QuestionAction =
   | { action: 'followUp'; text: string }
   | { action: 'markRead' }
