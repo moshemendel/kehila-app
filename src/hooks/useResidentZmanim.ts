@@ -38,7 +38,9 @@ export function useResidentZmanim() {
       setLon(gpsLocation.lon);
       setLocName(gpsLocation.name);
       setTzId(gpsLocation.timezone);
-      getDailyMountainAngle('gps', gpsLocation.lat, gpsLocation.lon, 0, new Date())
+      // The point is part of the key, so moving to another place the same day recomputes.
+      const gpsKey = `gps:${gpsLocation.lat.toFixed(4)},${gpsLocation.lon.toFixed(4)}`;
+      getDailyMountainAngle(gpsKey, gpsLocation.lat, gpsLocation.lon, null, new Date())
         .then(setMountainAngle).catch(() => setMountainAngle(0));
       return;
     }
@@ -48,7 +50,7 @@ export function useResidentZmanim() {
     setLocName(city.name);
     if (city.timezone) setTzId(city.timezone);
     getDailyMountainAngle(
-      city.id, city.latitude, city.longitude, city.elevation ?? 0, new Date()
+      city.id, city.latitude, city.longitude, city.elevation ?? null, new Date()
     ).then(setMountainAngle).catch(() => setMountainAngle(0));
   }, [city, gpsLocation]);
 
