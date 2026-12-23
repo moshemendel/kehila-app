@@ -24,6 +24,16 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-23-reading-chanukat-habayit',
+    date: '2026-12-23',
+    text: {
+      he: 'סדר חנוכת הבית, עם חלוקת הלימוד בין המשתתפים.\nקריאה נוחה יותר בסידור ובתנ"ך: טקסט מיושר, פס התקדמות ושמירת המקום בשינוי גודל הגופן.\nמסך נפרד למודעות אבל.\nתוקנה שעת הנץ הנראה לפי מיקום המכשיר.',
+      en: 'Order of Chanukat HaBayit, with the study shared among the participants.\nEasier reading in the Siddur and Tanach: justified text, a progress bar, and your place is kept when the font size changes.\nA separate screen for mourning notices.\nFixed the visible sunrise time when using the device’s location.',
+      fr: 'Ordre de la \'Hanoukat Habayit, avec partage de l’étude entre les participants.\nLecture plus confortable dans le Sidour et le Tanakh : texte justifié, barre de progression, et votre place est conservée quand la taille du texte change.\nUn écran à part pour les avis de deuil.\nHeure du lever du soleil visible corrigée avec la position de l’appareil.',
+      es: 'Orden de Janukat HaBait, con el estudio repartido entre los participantes.\nLectura más cómoda en el Sidur y el Tanaj: texto justificado, barra de progreso, y se conserva su lugar al cambiar el tamaño de la letra.\nUna pantalla aparte para los avisos de duelo.\nCorregida la hora de la salida del sol visible con la ubicación del dispositivo.',
+    },
+  },
+  {
     id: '2026-12-22-shiurim-map',
     date: '2026-12-22',
     text: {
