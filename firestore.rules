@@ -290,6 +290,17 @@ service cloud.firestore {
     // filter listed every spelling. The list is now shared, and only
     // super_admin / dev change it, from the console's נוסחים page. Values are
     // the labels themselves: a synagogue's `nusach` holds these strings.
+    // The national שו"ת: topics, traditions (shitot) and קהילה's own team of
+    // rabbis with its shifts. Readable like all of config (above).
+    match /config/shut {
+      allow create, update: if isSuperAdminRole()
+        && request.resource.data.keys().hasOnly(['topics', 'shitot', 'kehilaRabbis', 'kehila', 'updatedAt', 'updatedBy'])
+        && request.resource.data.topics is list
+        && request.resource.data.shitot is list
+        && request.resource.data.kehilaRabbis is list
+        && request.resource.data.kehila is map;
+    }
+
     match /config/nusach {
       allow create, update: if isSuperAdminRole()
         && request.resource.data.keys().hasOnly(['options', 'updatedAt', 'updatedBy'])
@@ -411,7 +422,8 @@ service cloud.firestore {
         && (!('managedRestaurantIds' in request.resource.data) || request.resource.data.managedRestaurantIds.size() == 0)
         && (!('managedMikvehIds' in request.resource.data) || request.resource.data.managedMikvehIds.size() == 0)
         && (!('supervisedBusinessIds' in request.resource.data) || request.resource.data.supervisedBusinessIds.size() == 0)
-        && (!('halachaRabbiIds' in request.resource.data) || request.resource.data.halachaRabbiIds.size() == 0);
+        && (!('halachaRabbiIds' in request.resource.data) || request.resource.data.halachaRabbiIds.size() == 0)
+        && !('kehilaRabbiId' in request.resource.data);
       // NOBODY EDITS THEIR OWN PRIVILEGES. Both management branches below
       // exclude the caller's own document, which is what the third branch is
       // for: it lets anyone maintain their own profile while forbidding role,
@@ -470,7 +482,10 @@ service cloud.firestore {
          // one being created.
          !grantsAuthority(resource.data) &&
          !grantsAuthority(request.resource.data) &&
-         !('homeCityId' in request.resource.data.diff(resource.data).affectedKeys())) ||
+         !('homeCityId' in request.resource.data.diff(resource.data).affectedKeys()) &&
+         // Answering for קהילה opens every question that reaches the national
+         // team, in every city: a super_admin's grant alone.
+         !('kehilaRabbiId' in request.resource.data.diff(resource.data).affectedKeys())) ||
         (isSignedIn() && request.auth.uid == userId &&
          !('role' in request.resource.data.diff(resource.data).affectedKeys()) &&
          // roles (the multi-role array) is just as privilege-bearing as role —
@@ -483,6 +498,7 @@ service cloud.firestore {
          !('supervisedBusinessIds' in request.resource.data.diff(resource.data).affectedKeys()) &&
          // Which rabbi an account answers as is what routes questions to it.
          !('halachaRabbiIds' in request.resource.data.diff(resource.data).affectedKeys()) &&
+         !('kehilaRabbiId' in request.resource.data.diff(resource.data).affectedKeys()) &&
          // isTestAccount decides who sees the account in the console; an account
          // must not be able to hide itself from its city's admins.
          !('isTestAccount' in request.resource.data.diff(resource.data).affectedKeys()) &&
@@ -1236,20 +1252,26 @@ service cloud.firestore {
     // resolving is admin-only: reports can name a specific place and person,
     // so they are not public the way the listings themselves are.
     // ── שו"ת — questions of halacha ─────────────────────────────────────────
-    // Private: the asker, the city's answering rabbis (halacha_rabbi) and the
-    // rabbis_manager who runs the section. Deliberately not the city's other
-    // admins, nor super_admin — the questions include tahara. Every write
-    // goes through functions/src/shut.ts, which routes, notifies and keeps the
-    // asker's uid out of anything published.
+    // Private: the asker, and the rabbis of every desk the question went
+    // through (`desks`): a city's answering rabbis (halacha_rabbi) and its
+    // rabbis_manager, and קהילה's national team (kehilaRabbiId, desk
+    // 'kehila'). Deliberately not the city's other admins, nor super_admin —
+    // the questions include tahara. Every write goes through
+    // functions/src/shut.ts, which routes, notifies and keeps the asker's uid
+    // out of anything published. Clients must scope their queries the same way
+    // (array-contains on desks): rules are not filters.
     match /halachaQuestions/{questionId} {
       allow read: if isSignedIn() && (
         resource.data.askerUid == request.auth.uid ||
         (userRoles().hasAny(['halacha_rabbi', 'rabbis_manager'])
-         && userDoc().homeCityId == resource.data.cityId));
+         && resource.data.get('desks', []).hasAny([userDoc().get('homeCityId', '')])) ||
+        (userDoc().get('kehilaRabbiId', '') != ''
+         && resource.data.get('desks', []).hasAny(['kehila'])));
       allow write: if false;
     }
-    // The published archive: public, anonymous by construction (no asker uid,
-    // no link back to the question). Written only by halachaQuestionAction.
+    // The published archive: public and shared by every city. No asker uid and
+    // no link back to the question; the asker appears only as they chose
+    // (askerLabel). Written only by halachaQuestionAction.
     match /shut/{entryId} {
       allow read: if true;
       allow write: if false;

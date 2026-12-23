@@ -1,6 +1,10 @@
 /**
- * Who should answer a question of halacha, and when — by topic and by time.
- * Pure, so it can be checked without Firebase. See docs/shut-plan.md §5.
+ * Who should answer a question of halacha, and when — by topic, by halachic
+ * tradition (shita) and by time. Pure, so it can be checked without Firebase.
+ * See docs/shut-plan.md §5 and docs/shut-national-plan.md.
+ *
+ * A "desk" is one team of rabbis with its own shifts: a city's, or קהילה's
+ * national team. These functions look at one desk; shut.ts decides which desk.
  *
  * Several rabbis may be on shift at once, each for their own topics, so two
  * questions sent at the same moment on different topics go to different
@@ -9,7 +13,14 @@
  */
 
 export interface ShutTopic { id: string; name: string; sensitive?: boolean }
-export interface ShutRabbi { rabbiId: string; topicIds: string[] | 'all' }
+/** A halachic tradition an asker may ask by (Sephardi per Rav Ovadia, Ashkenazi…). */
+export interface ShutShita { id: string; name: string }
+export interface ShutRabbi {
+  rabbiId: string;
+  topicIds: string[] | 'all';
+  /** The traditions the rabbi rules by; absent or empty = a general rabbi. */
+  shitaIds?: string[];
+}
 export interface ShutShift {
   id: string; day: number; from: string; to: string;
   rabbiId: string; backupRabbiId?: string; topicIds?: string[];
@@ -17,6 +28,7 @@ export interface ShutShift {
 export interface ShutSettings {
   enabled: boolean;
   targetMinutes: number;
+  /** The national list (config/shut), the same at every desk. */
   topics: ShutTopic[];
   rabbis: ShutRabbi[];
   schedule: ShutShift[];
@@ -83,8 +95,9 @@ export interface Candidate { rabbiId: string; backupRabbiId?: string; match: 'to
  * The rabbis who may take a question on this topic right now: those whose
  * topic it is first, then those who take everything. `linked` are the rabbis
  * with an account — a rabbi nobody can notify is no one to route to.
+ * `everyone` keeps the catch-all rabbis even where the topic has its own.
  */
-export function onDutyNow(settings: ShutSettings, topicId: string, now: Date, linked: Set<string>): Candidate[] {
+export function onDutyNow(settings: ShutSettings, topicId: string, now: Date, linked: Set<string>, everyone = false): Candidate[] {
   const out: Candidate[] = [];
   const add = (c: Candidate) => { if (!out.some((o) => o.rabbiId === c.rabbiId)) out.push(c); };
   const shifts = settings.schedule.filter(validShift);
@@ -104,7 +117,12 @@ export function onDutyNow(settings: ShutSettings, topicId: string, now: Date, li
     }
   }
   const topic = out.filter((c) => c.match === 'topic');
-  return topic.length ? topic : out;
+  return topic.length && !everyone ? topic : out;
+}
+
+/** Whether a rabbi of this desk rules by the tradition the asker asked by. */
+export function knowsShita(settings: ShutSettings, rabbiId: string, shitaId: string): boolean {
+  return !!settings.rabbis.find((r) => r.rabbiId === rabbiId)?.shitaIds?.includes(shitaId);
 }
 
 /** Fewest open questions first, then the one given a question longest ago. */

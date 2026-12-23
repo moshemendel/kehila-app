@@ -4,10 +4,10 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useCity } from '../../hooks/useCity';
-import { questionAction, subscribeQuestion, subscribeShutEntry } from '../../services/shut';
-import { HalachaQuestion, ShutEntry } from '../../types';
-import { Chip, shutStyles as ss } from '../../components/ShutParts';
+import { useShutConfig } from '../../hooks/useShutConfig';
+import { leastDisplay, questionAction, subscribeQuestion, subscribeShutEntry } from '../../services/shut';
+import { HalachaQuestion, ShutAskerDisplay, ShutEntry } from '../../types';
+import { Chip, DisplayChoice, shutStyles as ss } from '../../components/ShutParts';
 import { AppAlert as Alert } from '../../components/AppAlert';
 import { Colors } from '../../utils/theme';
 import { tr } from '../../i18n/tr';
@@ -22,12 +22,12 @@ export default function PublishShutScreen() {
   const navigation = useNavigation<any>();
   const [q, setQ] = useState<HalachaQuestion | null | undefined>(undefined);
   const [entry, setEntry] = useState<ShutEntry | null | undefined>(undefined);
-  const { city } = useCity(q?.cityId ?? '');
-  const topics = city?.shutSettings?.topics ?? [];
+  const topics = useShutConfig()?.topics ?? [];
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [topicIds, setTopicIds] = useState<string[]>([]);
   const [tags, setTags] = useState('');
+  const [display, setDisplay] = useState<ShutAskerDisplay>('anon');
   const [busy, setBusy] = useState(false);
   const filled = useRef(false);
 
@@ -42,6 +42,8 @@ export default function PublishShutScreen() {
   useEffect(() => {
     if (filled.current || !q || entry === undefined) return;
     filled.current = true;
+    const asked = q.askerDisplay ?? 'anon';
+    setDisplay(entry?.rabbiDisplay ? leastDisplay(asked, entry.rabbiDisplay) : asked);
     if (entry) {
       setQuestion(entry.question); setAnswer(entry.answer);
       setTopicIds(entry.topicIds); setTags(entry.tags.join(', '));
@@ -67,8 +69,9 @@ export default function PublishShutScreen() {
       await questionAction(q!.id, {
         action: 'publish', question: question.trim(), answer: answer.trim(), topicIds,
         tags: tags.split(/[,،\n]/).map((t) => t.trim()).filter(Boolean),
+        askerDisplay: display,
       });
-      Alert.alert(tr('פורסם'), tr('השאלה והתשובה פורסמו במאגר השו"ת בעילום שם.'));
+      Alert.alert(tr('פורסם'), tr('השאלה והתשובה פורסמו במאגר השו"ת.'));
       navigation.goBack();
     } catch (e: any) {
       Alert.alert(tr('שגיאה'), e?.message ?? tr('הפרסום נכשל'));
@@ -123,6 +126,16 @@ export default function PublishShutScreen() {
             </View>
           </View>
         )}
+
+        <View style={ss.card}>
+          <Text style={ss.label}>{tr('איך יופיע השואל')}</Text>
+          <Text style={ss.p}>
+            {tr('השואל בחר: {{how}}. אפשר להסתיר יותר, לא פחות.', {
+              how: tr({ name: 'שם ואות ראשונה', initials: 'ראשי תיבות', anon: 'בעילום שם' }[q.askerDisplay ?? 'anon']),
+            })}
+          </Text>
+          <DisplayChoice value={display} onChange={setDisplay} cityName="" max={q.askerDisplay ?? 'anon'} />
+        </View>
 
         <View style={ss.card}>
           <Text style={ss.label}>{tr('מילות מפתח לחיפוש (מופרדות בפסיק)')}</Text>

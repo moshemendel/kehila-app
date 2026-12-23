@@ -546,7 +546,11 @@ export const deleteMyAccount = onCall({ region: REGION, timeoutSeconds: 300 }, a
     removed.pendingEvents = await deleteAll(
       db.collection('pending_events').where('submittedBy', '==', uid));
     // Questions of halacha are private to the asker; what a rabbi published
-    // from one is a separate, anonymous document and stays.
+    // from one is a separate document and stays — without the asker's name.
+    const asked = await db.collection('halachaQuestions').where('askerUid', '==', uid).get();
+    await Promise.all(asked.docs.map((d) => d.data().publishedShutId
+      ? db.collection('shut').doc(d.data().publishedShutId).update({ askerLabel: '', askerDisplay: 'anon' }).catch(() => undefined)
+      : undefined));
     removed.halachaQuestions = await deleteAll(
       db.collection('halachaQuestions').where('askerUid', '==', uid));
 
@@ -881,4 +885,6 @@ export const kashrutChangeAction = onCall({ region: REGION }, async (request) =>
 });
 
 export * from './translateContent';
+// שו"ת, phase D: answers in the archive that may already answer a new question.
+export { findSimilarShut } from './shutSimilar';
 export * from './invites';

@@ -27,6 +27,7 @@ import { useProfileAttention } from '../../hooks/useProfileAttention';
 import { isSelichotWindowOpen } from '../../utils/selichot';
 import { collectSelichot } from '../../utils/selichotSlots';
 import { useCity }           from '../../hooks/useCity';
+import { shutOpenFor, useShutConfig } from '../../hooks/useShutConfig';
 import { useSynagoguesFeed } from '../../context/SynagoguesContext';
 import { useEventsFeed }     from '../../context/EventsContext';
 import { useSynagogueEventReminders } from '../../context/SynagogueEventRemindersContext';
@@ -142,6 +143,7 @@ export default function HomeScreen() {
   const { top, bottom } = useSafeAreaInsets();
 
   const { city, refetch: refetchCity }    = useCity(cityId);
+  const shutConfig = useShutConfig();
   const { synagogues }                    = useSynagoguesFeed();
   const { events, unreadCount, isRead, favoriteEvents } = useEventsFeed();
   const { remindedEvents } = useSynagogueEventReminders();
@@ -754,8 +756,8 @@ export default function HomeScreen() {
   const quickButtons: QuickButton[] = [
     'search',
     ...QUICK_LINKS.filter(({ tab }) => (tab === 'Shut'
-      // Not a module (an absent module is live); the city's own settings say.
-      ? !!city?.shutSettings?.enabled
+      // Not a module (an absent module is live): open where the city's desk or קהילה's takes questions.
+      ? shutOpenFor(shutConfig, city?.shutSettings?.enabled)
       : isOffered(modules, tab as ModuleKey))
       && (tab !== 'Selichot' || isSelichotWindowOpen())),
   ];

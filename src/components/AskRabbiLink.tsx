@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useCity } from '../hooks/useCity';
 import { useCityId } from '../hooks/useCityId';
+import { shutOpenFor, useShutConfig } from '../hooks/useShutConfig';
 import { useAuth } from '../context/AuthContext';
 import { editsHalachaRabbis } from '../utils/roles';
 import { Colors, Radius, Spacing } from '../utils/theme';
@@ -22,9 +23,10 @@ export default function AskRabbiLink({ color = Colors.primary, onBeforeNavigate 
   const cityId = useCityId();
   const { city } = useCity(cityId);
   const { appUser } = useAuth();
+  const cfg = useShutConfig();
   const count = city?.halachaRabbis?.length ?? 0;
-  // Where the city runs the שו"ת section, asking goes through it.
-  const shut = !!city?.shutSettings?.enabled;
+  // Wherever the שו"ת section takes questions (the city's desk or קהילה's), asking goes through it.
+  const shut = shutOpenFor(cfg, city?.shutSettings?.enabled);
   if (count === 0 && !shut && !editsHalachaRabbis(appUser, cityId)) return null;
   return (
     <TouchableOpacity
@@ -34,7 +36,7 @@ export default function AskRabbiLink({ color = Colors.primary, onBeforeNavigate 
       accessibilityRole="button"
     >
       <Ionicons name="chatbubbles-outline" size={18} color={color} />
-      <Text style={[s.txt, { color }]}>{shut ? tr("שאלה לרב – מדור השו\"ת של העיר") : tr("שאלה לרב – רבני העיר העונים לשאלות")}</Text>
+      <Text style={[s.txt, { color }]}>{shut ? tr("שאלה לרב – מדור השו\"ת") : tr("שאלה לרב – רבני העיר העונים לשאלות")}</Text>
       <Ionicons name="chevron-back" size={16} color={color} />
     </TouchableOpacity>
   );

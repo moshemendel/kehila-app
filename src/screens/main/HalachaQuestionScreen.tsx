@@ -7,31 +7,42 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { useCity } from '../../hooks/useCity';
-import { subscribeQuestion, questionAction, QuestionAction } from '../../services/shut';
+import { useShutConfig } from '../../hooks/useShutConfig';
+import { subscribeQuestion, questionAction, QuestionAction, KEHILA, myShutDesks } from '../../services/shut';
 import { readsShutQuestionsIn } from '../../utils/roles';
-import { HalachaQuestion, ShutMessage } from '../../types';
-import { statusText, topicLabel, rabbiLabel, shutStyles as ss } from '../../components/ShutParts';
+import { HalachaQuestion, ShutAskerDisplay, ShutMessage } from '../../types';
+import { statusText, topicLabel, rabbiLabel, DisplayChoice, shutStyles as ss } from '../../components/ShutParts';
 import SelectSheet from '../../components/SelectSheet';
 import { AppAlert as Alert } from '../../components/AppAlert';
 import { Colors, Spacing, Radius } from '../../utils/theme';
 import { tr } from '../../i18n/tr';
 
+/** Questions asked before the shitot list carry a minhag. */
 const MINHAG_LABEL: Record<string, string> = {
   sefaradi: 'ספרדי', ashkenazi: 'אשכנזי', teimani: 'תימני', chabad: 'חב"ד', any: 'לא צוין',
 };
+const DISPLAY_LABEL: Record<ShutAskerDisplay, string> = { name: 'שם ואות ראשונה', initials: 'ראשי תיבות', anon: 'בעילום שם' };
 
 /**
- * One question and its thread. The asker reads the answer and may follow up;
- * a rabbi of the city takes it, answers, passes it on or corrects its topic.
+ * One question and its thread. The asker reads the answer, may follow up and
+ * chooses how to be named if it is published. A rabbi of a desk it went
+ * through — the city's or קהילה's — takes it, answers, passes it on (also to
+ * קהילה's team) or corrects its topic.
  */
 export default function HalachaQuestionScreen() {
   const { questionId } = useRoute().params as { questionId: string };
   const { appUser } = useAuth();
   const navigation = useNavigation<any>();
   const [q, setQ] = useState<HalachaQuestion | null | undefined>(undefined);
-  const { city } = useCity(q?.cityId ?? '');
-  const settings = city?.shutSettings;
-  const rabbis = city?.halachaRabbis ?? [];
+  const cfg = useShutConfig();
+  const topics = cfg?.topics;
+  // The asker's city names them; the rabbis are those of the desk holding it.
+  const { city: askerCity } = useCity(q?.cityId ?? '');
+  const deskId = q?.deskId ?? q?.cityId ?? '';
+  const { city: deskCity } = useCity(deskId && deskId !== KEHILA ? deskId : '');
+  const { city: homeCity } = useCity(appUser?.homeCityId ?? '');
+  const rabbisOf = (id: string) => (id === KEHILA ? cfg?.kehilaRabbis ?? [] : id === deskId ? deskCity?.halachaRabbis ?? [] : homeCity?.halachaRabbis ?? []);
+  const rabbis = rabbisOf(deskId);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'transfer' | 'topic' | null>(null);
@@ -39,8 +50,14 @@ export default function HalachaQuestionScreen() {
   useEffect(() => subscribeQuestion(questionId, setQ), [questionId]);
 
   const isAsker = !!q && q.askerUid === appUser?.uid;
-  const isRabbiSide = !!q && !isAsker && readsShutQuestionsIn(appUser, q.cityId);
-  const myRabbiId = appUser?.halachaRabbiIds?.[0];
+  // As the server picks: my identity at the desk holding it, else at one it went through.
+  const readsCity = readsShutQuestionsIn(appUser, appUser?.homeCityId ?? '');
+  const mine = myShutDesks(appUser, readsCity);
+  const qDesks = q?.desks ?? [deskId];
+  const me = mine.find((d) => d.deskId === deskId) ?? mine.find((d) => qDesks.includes(d.deskId));
+  const isRabbiSide = !!q && !isAsker && !!me;
+  const myRabbiId = me?.rabbiId;
+  const myDeskId = me?.deskId ?? '';
 
   // Opening an answer marks it read.
   useEffect(() => {
@@ -64,6 +81,19 @@ export default function HalachaQuestionScreen() {
   if (q === null) return <View style={[ss.screen, ss.content]}><Text style={ss.p}>{tr('השאלה לא נמצאה.')}</Text></View>;
 
   const st = statusText(q);
+  const shitaName = q.shitaId && q.shitaId !== 'any'
+    ? cfg?.shitot.find((x) => x.id === q.shitaId)?.name
+    : q.minhag && q.minhag !== 'any' ? tr(MINHAG_LABEL[q.minhag]) : undefined;
+  // Pass on to a rabbi of my desk, or to קהילה's team. "desk|rabbi".
+  const transferOptions = [
+    ...(myDeskId ? rabbisOf(myDeskId).map((r) => `${myDeskId}|${r.id}`) : []),
+    ...(myDeskId !== KEHILA ? (cfg?.kehilaRabbis ?? []).map((r) => `${KEHILA}|${r.id}`) : []),
+  ].filter((o) => o !== `${deskId}|${q.assignedRabbiId}`);
+  const transferLabel = (o: string) => {
+    const [d, r] = o.split('|');
+    const name = rabbiLabel(rabbisOf(d), r);
+    return d === KEHILA && myDeskId !== KEHILA ? `${name} · ${tr('צוות קהילה')}` : name;
+  };
   const canWrite = isAsker || (isRabbiSide && !!myRabbiId);
   const answered = q.status === 'answered';
 
@@ -82,17 +112,28 @@ export default function HalachaQuestionScreen() {
       <ScrollView style={ss.screen} contentContainerStyle={ss.content} keyboardShouldPersistTaps="handled">
         <View style={ss.card}>
           <View style={s.metaRow}>
-            <Text style={s.topic}>{topicLabel(settings, q.topicId)}</Text>
+            <Text style={s.topic}>{topicLabel(topics, q.topicId)}</Text>
             <Text style={[s.status, { color: st.color }]}>{st.text}</Text>
           </View>
           {isRabbiSide && (
             <Text style={ss.p}>
-              {tr('מנהג השואל: {{m}}', { m: tr(MINHAG_LABEL[q.minhag ?? 'any']) })}
+              {shitaName ? tr('שיטה: {{m}}', { m: shitaName }) : tr('שיטה: לא צוינה')}
               {' · '}
-              {q.publishConsent ? tr('מסכים לפרסום בעילום שם') : tr('לא לפרסום')}
+              {q.publishConsent
+                ? tr('מסכים לפרסום ({{how}})', { how: tr(DISPLAY_LABEL[q.askerDisplay ?? 'anon']) })
+                : tr('לא לפרסום')}
+              {askerCity?.name ? ` · ${tr('מ{{city}}', { city: askerCity.name })}` : ''}
               {q.assignedRabbiId ? ` · ${tr('אצל: {{name}}', { name: rabbiLabel(rabbis, q.assignedRabbiId) })}` : ''}
+              {deskId === KEHILA ? ` (${tr('צוות קהילה')})` : ''}
               {q.claimedAt ? ` · ${tr('נלקחה לטיפול')}` : ''}
             </Text>
+          )}
+          {!!q.parentShutId && (
+            <TouchableOpacity style={s.metaRow} onPress={() => navigation.navigate('ShutEntry', { entryId: q.parentShutId })}
+              accessibilityRole="link">
+              <Ionicons name="return-up-forward-outline" size={16} color={Colors.primary} />
+              <Text style={[ss.p, { color: Colors.primary }]}>{tr('שאלת המשך על תשובה במאגר')}</Text>
+            </TouchableOpacity>
           )}
         </View>
 
@@ -127,14 +168,21 @@ export default function HalachaQuestionScreen() {
         )}
 
         {isAsker && (
-          <View style={[ss.card, { flexDirection: 'row', alignItems: 'center' }]}>
-            <View style={{ flex: 1 }}>
-              <Text style={ss.label}>{tr('מסכים לפרסום בעילום שם')}</Text>
-              {!!q.publishedShutId && <Text style={ss.p}>{tr('פורסם במאגר. כיבוי יסיר את הפרסום.')}</Text>}
+          <View style={ss.card}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ flex: 1 }}>
+                <Text style={ss.label}>{tr('מסכים לפרסום במאגר השו"ת')}</Text>
+                {!!q.publishedShutId && <Text style={ss.p}>{tr('פורסם במאגר. כיבוי יסיר את הפרסום.')}</Text>}
+              </View>
+              <Switch value={q.publishConsent} disabled={!!busy}
+                onValueChange={(v) => run('consent', { action: 'setConsent', publishConsent: v })}
+                trackColor={{ true: Colors.primaryLight, false: Colors.border }} />
             </View>
-            <Switch value={q.publishConsent} disabled={!!busy}
-              onValueChange={(v) => run('consent', { action: 'setConsent', publishConsent: v })}
-              trackColor={{ true: Colors.primaryLight, false: Colors.border }} />
+            {q.publishConsent && (
+              <DisplayChoice value={q.askerDisplay ?? 'anon'} disabled={!!busy}
+                onChange={(d) => d !== q.askerDisplay && run('display', { action: 'setDisplay', askerDisplay: d })}
+                displayName={appUser?.displayName ?? ''} cityName={askerCity?.name ?? ''} />
+            )}
           </View>
         )}
 
@@ -163,17 +211,21 @@ export default function HalachaQuestionScreen() {
       <SelectSheet
         visible={sheet === 'transfer'}
         title={tr('העברה לרב')}
-        options={rabbis.filter((r) => r.id !== q.assignedRabbiId).map((r) => r.id)}
-        labelFor={(id) => rabbiLabel(rabbis, id)}
+        options={transferOptions}
+        labelFor={transferLabel}
         selected={[]}
-        onSelect={(id) => { setSheet(null); run('transfer', { action: 'transfer', rabbiId: id }); }}
+        onSelect={(o) => {
+          setSheet(null);
+          const [d, r] = o.split('|');
+          run('transfer', { action: 'transfer', deskId: d, rabbiId: r });
+        }}
         onClose={() => setSheet(null)}
       />
       <SelectSheet
         visible={sheet === 'topic'}
         title={tr('נושא השאלה')}
-        options={[...(settings?.topics ?? []).map((t) => t.id), 'other']}
-        labelFor={(id) => topicLabel(settings, id)}
+        options={[...(topics ?? []).map((t) => t.id), 'other']}
+        labelFor={(id) => topicLabel(topics, id)}
         selected={[q.topicId]}
         onSelect={(id) => { setSheet(null); if (id !== q.topicId) run('topic', { action: 'setTopic', topicId: id }); }}
         onClose={() => setSheet(null)}
